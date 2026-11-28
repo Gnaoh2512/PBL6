@@ -1,5 +1,5 @@
 {
-  "schema_version": "academic-demo-configuration-1",
+  "schema_version": "azure-bay-configuration-1",
   "working_directory": "ai-service",
   "entrypoint": ["python", "-m", "uvicorn", "app.main:create_app", "--factory", "--host", "127.0.0.1", "--port", "8006"],
   "snapshot_family": "paired_bm25_vector",
@@ -33,11 +33,11 @@
     "AI_INDEX_HTTP_TIMEOUT": 30.0,
     "AI_DEPENDENCY_LATCH_COOLDOWN_S": 5.0,
     "AI_GROUNDING": {
-      "catalog_path": ".local/grounding/demo_synthetic/academic-policies-2026-11-26-v5/catalog.json",
-      "catalog_sha256": "3eaf05ef80ac6a3c2c21dd9c019459ad198964602fcd3b096ae5c3afeb65070c",
-      "sources_path": ".local/grounding/demo_synthetic/academic-policies-2026-11-26-v5/sources.json",
-      "sources_sha256": "7c96a71526b069a0e938f6a2e1a296abf9d4011cd2011e3bf7c65b0689ff939c",
-      "authorities": ["user-academic-demo"],
+      "catalog_path": ".local/grounding/demo_synthetic/azure-bay-policies-2026-11-28-v1/catalog.json",
+      "catalog_sha256": "9812ab4c3e39cd84a168b419ae90b44788686b1f3cc3fb2e5db1a125d013a7d0",
+      "sources_path": ".local/grounding/demo_synthetic/azure-bay-policies-2026-11-28-v1/sources.json",
+      "sources_sha256": "bac39300bf72c8346c74be07883e6322fea7cff56729ec12af5aade4c583c002",
+      "authorities": ["user-azure-bay"],
       "context_input_tokens": 6000,
       "max_evidence": 3,
       "proposal_mode": "fact_selection"

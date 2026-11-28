@@ -1,4 +1,4 @@
-"""Offline unit tests for the explicit Academic Demo contract and local preflight."""
+"""Offline unit tests for the explicit Azure Bay contract and local preflight."""
 
 import copy
 import json
@@ -10,16 +10,16 @@ from indexing_support import FakeEmbedding, MemoryQdrant
 from pydantic import ValidationError
 from verification_support import Fixture, fixture
 
-from app.academic_demo_contract import read_contract
-from app.academic_demo_preflight import main as preflight_main
-from app.academic_demo_preflight import preflight
+from app.azure_bay_contract import read_contract
+from app.azure_bay_preflight import main as preflight_main
+from app.azure_bay_preflight import preflight
 from app.ingestion.snapshot import DEMO_SOURCE_PACKS, ROOT
 from app.ingestion.vector_pipeline import PairedIndex
 from app.orchestration.verification.artifacts import source_view
 from app.orchestration.verification.catalog import digest
 
 POLICY_TODAY = date(2026, 11, 24)
-CONTRACT_PATH = ROOT / "academic-demo.contract.json"
+CONTRACT_PATH = ROOT / "azure-bay.contract.json"
 
 
 def _contract_dict():
@@ -103,14 +103,14 @@ def _setup_demo_workspace(tmp_path):
             "authorities": ["test-reviewer"],
         }
     )
-    contract_file = tmp_path / "academic-demo.contract.json"
+    contract_file = tmp_path / "azure-bay.contract.json"
     contract_file.write_text(json.dumps(raw_contract, ensure_ascii=False), encoding="utf-8")
     return tmp_path, contract_file, manifest
 
 
-def test_repo_academic_demo_contract_matches_strict_schema():
+def test_repo_azure_bay_contract_matches_strict_schema():
     contract = read_contract(CONTRACT_PATH)
-    assert contract.schema_version == "academic-demo-configuration-1"
+    assert contract.schema_version == "azure-bay-configuration-1"
     assert contract.environment.AI_CORPUS_MODE == "demo_synthetic"
     assert contract.environment.AI_DEMO_SOURCE_PACK == "academic_policies"
     assert contract.environment.AI_RETRIEVAL_MODE == "hybrid"

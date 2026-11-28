@@ -1,8 +1,8 @@
-"""Build immutable Azure Bay v4 grounding catalog (`academic-policies-2026-11-25-v4`).
+"""Build immutable Azure Bay grounding catalog (`azure-bay-policies-2026-11-28-v1`).
 
-Rebinds all 42 facts, 31 question rules, and 42 templates from `academic-policies-2026-11-25-v3`
-to the rebuilt Azure Bay policy snapshot (`pol-01..pol-10.md` titled "... — Azure Bay") and
-updates the demo qualifier prefix to "[Azure Bay — Chính sách demo đã duyệt]".
+Migrates all 42 facts, 31 question rules, and 42 templates to Azure Bay authority/qualifier
+identifiers (`user-azure-bay`, `azure-bay-only`) and re-binds all provenance hashes and
+character spans against the active paired snapshot of `knowledge/policies/publication-draft/`.
 """
 
 import argparse
@@ -14,7 +14,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from app.academic_demo_preflight import ReadOnlyPairedIndex  # noqa: E402
+from app.azure_bay_preflight import ReadOnlyPairedIndex  # noqa: E402
 from app.indexing import ChunkingConfig, EmbeddingProfile  # noqa: E402
 from app.ingestion.snapshot import ROOT  # noqa: E402
 from app.orchestration.verification.artifacts import source_view  # noqa: E402
@@ -25,18 +25,41 @@ from app.orchestration.verification.catalog import (  # noqa: E402
     review_hash,
 )
 from app.orchestration.verification.publisher import build_source_receipts  # noqa: E402
-from app.schemas.verification import CatalogData, QuestionRule, Source  # noqa: E402
+from app.schemas.verification import CatalogData, QuestionRule, Source, Template  # noqa: E402
 
-POLICY_TODAY = date(2026, 11, 25)
-V3_DIR = ROOT / ".local/grounding/demo_synthetic/academic-policies-2026-11-25-v3"
-DEFAULT_RELEASE = "academic-policies-2026-11-25-v4"
-AUTHORITY = "user-academic-demo"
-DECISION_ID = "dec-azure-bay-demo-2026-11-25-v4"
-AZURE_BAY_DEMO_QUALIFIER_TEXT = "[Azure Bay — Chính sách demo đã duyệt]"
+POLICY_TODAY = date(2026, 11, 28)
+BASE_DIR = ROOT / ".local/grounding/demo_synthetic/academic-policies-2026-11-26-v5"
+DEFAULT_RELEASE = "azure-bay-policies-2026-11-28-v1"
+AUTHORITY = "user-azure-bay"
+DECISION_ID = "dec-azure-bay-2026-11-28-v1"
+OLD_QUALIFIER = "academic-demo-only"
+NEW_QUALIFIER = "azure-bay-only"
 
 
-def build_v4_catalog() -> tuple[dict, bytes, bytes]:
-    v3_data = json.loads((V3_DIR / "catalog.json").read_text(encoding="utf-8"))
+def _rename_qualifier(obj):
+    if isinstance(obj, dict):
+        return {k: _rename_qualifier(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_rename_qualifier(v) for v in obj]
+    if obj == OLD_QUALIFIER:
+        return NEW_QUALIFIER
+    return obj
+
+
+def _rebind_spans(spans: list[list[int]], new_excerpt: str, delta: int) -> list[list[int]]:
+    rebound = []
+    for start, end in spans:
+        ns = start + delta
+        ne = end + delta
+        assert 0 <= ns < ne <= len(new_excerpt), (
+            f"Rebound span [{ns}, {ne}] out of bounds for len={len(new_excerpt)}"
+        )
+        rebound.append([ns, ne])
+    return rebound
+
+
+def build_azure_bay_catalog(base_dir: Path = BASE_DIR) -> tuple[dict, bytes, bytes]:
+    base_data = json.loads((base_dir / "catalog.json").read_text(encoding="utf-8"))
     index = ReadOnlyPairedIndex(
         "demo_synthetic",
         None,
@@ -46,7 +69,7 @@ def build_v4_catalog() -> tuple[dict, bytes, bytes]:
         chunking=ChunkingConfig(),
         source_pack="academic_policies",
     )
-    _, mode, snapshot, actual_sources, evidence = source_view(index, POLICY_TODAY)
+    _, mode, snapshot, _, evidence = source_view(index, POLICY_TODAY)
     assert mode == "demo_synthetic"
     raw_sources, _ = build_source_receipts(
         index, POLICY_TODAY, authority_ref=AUTHORITY, decision_id=DECISION_ID
@@ -55,22 +78,17 @@ def build_v4_catalog() -> tuple[dict, bytes, bytes]:
     ev_by_section = {e.sectionId: e for e in evidence}
     src_by_doc = {s["documentId"]: s for s in approved_sources}
 
-    data = copy.deepcopy(v3_data)
+    data = _rename_qualifier(copy.deepcopy(base_data))
     data["catalogVersion"] = DEFAULT_RELEASE
     data["snapshotId"] = snapshot
     data["sources"] = approved_sources
-    data["questionRulesVersion"] = "4"
-    data["rendererVersion"] = "4"
-    data["vocabulary"]["version"] = "4"
+    data["questionRulesVersion"] = "6"
     data["reviewedChunkHashes"] = {e.citationId: digest(e.excerpt.encode()) for e in evidence}
     data["reviewDeclarations"] = {e.citationId: "complete" for e in evidence}
 
-    for qual in data["vocabulary"]["qualifiers"]:
-        if qual["id"] == "academic-demo-only":
-            qual["rendererToken"] = AZURE_BAY_DEMO_QUALIFIER_TEXT
-            break
+    # Preamble changed "Academic Demo" (13 chars) -> "Azure Bay" (9 chars): shift section spans by -4.
+    preamble_delta = len("Azure Bay") - len("Academic Demo")
 
-    # Rebind every fact's provenance bindings to the rebuilt Azure Bay chunks and verify verbatim spans.
     tmpl_by_key = {t["key"]: t for t in data["templates"]}
     for item in data["facts"]:
         for binding in item["provenance"]["bindings"]:
@@ -84,13 +102,11 @@ def build_v4_catalog() -> tuple[dict, bytes, bytes]:
             binding["citationId"] = ev.citationId
             binding["chunkId"] = ev.chunkId
             binding["excerptSha256"] = digest(ev.excerpt.encode())
-            # Verify every span matches within the updated chunk excerpt.
-            for span in binding["spans"]:
-                assert 0 <= span[0] < span[1] <= len(ev.excerpt), (
-                    f"Span out of range for {item['factId']} in {binding['sectionId']}"
-                )
+            binding["spans"] = _rebind_spans(binding["spans"], ev.excerpt, preamble_delta)
 
         tmpl = tmpl_by_key[item["renderer"]["key"]]
+        tmpl_obj = Template.model_validate_json(json.dumps(tmpl, ensure_ascii=False))
+        item["renderer"]["hash"] = digest(tmpl_obj)
         item["approval"] = {
             "status": "approved",
             "decisionId": DECISION_ID,
@@ -140,7 +156,7 @@ def main(argv=None):
     if out_dir.exists() and not args.force:
         raise SystemExit(f"Release directory already exists (immutable): {out_dir}")
 
-    data, raw_catalog, raw_sources = build_v4_catalog()
+    data, raw_catalog, raw_sources = build_azure_bay_catalog()
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / "catalog.json").write_bytes(raw_catalog)
     (out_dir / "sources.json").write_bytes(raw_sources)

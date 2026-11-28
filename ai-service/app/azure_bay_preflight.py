@@ -1,4 +1,4 @@
-"""Local-only Academic Demo inspection. No Settings(), runtime, provider or writer calls."""
+"""Local-only Azure Bay preflight inspection. No Settings(), runtime, provider or writer calls."""
 
 import argparse
 import json
@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 from pydantic import ValidationError
 
-from app.academic_demo_contract import read_contract
+from app.azure_bay_contract import read_contract
 from app.indexing import IndexingError
 from app.ingestion.documents import load_chunks
 from app.ingestion.snapshot import ROOT, normalize
@@ -179,7 +179,7 @@ def preflight(contract, *, root=ROOT, today=None):
     today = today or datetime.now(timezone(timedelta(hours=7))).date()
     env = contract.environment
     config = env.AI_GROUNDING
-    checks = [{"name": "contract", "status": "PASS", "code": "EXPLICIT_ACADEMIC_DEMO_PROFILE"}]
+    checks = [{"name": "contract", "status": "PASS", "code": "EXPLICIT_AZURE_BAY_PROFILE"}]
     try:
         chunks, sources = load_chunks(
             root, env.AI_CORPUS_MODE, today, env.AI_CHUNKING, source_pack=env.AI_DEMO_SOURCE_PACK
@@ -309,7 +309,7 @@ def preflight(contract, *, root=ROOT, today=None):
             {"name": "binding", "status": "BLOCKED", "code": "REQUIRED_ARTIFACTS_NOT_VALID"}
         )
     return {
-        "schema_version": "academic-demo-preflight-1",
+        "schema_version": "azure-bay-preflight-1",
         "status": "LOCAL_ARTIFACTS_VALID"
         if all(c["status"] == "PASS" for c in checks)
         else "NOT_READY",

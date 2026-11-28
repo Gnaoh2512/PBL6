@@ -1,6 +1,6 @@
 ---
-document_id: synthetic-hotel-policies-academic-demo
-title: "Chính sách khách sạn Azure Bay — Academic Demo"
+document_id: synthetic-hotel-policies-azure-bay
+title: "Chính sách khách sạn Azure Bay — Azure Bay"
 category: policy
 version: "0.1.1"
 status: approved
@@ -12,15 +12,15 @@ approved_at: "2026-11-22"
 effective_from: 2026-11-22
 effective_to: null
 synthetic: true
-source_ref: "synthetic:pbl6-academic-demo/hotel-policies-v0.1.1"
+source_ref: "synthetic:pbl6-azure-bay/hotel-policies-v0.1.1"
 observed_at: "2026-11-22"
 updated_at: "2026-11-22"
 ---
 
-# Chính sách khách sạn Azure Bay — Academic Demo
+# Chính sách khách sạn Azure Bay — Azure Bay
 
 > Toàn bộ policy AI_GENERATED_SYNTHETIC cho khách sạn hư cấu đã được người dùng phê duyệt nội dung ngày 22/11/2026.
-> Mọi mức phí, tuổi, thời hạn, quyền và điều kiện dưới đây vẫn là giả định cho Academic Demo, không phải chính sách khách sạn thực tế.
+> Mọi mức phí, tuổi, thời hạn, quyền và điều kiện dưới đây vẫn là giả định cho Azure Bay, không phải chính sách khách sạn thực tế.
 > “Quan sát” chỉ xác nhận nội dung file/code, không xác nhận policy đã được duyệt hoặc runtime đã thực thi.
 > Đây là tài liệu tổng hợp đã được duyệt nội dung, không phải publication cho RAG; hiệu lực từ 22/11/2026 và không áp dụng hồi tố cho booking hiện có.
 > Không chứa dữ liệu khách, mã booking, số tài khoản hay giao dịch cá nhân. Không kết nối database trong lần soạn này.
@@ -57,7 +57,7 @@ Source hashes lúc soạn:
 | --- | --- |
 | A01 | Múi giờ Asia/Ho_Chi_Minh (UTC+07:00). Ngày làm việc là thứ Hai–thứ Sáu trong lịch demo, không tự tra lịch nghỉ lễ; đếm từ ngày làm việc kế tiếp sau sự kiện, hạn là 23:59:59 của ngày thứ N. Mốc 24 giờ là thời lượng liên tục, không dùng phép đếm ngày làm việc. Các SLA là mục tiêu giả lập, chưa được triển khai. |
 | A02 | VND; giá phòng và dịch vụ dùng trong công thức là trước thuế demo. Dùng số nguyên VND, làm tròn HALF_UP cọc, phí sớm/muộn, thuế và phần cọc được hoàn H; phí hủy F là phần còn lại, không làm tròn lần hai. Chọn phép tính thuế demo 10% trước giảm hóa đơn để không mâu thuẫn calculator/seed; không tuyên bố đây là chính sách thuế pháp lý. |
-| A03 | Cọc 30% tiền phòng sau voucher/giảm phòng, trước thuế và dịch vụ; giữ chỗ 15 phút. Mượn giá trị O3/O4 để dễ đối chiếu, là giả định Academic Demo đã được người dùng duyệt nội dung, không phải dữ liệu khách sạn thực tế. |
+| A03 | Cọc 30% tiền phòng sau voucher/giảm phòng, trước thuế và dịch vụ; giữ chỗ 15 phút. Mượn giá trị O3/O4 để dễ đối chiếu, là giả định Azure Bay đã được người dùng duyệt nội dung, không phải dữ liệu khách sạn thực tế. |
 | A04 | Check-in 14:00, check-out 12:00; chọn mốc UI làm giả định, không coi UI là policy đã duyệt. Phí sớm/muộn theo POL-02, đều cần chấp thuận tình trạng phòng. |
 | A05 | Hủy trước actual check-in: số ngày lịch d >=3 / 1–2 / <=0 tương ứng tỷ lệ hoàn phần cọc hiệu dụng 100% / 50% / 0%. Chọn tương thích dạng calculator; không đổi thành mốc giờ. |
 | A06 | Chỉ tính tiền đã thu và đối soát; deposit_required không phải bằng chứng đã thu. Mỗi đồng được phân bổ duy nhất cho phòng, dịch vụ riêng, phí sớm/muộn hoặc tiền chưa phân bổ. Quyết định hoàn có snapshot và mã xử lý riêng để không tính lại phí hoặc hoàn hai lần. |
@@ -73,8 +73,8 @@ Source hashes lúc soạn:
 | A16 | M3: booking thông thường có ngày đến sau ngày tạo tại UTC+07:00. Ngày đến trước ngày tạo bị từ chối; cùng ngày/walk-in là luồng riêng cần nhân viên xác nhận giờ tiếp nhận và phòng. Không suy ra cutoff tự động; sau 22:00 vẫn cần thỏa thuận đến muộn. |
 | A17 | N1/N2: event time là thời điểm sự kiện có chứng cứ đáng tin; processing time là thời điểm xử lý. Không đổi mốc quyền lợi chỉ vì xử lý chậm. Nhân viên xác nhận checklist, ghi timestamp và người chịu trách nhiệm; thiếu chứng cứ thì xử lý thủ công, không dùng model chọn mốc. |
 
-Các con số và điều kiện A01–A17 là giả định Academic Demo, AI_GENERATED_SYNTHETIC, status=approved, approval_status=approved, approved=true theo phê duyệt của người dùng.
-Người dùng đã phê duyệt A01–A17 và chi tiết N1–N4 ngày 22/11/2026 cho Academic Demo; hiệu lực từ 22/11/2026; chưa ingestion, chưa có approved fact catalog hoặc nghiệm thu D1.
+Các con số và điều kiện A01–A17 là giả định Azure Bay, AI_GENERATED_SYNTHETIC, status=approved, approval_status=approved, approved=true theo phê duyệt của người dùng.
+Người dùng đã phê duyệt A01–A17 và chi tiết N1–N4 ngày 22/11/2026 cho Azure Bay; hiệu lực từ 22/11/2026; chưa ingestion, chưa có approved fact catalog hoặc nghiệm thu D1.
 Version đầu tài liệu định danh bản tổng hợp; khi ghi nhận approval bỏ hậu tố -draft: bản tổng hợp và chín policy là 0.1.1, riêng POL-07 là 0.1.0; không đổi quy tắc.
 Policy version áp dụng phải được gắn với booking và đồng ý trước xác nhận; schema hiện chưa có binding đó.
 Booking hiện có không được tự gắn v0.1. Nếu không biết phiên bản hoặc số tiền đã thu, chuyển review thủ công,
@@ -250,7 +250,7 @@ Quy tắc này cần xử lý thủ công/triển khai sau, chưa phải khả n
 **Policy name:** Deposit & Payment Policy  
 **Version:** 0.1.1  
 **Status:** approved  
-**Scope:** Cọc giữ phòng, ghi nhận tiền thực thu, tất toán và thu thừa của kịch bản Academic Demo.  
+**Scope:** Cọc giữ phòng, ghi nhận tiền thực thu, tất toán và thu thừa của kịch bản Azure Bay.  
 **Source type:** AI_GENERATED_SYNTHETIC  
 **Approval status:** approved
 
@@ -507,7 +507,7 @@ Yêu cầu động vật hỗ trợ trước đặt: chuyển quản lý, không
 ### Source observations and implementation status
 
 O1: không có pet/exception model; không thấy workflow duyệt ngoại lệ pet trong phạm vi code khảo sát.
-Nội dung policy đã được người dùng phê duyệt cho Academic Demo; xử lý vẫn là quy trình thủ công đề xuất, chưa có xác nhận vận hành.
+Nội dung policy đã được người dùng phê duyệt cho Azure Bay; xử lý vẫn là quy trình thủ công đề xuất, chưa có xác nhận vận hành.
 
 ## POL-08 Service Usage Policy
 
@@ -614,7 +614,7 @@ Chưa có kênh và người phụ trách được chỉ định; các SLA là g
 **Policy name:** Privacy Policy  
 **Version:** 0.1.1  
 **Status:** approved  
-**Scope:** Thu thập/sử dụng/lưu giữ dữ liệu của môi trường Academic Demo, gồm bản sao và logs.  
+**Scope:** Thu thập/sử dụng/lưu giữ dữ liệu của môi trường Azure Bay, gồm bản sao và logs.  
 **Source type:** AI_GENERATED_SYNTHETIC  
 **Approval status:** approved
 
@@ -777,7 +777,7 @@ G=1700000, A_room=0, D_req=510000, E0=0 nếu không ghi khác. Timestamp trong 
 ## REVIEW Independent critique
 
 Các ghi nhận dưới đây thuộc các lượt review bản 0.1.0-draft; giữ nguyên như lịch sử, không là approval cho bản sửa 0.1.1-draft.
-Source identity bản trước: synthetic:pbl6-academic-demo/hotel-policies-v0.1.0; bản sửa giữ document_id và dùng source_ref/version mới ở front matter.
+Source identity bản trước: synthetic:pbl6-azure-bay/hotel-policies-v0.1.0; bản sửa giữ document_id và dùng source_ref/version mới ở front matter.
 Ngày 22/11/2026: một agent AI khác đã đọc độc lập bản nháp và đối chiếu source; không sửa file hoặc truy cập DB.
 Không thấy Critical; bản đầu đủ 10 nhóm/metadata, 29 liên kết tồn tại và 44 case khi đó nhất quán.
 Hai REQUIRED đã được xử lý: nhánh cọc làm tròn về 0 dùng D_req=0; SLA complaint có mốc nhận và mốc đủ thông tin riêng.
@@ -805,7 +805,7 @@ Kiểm tra nội bộ bằng Python stdlib qua stdin (python -): 307 assertions 
 
 ## DECISIONS Project review required
 
-- Người dùng đã phê duyệt nội dung A01–A17 và chi tiết N1–N4 cho Academic Demo; vẫn cần chốt ngày hiệu lực và phân công người xử lý nghiệp vụ, không tự gán authority khách sạn thực tế.
+- Người dùng đã phê duyệt nội dung A01–A17 và chi tiết N1–N4 cho Azure Bay; vẫn cần chốt ngày hiệu lực và phân công người xử lý nghiệp vụ, không tự gán authority khách sạn thực tế.
 - Chọn cách gắn policy version/received_at/ledger phân bổ và trường hợp booking lịch sử không có binding.
 - Giải quyết G02/G04/G06 trước demo tiền thật: cấu hình cọc, thiếu tiền, fallback, lựa chọn bảo lưu và cap/idempotency.
 - Chốt các phí và quy trình thủ công mới; người chịu trách nhiệm pet, complaint, privacy và ngày kết thúc dataset.
@@ -815,7 +815,7 @@ Kiểm tra nội bộ bằng Python stdlib qua stdin (python -): 307 assertions 
 ## APPROVAL User content approval — 22/11/2026
 
 Người phê duyệt: user (người dùng đã yêu cầu rõ trong hội thoại: “tôi đồng ý và phê duyệt tất cả policy, hãy đánh dấu đã approved đi”).
-Phạm vi: nội dung POL-01–POL-10 và bản publication tương ứng cho khách sạn hư cấu PBL6 Academic Demo. Giữ AI_GENERATED_SYNTHETIC/synthetic=true.
+Phạm vi: nội dung POL-01–POL-10 và bản publication tương ứng cho khách sạn hư cấu PBL6 Azure Bay. Giữ AI_GENERATED_SYNTHETIC/synthetic=true.
 Ngày duyệt: 2026-11-22, Asia/Ho_Chi_Minh. Chưa chốt effective_from/effective_to; approval không tự có hiệu lực cho booking hoặc kích hoạt RAG.
 Chuẩn hóa version 0.1.1-draft → 0.1.1 và POL-07 0.1.0-draft → 0.1.0 chỉ ghi nhận trạng thái duyệt, không sửa quy tắc nghiệp vụ.
 Các ghi chú REVIEW trước đây giữ nguyên như lịch sử tại thời điểm đó; không còn là trạng thái approval hiện tại.

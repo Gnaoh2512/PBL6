@@ -5,8 +5,8 @@ from datetime import date
 
 import pytest
 
-from app.academic_demo_contract import read_contract
-from app.academic_demo_preflight import ReadOnlyPairedIndex
+from app.azure_bay_contract import read_contract
+from app.azure_bay_preflight import ReadOnlyPairedIndex
 from app.indexing import ChunkingConfig, EmbeddingProfile
 from app.ingestion.snapshot import ROOT
 from app.orchestration.verification import VerificationGate
@@ -19,7 +19,7 @@ from app.retrieval.hybrid import HybridRetriever
 from app.schemas.verification import Source, VerificationContext
 
 POLICY_TODAY = date(2026, 11, 25)
-CONTRACT_PATH = ROOT / "academic-demo.contract.json"
+CONTRACT_PATH = ROOT / "azure-bay.contract.json"
 D_A13_QUERY = (
     "Theo ví dụ báo giá được duyệt R=2.550.000 VND, cọc khả dụng 510.000: "
     "cần nộp lại cả 765.000 không?"
@@ -53,6 +53,7 @@ def test_d_a13_requires_both_topup_rule_and_15_minute_deadline_conditions_in_v3(
         "academic-policies-2026-11-25-v3",
         "academic-policies-2026-11-25-v4",
         "academic-policies-2026-11-26-v5",
+        "azure-bay-policies-2026-11-28-v1",
     }
     assert len(catalog.data.facts) == 42
 

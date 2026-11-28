@@ -91,7 +91,7 @@ def test_interleaved_ab_diagnostic_classifies_success_503_and_timeout_with_mock_
                         "predicate": "required_deposit_percentage",
                         "value": {"kind": "decimal", "data": "30"},
                         "unit": "percent",
-                        "qualifierIds": ["academic-demo-only"],
+                        "qualifierIds": ["azure-bay-only"],
                         "timeScope": {"kind": "none"},
                         "supportRefs": [
                             {

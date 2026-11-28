@@ -12,23 +12,23 @@ approved_at: "2026-11-22"
 effective_from: 2026-11-22
 effective_to: null
 synthetic: true
-source_ref: "synthetic:pbl6-academic-demo/hotel-policies-v0.1.1"
-source_document_id: "synthetic-hotel-policies-academic-demo"
+source_ref: "synthetic:pbl6-azure-bay/hotel-policies-v0.1.1"
+source_document_id: "synthetic-hotel-policies-azure-bay"
 source_document_version: "0.1.1"
 source_policy_id: "POL-10"
 source_policy_version: "0.1.1"
-derived_from: "../academic-demo-hotel-policies.md"
+derived_from: "../azure-bay-hotel-policies.md"
 observed_at: "2026-11-22"
 updated_at: "2026-11-22"
 ---
 
 # POL-10 — Quyền riêng tư và lưu giữ dữ liệu (0.1.1)
 
-> AI_GENERATED_SYNTHETIC · Academic Demo · approved: true. Người dùng duyệt nội dung ngày 22/11/2026; hiệu lực từ 22/11/2026, không áp hồi tố. Chưa rõ phiên bản hoặc tiền đã thu: cần nhân viên.
+> AI_GENERATED_SYNTHETIC · Azure Bay · approved: true. Người dùng duyệt nội dung ngày 22/11/2026; hiệu lực từ 22/11/2026, không áp hồi tố. Chưa rõ phiên bản hoặc tiền đã thu: cần nhân viên.
 
 ## POL-10-U01 Dữ liệu giả lập và quyền truy cập
 
-- Academic Demo chỉ dùng dữ liệu cá nhân/giao dịch giả lập, không dùng danh tính hoặc booking thật. Chỉ thu trường cần cho mục đích đặt/lưu trú qua luồng bảo vệ, thông báo mục đích và phạm vi dùng.
+- Azure Bay chỉ dùng dữ liệu cá nhân/giao dịch giả lập, không dùng danh tính hoặc booking thật. Chỉ thu trường cần cho mục đích đặt/lưu trú qua luồng bảo vệ, thông báo mục đích và phạm vi dùng.
 - Không đưa JWT, mật khẩu/khóa, giấy tờ, liên hệ, hồ sơ/giao dịch khách hoặc hội thoại cá nhân vào FAQ/corpus/model/log trợ lý hay nguồn công khai. Giá/chính sách tĩnh không kèm bản ghi khách; khách dán dữ liệu riêng vào chat cần dùng luồng bảo vệ, không tái dùng làm ví dụ/training.
 - Dữ liệu riêng chỉ xem ở màn hình nghiệp vụ có kiểm tra quyền; mã booking/email/số điện thoại trong chat không tự chứng minh quyền. Không dùng yêu cầu xóa chưa xác minh để xóa dữ liệu người khác.
 - Không tái dùng marketing/chia sẻ bên thứ ba nếu chưa có đồng ý và review riêng. Không tự tuyên bố mã hóa, tự động xóa, tuân thủ pháp luật hoặc ngân hàng đã bảo mật khi chưa có chứng cứ.
