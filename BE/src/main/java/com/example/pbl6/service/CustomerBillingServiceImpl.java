@@ -55,6 +55,7 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
     private final CashierShiftService cashierShiftService;
     private final RoomCleaningRequestRepository roomCleaningRequestRepository;
     private final AuditLogService auditLogService;
+    private final NotificationService notificationService;
     private final LoyaltyBenefitSupport loyaltyBenefitSupport;
 
     @Override
@@ -745,6 +746,13 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
             inv.setCanceledBy(userAccount);
             inv.setCanceledAt(LocalDateTime.now());
             invoiceRepository.save(inv);
+        }
+
+        Customer customer = booking.getCustomer();
+        Account guestAccount = customer != null ? customer.getAccount() : null;
+        if (guestAccount != null) {
+            notificationService.notify(guestAccount.getAccountId(), "Booking canceled",
+                    "Booking " + booking.getBookingCode() + " was canceled", "BOOKING", Long.valueOf(booking.getBookingId()));
         }
 
         String finalMessage = "Hủy đơn đặt phòng thành công. " + messageDetail;
