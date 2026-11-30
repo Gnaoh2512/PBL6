@@ -15,6 +15,8 @@ import ChatScreen from '../screens/customer/ChatScreen';
 import ServicesScreen from '../screens/guest/GuestServicesScreen';
 import PaymentScreen from '../screens/customer/PaymentScreen';
 import InvoiceScreen from '../screens/customer/InvoiceScreen';
+import { navigationRef } from './navigationRef';
+import { flushPendingNotificationNavigation } from './notificationNavigation';
 
 export type BookingDataParam = {
   roomId: string;
@@ -58,7 +60,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function AppNavigator() {
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef} onReady={flushPendingNotificationNavigation}>
       <>
       <Stack.Navigator
         screenOptions={{

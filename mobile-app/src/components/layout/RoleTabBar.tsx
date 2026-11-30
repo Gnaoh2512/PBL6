@@ -11,6 +11,7 @@ import { authService } from '../../services/authService';
 import { PORTAL_LINKS, PORTAL_TITLES, PORTAL_HOME, PUBLIC_ROUTES, PortalLink, portalTypeOfRoute } from '../../navigation/portalConfig';
 import { PortalType, hasRole, normalizeRole, portalTypeForRole, roleLabel } from '../../utils/roles';
 import { FONTS, RADIUS } from '../../utils/constants';
+import { useNotificationStore } from '../../store/useNotificationStore';
 
 const OCEAN = '#296c7a';
 const DARK = '#174751';
@@ -40,6 +41,7 @@ export function PortalAvatar({ name, size = 34 }: { name?: string; size?: number
 export default function RoleTabBar({ state, navigation }: any) {
   const insets = useSafeAreaInsets();
   const user = useAuthStore((st) => st.user);
+  const unreadCount = useNotificationStore((st) => st.unreadCount);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const activeRoute: string = state.routes[state.index]?.name;
@@ -65,7 +67,7 @@ export default function RoleTabBar({ state, navigation }: any) {
     : [];
   const tabs: PortalLink[] = user ? links.slice(0, 4) : VISITOR_TABS;
   const moreLinks = user ? links.slice(4) : [];
-  const moreActive = moreLinks.some((l) => l.route === activeRoute) || sheetOpen;
+  const moreActive = moreLinks.some((l) => l.route === activeRoute) || activeRoute === 'Notifications' || sheetOpen;
 
   const go = (route: string) => { setSheetOpen(false); navigation.navigate(route); };
 
@@ -116,14 +118,15 @@ export default function RoleTabBar({ state, navigation }: any) {
               </View>
             </View>
 
-            {moreLinks.length > 0 && (
+            {user && (
               <View style={s.grid}>
-                {moreLinks.map((l) => {
+                {[...moreLinks, { route: 'Notifications', label: 'Thông báo', icon: 'notifications-outline' }].map((l) => {
                   const active = activeRoute === l.route;
                   return (
                     <TouchableOpacity key={l.route} style={[s.item, active && { backgroundColor: 'rgba(41,108,122,0.08)' }]} onPress={() => go(l.route)} activeOpacity={0.7}>
                       <View style={[s.itemIcon, active && { backgroundColor: OCEAN }]}>
                         <Ionicons name={l.icon as any} size={20} color={active ? '#fff' : OCEAN} />
+                        {l.route === 'Notifications' && unreadCount > 0 && <View style={s.badge}><AppText style={s.badgeText}>{unreadCount > 99 ? '99+' : unreadCount}</AppText></View>}
                       </View>
                       <AppText numberOfLines={2} style={[s.itemText, active && { color: OCEAN }]}>{l.short || l.label}</AppText>
                     </TouchableOpacity>
@@ -169,6 +172,8 @@ const s = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: LINE },
   item: { width: '31.8%', alignItems: 'center', gap: 7, paddingTop: 12, paddingBottom: 10, paddingHorizontal: 6, borderRadius: RADIUS.lg },
   itemIcon: { width: 44, height: 44, borderRadius: RADIUS.lg, backgroundColor: '#eef6f6', alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: -5, right: -9, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: '#c0392b', alignItems: 'center', justifyContent: 'center' },
+  badgeText: { color: '#fff', fontSize: 9, lineHeight: 12, fontFamily: FONTS.family.bodySemiBold },
   itemText: { color: '#3b5258', fontSize: 12, lineHeight: 15, textAlign: 'center', fontFamily: FONTS.family.bodySemiBold },
   row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 6 },
 });

@@ -1,7 +1,7 @@
 // Port of web HistoryPage.jsx (portal mode, mobile view): booking history + detail/folio modal.
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../components/common/AppText';
 import { WButton, WCard, SearchField, WInput } from '../../components/ui/WebUI';
@@ -20,6 +20,7 @@ const depositOf = (b: any) => Number(b?.depositPaid ?? b?.depositAmount ?? b?.de
 
 export default function GuestBookingsScreen() {
   const nav = useNavigation<any>();
+  const route = useRoute<any>();
   const authUser = useAuthStore((st) => st.user);
   const [activeTab, setActiveTab] = useState(authUser ? 'MEMBER' : 'PHONE');
   const [phoneInput, setPhoneInput] = useState(authUser?.phone || '');
@@ -60,6 +61,16 @@ export default function GuestBookingsScreen() {
     finally { setLoading(false); }
   };
   useEffect(() => { if (authUser && activeTab === 'MEMBER') loadMember(); }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const targetId = route.params?.targetId;
+    if (!targetId || !authUser || loading) return;
+    const booking = bookings.find((entry) => String(entry.bookingId ?? entry.id) === String(targetId));
+    if (booking?.bookingCode) {
+      setActiveTab('MEMBER');
+      openDetail(booking.bookingCode);
+      nav.setParams({ targetId: undefined, notificationType: undefined });
+    }
+  }, [route.params?.targetId, authUser, loading, bookings]); // eslint-disable-line react-hooks/exhaustive-deps
   const refresh = () => (activeTab === 'MEMBER' ? loadMember() : loadPhone());
 
   const openDetail = async (code: string) => {

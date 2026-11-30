@@ -35,7 +35,6 @@ export default function ProfileScreen() {
   const navigation = useNavigation<any>();
   const cachedUser = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
-  const logout = useAuthStore((s) => s.logout);
 
   const [profile, setProfile] = useState<User | null>(cachedUser);
   const [loading, setLoading] = useState<boolean>(!cachedUser);
@@ -300,11 +299,11 @@ export default function ProfileScreen() {
 
   const handleLogout = () => {
     if (Platform.OS === 'web') {
-      logout();
+      void authService.logout();
     } else {
       Alert.alert('Xác nhận đăng xuất', 'Bạn có chắc chắn muốn đăng xuất tài khoản?', [
         { text: 'Hủy', style: 'cancel' },
-        { text: 'Đăng xuất', style: 'destructive', onPress: () => logout() },
+        { text: 'Đăng xuất', style: 'destructive', onPress: () => { void authService.logout(); } },
       ]);
     }
   };
