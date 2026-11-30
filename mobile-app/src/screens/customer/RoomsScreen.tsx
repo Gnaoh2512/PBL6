@@ -9,6 +9,7 @@ import { AppText } from '../../components/common/AppText';
 import PublicHeader from '../../components/layout/PublicHeader';
 import DateField, { addDaysISO, parseISODate, todayISO } from '../../components/ui/DateField';
 import SelectField from '../../components/ui/SelectField';
+import AssistantFab from '../../components/ui/AssistantFab';
 import { EmptyBox, WButton, WCard, WCardBody, WCardHeader, WInput, WLabel } from '../../components/ui/WebUI';
 import { addToast } from '../../components/common/Toast';
 import { roomService } from '../../services/roomService';
@@ -325,6 +326,7 @@ export default function RoomsScreen() {
           )}
         </ScrollView>
       </KeyboardAvoidingView>
+      <AssistantFab />
     </View>
   );
 }

@@ -1,8 +1,8 @@
 // Port of web Navbar.jsx (variant="resort" and compact booking variant) at <=800px.
 // Slim 60px bar, "Đặt phòng" pill, hamburger -> floating menu card with icon tiles, chevrons,
 // login / book actions (or portal + logout when authenticated) and a dimmed backdrop.
-import React, { useEffect, useRef, useState } from 'react';
-import { View, TouchableOpacity, StyleSheet, Animated, Pressable, ScrollView, useWindowDimensions, Easing } from 'react-native';
+import React, { useState } from 'react';
+import { View, TouchableOpacity, StyleSheet, Pressable, ScrollView, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,6 +11,8 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { authService } from '../../services/authService';
 import { addToast } from '../common/Toast';
 import { RESORT_NAV_ITEMS, SectionId } from '../../data/webContent';
+import { PORTAL_HOME } from '../../navigation/portalConfig';
+import { portalTypeForRole } from '../../utils/roles';
 import { COLORS, FONTS, RADIUS } from '../../utils/constants';
 
 const TINT = 'rgba(41,108,122,0.09)';
@@ -20,7 +22,7 @@ const LINE = 'rgba(23,71,81,0.08)';
 export function useAuthNavActions() {
   const nav = useNavigation<any>();
   const user = useAuthStore((st) => st.user);
-  const goPortal = () => nav.navigate('CustomerTabs', { screen: 'Profile' });
+  const goPortal = () => nav.navigate('CustomerTabs', { screen: PORTAL_HOME[portalTypeForRole(user?.role)] });
   const logout = async () => {
     await authService.logout();
     addToast('Đã đăng xuất thành công', 'info');
@@ -53,25 +55,15 @@ export default function PublicHeader({
   const { width, height } = useWindowDimensions();
   const { nav, user, goPortal, logout } = useAuthNavActions();
   const [open, setOpen] = useState(false);
-  const drop = useRef(new Animated.Value(0)).current;
-  const barIn = useRef(new Animated.Value(floating ? 0 : 1)).current;
-
-  useEffect(() => {
-    if (floating) Animated.timing(barIn, { toValue: 1, duration: 900, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: true }).start();
-  }, []);
-  useEffect(() => {
-    Animated.timing(drop, { toValue: open ? 1 : 0, duration: 220, easing: Easing.bezier(0.22, 1, 0.36, 1), useNativeDriver: true }).start();
-  }, [open]);
-
   const close = () => setOpen(false);
   const barH = 60 + insets.top;
   const hideBookPill = width <= 340;
 
   const header = (
-    <Animated.View
+    <View
       style={[
         s.bar, { height: barH, paddingTop: insets.top, paddingLeft: Math.max(14, insets.left), paddingRight: Math.max(14, insets.right) },
-        floating && { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1000, opacity: barIn, transform: [{ translateY: barIn.interpolate({ inputRange: [0, 1], outputRange: [-barH, 0] }) }] },
+        floating && { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1000 },
         !floating && { zIndex: 1000 },
       ]}
     >
@@ -114,7 +106,7 @@ export default function PublicHeader({
           )}
         </View>
       )}
-    </Animated.View>
+    </View>
   );
 
   return (
@@ -122,15 +114,10 @@ export default function PublicHeader({
       {header}
       {open && variant === 'resort' && (
         <>
-          <Animated.View style={[s.backdrop, { opacity: drop }]} pointerEvents="auto">
+          <View style={s.backdrop} pointerEvents="auto">
             <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Đóng trình đơn" />
-          </Animated.View>
-          <Animated.View
-            style={[
-              s.menu,
-              { top: barH + 8, maxHeight: height - barH - 24 - insets.bottom, opacity: drop, transform: [{ translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }, { scale: drop.interpolate({ inputRange: [0, 1], outputRange: [0.98, 1] }) }] },
-            ]}
-          >
+          </View>
+          <View style={[s.menu, { top: barH + 8, maxHeight: height - barH - 24 - insets.bottom }]}>
             <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
               {RESORT_NAV_ITEMS.map((item) => (
                 <TouchableOpacity
@@ -170,7 +157,7 @@ export default function PublicHeader({
                 )}
               </View>
             </ScrollView>
-          </Animated.View>
+          </View>
         </>
       )}
     </>

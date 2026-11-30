@@ -12,7 +12,7 @@ import RoomDetailScreen from '../screens/customer/RoomDetailScreen';
 import BookingFormScreen from '../screens/customer/BookingFormScreen';
 import BookingSuccessScreen from '../screens/customer/BookingSuccessScreen';
 import ChatScreen from '../screens/customer/ChatScreen';
-import ServicesScreen from '../screens/customer/ServicesScreen';
+import ServicesScreen from '../screens/guest/GuestServicesScreen';
 import PaymentScreen from '../screens/customer/PaymentScreen';
 import InvoiceScreen from '../screens/customer/InvoiceScreen';
 
@@ -62,6 +62,7 @@ export default function AppNavigator() {
       <>
       <Stack.Navigator
         screenOptions={{
+          animation: 'none',
           headerStyle: { backgroundColor: COLORS.primary },
           headerTintColor: COLORS.surface,
           headerTitleStyle: { fontWeight: '600', fontFamily: FONTS.family.headingSemiBold },
@@ -72,8 +73,8 @@ export default function AppNavigator() {
         <Stack.Screen name="Auth" component={AuthScreen} options={{ headerShown: false }} />
         <Stack.Screen name="RoomDetail" component={RoomDetailScreen} options={{ title: 'Chi tiết phòng' }} />
         <Stack.Screen name="BookingForm" component={BookingFormScreen} options={{ title: 'Thông tin đặt phòng' }} />
-        <Stack.Screen name="Services" component={ServicesScreen} options={{ title: 'Dịch vụ phòng' }} />
-        <Stack.Screen name="Payment" component={PaymentScreen} options={{ title: 'Thanh toán' }} />
+        <Stack.Screen name="Services" component={ServicesScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Payment" component={PaymentScreen} options={{ headerShown: false }} />
         <Stack.Screen name="BookingSuccess" component={BookingSuccessScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Chat" component={ChatScreen} options={{ title: 'Trợ lý ảo hỗ trợ' }} />
         <Stack.Screen name="Invoice" component={InvoiceScreen} options={{ title: 'Chi tiết hóa đơn' }} />

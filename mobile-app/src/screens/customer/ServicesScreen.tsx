@@ -214,7 +214,7 @@ export default function ServicesScreen({ route, navigation }: Props) {
       <Modal
         visible={modalVisible}
         transparent
-        animationType="slide"
+        animationType="none"
         onRequestClose={() => {
           if (!isSubmitting) setModalVisible(false);
         }}

@@ -18,6 +18,7 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import HeaderBackButton from '../../components/common/HeaderBackButton';
 import LoyaltyCard from '../../components/loyalty/LoyaltyCard';
+import { roleLabel } from '../../utils/roles';
 import { formatDateTime } from '../../utils/dateUtils';
 import { formatPrice } from '../../utils/priceUtils';
 import { COLORS, FONTS, SPACING, RADIUS, HOTEL_INFO } from '../../utils/constants';
@@ -308,13 +309,7 @@ export default function ProfileScreen() {
     }
   };
 
-  const formatRole = (role?: string) => {
-    if (!role) return 'Chưa cập nhật';
-    const r = role.toUpperCase();
-    if (r === 'ROLE_CUSTOMER' || r === 'CUSTOMER') return 'Khách hàng';
-    if (r === 'ROLE_ADMIN' || r === 'ADMIN') return 'Quản trị viên';
-    return role;
-  };
+  const formatRole = (role?: string) => (role ? roleLabel(role, role) : 'Chưa cập nhật');
 
   const formatStatus = (status?: string) => {
     if (!status) return 'Chưa cập nhật';
@@ -790,7 +785,7 @@ export default function ProfileScreen() {
       <Modal
         visible={redeemModalVisible}
         transparent
-        animationType="slide"
+        animationType="none"
         onRequestClose={handleCloseRedeemModal}
       >
         <TouchableOpacity

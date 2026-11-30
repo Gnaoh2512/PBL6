@@ -1,6 +1,6 @@
 // Port of web ToastContext / .hc-toast-container (top, left/right 12 on mobile)
-import React, { useEffect } from 'react';
-import { View, StyleSheet, Animated, TouchableOpacity } from 'react-native';
+import React from 'react';
+import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { create } from 'zustand';
@@ -38,17 +38,15 @@ const PALETTE: Record<ToastType, { color: string; bg: string; icon: keyof typeof
 
 function ToastView({ item }: { item: ToastItem }) {
   const remove = useToastStore((s) => s.remove);
-  const a = React.useRef(new Animated.Value(0)).current;
-  useEffect(() => { Animated.timing(a, { toValue: 1, duration: 250, useNativeDriver: true }).start(); }, [a]);
   const p = PALETTE[item.type];
   return (
-    <Animated.View style={[styles.toast, { backgroundColor: p.bg, borderLeftColor: p.color, opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) }] }]}>
+    <View style={[styles.toast, { backgroundColor: p.bg, borderLeftColor: p.color }]}>
       <Ionicons name={p.icon} size={20} color={p.color} />
       <AppText style={styles.text}>{item.message}</AppText>
       <TouchableOpacity onPress={() => remove(item.id)} hitSlop={8}>
         <Ionicons name="close" size={16} color={COLORS.textMuted} />
       </TouchableOpacity>
-    </Animated.View>
+    </View>
   );
 }
 

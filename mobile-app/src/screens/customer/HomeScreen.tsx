@@ -1,6 +1,6 @@
 // Home — 1:1 port of web HomePage.jsx (mobile view: HomePage.css @800px / @540px + mobile.css section 9).
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, ScrollView, Image, StyleSheet, TouchableOpacity, Animated, Easing, useWindowDimensions, NativeSyntheticEvent, NativeScrollEvent, Platform } from 'react-native';
+import { View, ScrollView, Image, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,7 +9,8 @@ import PublicHeader from '../../components/layout/PublicHeader';
 import ResortFooter from '../../components/layout/ResortFooter';
 import DateField, { addDaysISO, todayISO, parseISODate } from '../../components/ui/DateField';
 import SelectField from '../../components/ui/SelectField';
-import { Fade, FlipImage, Reveal, RevealContext, Rise } from '../../components/ui/Motion';
+import AssistantFab from '../../components/ui/AssistantFab';
+import { Fade, FlipImage, Zone } from '../../components/ui/Motion';
 import { addToast } from '../../components/common/Toast';
 import { roomService } from '../../services/roomService';
 import { formatPrice } from '../../utils/priceUtils';
@@ -31,7 +32,6 @@ export default function HomeScreen() {
   const route = useRoute<any>();
   const scrollRef = useRef<ScrollView>(null);
   const sectionY = useRef<Partial<Record<SectionId, number>>>({});
-  const [scrollY, setScrollY] = useState(0);
 
   const [checkInDate, setCheckInDate] = useState(todayISO());
   const [checkOutDate, setCheckOutDate] = useState(addDaysISO(todayISO(), 1));
@@ -39,11 +39,6 @@ export default function HomeScreen() {
   const [rooms, setRooms] = useState<RoomCardData[]>([]);
   const [roomsLoading, setRoomsLoading] = useState(true);
   const [roomsError, setRoomsError] = useState('');
-
-  const heroZoom = useRef(new Animated.Value(1.05)).current;
-  useEffect(() => {
-    Animated.timing(heroZoom, { toValue: 1, duration: 18000, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
-  }, []);
 
   // ── scroll to section (navbar / footer / route param) ──
   const scrollToSection = useCallback((id?: SectionId | null) => {
@@ -62,7 +57,7 @@ export default function HomeScreen() {
     if (p?.section) scrollToSection(p.section);
   }, [route.params, scrollToSection]);
 
-  const mark = (id: SectionId) => (e: any) => { sectionY.current[id] = e.nativeEvent.layout.y; };
+  const markY = (id: SectionId) => (y: number) => { sectionY.current[id] = y; };
 
   // ── rooms (HomePage.loadRooms) ──
   const loadRooms = useCallback(async () => {
@@ -137,30 +132,28 @@ export default function HomeScreen() {
     });
   };
 
-  const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => setScrollY(e.nativeEvent.contentOffset.y);
   const heroH = Math.min(720, Math.round(height * 0.9));
   const photoW = width;
 
   return (
     <View style={s.root}>
       <StatusBar style="dark" />
-      <RevealContext.Provider value={{ scrollY, viewH: height, scrollRef }}>
-        <ScrollView ref={scrollRef} onScroll={onScroll} scrollEventThrottle={32} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+              <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {/* ── Hero ── */}
           <View style={[s.hero, { height: heroH }]}>
-            <Animated.Image source={{ uri: PHOTOS.hero }} resizeMode="cover" style={[StyleSheet.absoluteFillObject, { transform: [{ scale: heroZoom }] }]} />
+            <Image source={{ uri: PHOTOS.hero }} resizeMode="cover" style={StyleSheet.absoluteFillObject} />
             <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(4,25,31,0.30)' }]} />
             <Fade color={[4, 25, 31]} from={0.48} to={0} direction="down" style={{ top: 0, height: '28%' }} />
             <Fade color={[4, 25, 31]} from={0.62} to={0} direction="up" style={{ bottom: 0, height: '32%' }} />
             <View style={[s.heroCopy, { top: heroH * 0.44 - 90 }]}>
-              <Rise delay={300} duration={1100} distance={30}><AppText style={s.heroH1}>Nơi đường chân trời</AppText></Rise>
-              <Rise delay={600} duration={1100} distance={30}><AppText style={s.heroEm}>khiến bạn sống chậm lại.</AppText></Rise>
+              <View><AppText style={s.heroH1}>Nơi đường chân trời</AppText></View>
+              <View><AppText style={s.heroEm}>khiến bạn sống chậm lại.</AppText></View>
             </View>
           </View>
 
           {/* ── Booking bar ── */}
-          <View onLayout={mark('stay')} style={s.bookingWrap}>
-            <Rise delay={900} duration={1000}>
+          <Zone onY={markY('stay')} style={s.bookingWrap}>
+            <View>
               <View style={s.bookingForm}>
                 <View style={s.field}>
                   <AppText style={s.fieldLabel}>NHẬN PHÒNG</AppText>
@@ -188,30 +181,30 @@ export default function HomeScreen() {
                   <AppText style={s.searchBtnText}>Kiểm tra phòng trống</AppText>
                 </TouchableOpacity>
               </View>
-            </Rise>
-          </View>
+            </View>
+          </Zone>
 
           {/* ── About / intro ── */}
-          <View onLayout={mark('about')} style={s.intro}>
-            <Reveal variant="left">
+          <Zone onY={markY('about')} style={s.intro}>
+            <View>
               <AppText style={s.eyebrow}>NGHỆ THUẬT ĐÓN TIẾP</AppText>
               <AppText style={s.h2}>Một vẻ đẹp sang trọng tĩnh tại</AppText>
-            </Reveal>
-            <Reveal variant="right" style={{ marginTop: 30 }}>
+            </View>
+            <View style={{ marginTop: 30 }}>
               <AppText style={s.introP}>Nằm nép mình bên đường cong kín gió của bờ tây Phú Quốc, Azure Bay là chốn nghỉ dưỡng boutique hòa mình vào cảnh sắc. Nơi đây, mỗi kỳ nghỉ đều chuyển động theo nhịp biển.</AppText>
               <TouchableOpacity style={s.underlineLink} onPress={() => scrollToSection('experiences')}>
                 <AppText style={s.underlineLinkText}>Câu chuyện của chúng tôi</AppText>
                 <Ionicons name="arrow-forward" size={17} color={COLORS.primary} />
               </TouchableOpacity>
-            </Reveal>
-          </View>
+            </View>
+          </Zone>
 
           {/* ── Showcase / bento ── */}
-          <View onLayout={mark('discover')} style={s.width}>
+          <Zone onY={markY('discover')} style={s.width}>
             <SectionHeading eyebrow="TRẢI NGHIỆM AZURE BAY" title="Một kỳ nghỉ rộng mở để khám phá" copy="Từ buổi sáng thong thả bên làn nước đến đêm quây quần bên bàn tiệc, hãy cảm nhận nhiều nhịp sống tại Azure Bay." />
-            <View style={{ gap: 14, paddingBottom: 150 }}>
+            <Zone style={{ gap: 14, paddingBottom: 150 }}>
               {MOMENTS.map((m, i) => (
-                <Reveal key={m.title} variant="zoom" delay={(i % 6) * 0.1}>
+                <View>
                   <FlipImage primary={m.image} alternate={m.alternate} height={330} style={{ backgroundColor: COLORS.primary }}>
                     <Fade color={[41, 108, 122]} from={0} to={0.9} direction="down" style={{ bottom: 0, height: '70%' }} />
                     <View style={s.bentoCaption}>
@@ -220,13 +213,13 @@ export default function HomeScreen() {
                       <AppText style={s.bentoCopy}>{m.copy}</AppText>
                     </View>
                   </FlipImage>
-                </Reveal>
+                </View>
               ))}
-            </View>
-          </View>
+            </Zone>
+          </Zone>
 
           {/* ── Rooms ── */}
-          <View onLayout={mark('rooms')} style={[s.width, { paddingBottom: 150 }]}>
+          <Zone onY={markY('rooms')} style={[s.width, { paddingBottom: 150 }]}>
             <SectionHeading eyebrow="NGHỈ DƯỠNG BÊN BIỂN" title="Phòng nghỉ & biệt thự" copy="Mỗi không gian được kiến tạo cho buổi sáng thong thả, chiều ngập hương biển và đêm đảo dịu êm." />
             {roomsLoading && rooms.length === 0 ? (
               <View style={s.stateCard}><AppText style={s.stateText}>Đang tải danh sách hạng phòng…</AppText></View>
@@ -236,9 +229,9 @@ export default function HomeScreen() {
                 <TouchableOpacity style={[s.outlineBtn, { marginTop: 14 }]} onPress={loadRooms}><AppText style={s.outlineBtnText}>Thử lại</AppText></TouchableOpacity>
               </View>
             ) : (
-              <View style={{ gap: 23 }}>
+              <Zone style={{ gap: 23 }}>
                 {rooms.map((room, i) => (
-                  <Reveal key={room.roomTypeId || room.name} delay={(i % 6) * 0.1}>
+                  <View>
                     <View style={s.roomCard}>
                       <FlipImage primary={room.image} alternate={room.alternate} height={260}>
                         <View style={s.roomLabel}><AppText style={s.roomLabelText}>{room.label}</AppText></View>
@@ -265,28 +258,28 @@ export default function HomeScreen() {
                         </View>
                       </View>
                     </View>
-                  </Reveal>
+                  </View>
                 ))}
-              </View>
+              </Zone>
             )}
-            <Reveal><TouchableOpacity style={[s.outlineBtn, { alignSelf: 'center', marginTop: 42 }]} onPress={() => goBooking()}>
+            <View><TouchableOpacity style={[s.outlineBtn, { alignSelf: 'center', marginTop: 42 }]} onPress={() => goBooking()}>
               <AppText style={s.outlineBtnText}>Khám phá tất cả phòng nghỉ</AppText>
               <Ionicons name="arrow-forward" size={18} color={COLORS.primary} />
-            </TouchableOpacity></Reveal>
-          </View>
+            </TouchableOpacity></View>
+          </Zone>
 
           {/* ── Experience ── */}
-          <View onLayout={mark('experiences')} style={{ backgroundColor: COLORS.primary }}>
-            <Reveal variant="left"><View style={{ height: 320, paddingTop: 30, paddingHorizontal: 25 }}>
+          <Zone onY={markY('experiences')} style={{ backgroundColor: COLORS.primary }}>
+            <View><View style={{ height: 320, paddingTop: 30, paddingHorizontal: 25 }}>
               <Image source={{ uri: PHOTOS.retreat }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
-            </View></Reveal>
-            <View style={{ paddingTop: 55, paddingHorizontal: 25, paddingBottom: 70 }}>
-              <Reveal>
+            </View></View>
+            <Zone style={{ paddingTop: 55, paddingHorizontal: 25, paddingBottom: 70 }}>
+              <View>
                 <AppText style={[s.eyebrow, { color: '#fff' }]}>HÒN ĐẢO CỦA BẠN, NHỊP ĐIỆU CỦA BẠN</AppText>
                 <AppText style={s.expH2}>{'Những ngày\ntheo nhịp biển'}</AppText>
-              </Reveal>
-              <Reveal delay={0.1}><AppText style={s.expP}>Theo con nước bằng thuyền kayak, quây quần bên bàn tiệc của bếp trưởng, hay để một buổi chiều trôi êm tại spa. Mỗi trải nghiệm đều đậm bản sắc địa phương, tinh tế và thong thả.</AppText></Reveal>
-              <Reveal delay={0.2}>
+              </View>
+              <View><AppText style={s.expP}>Theo con nước bằng thuyền kayak, quây quần bên bàn tiệc của bếp trưởng, hay để một buổi chiều trôi êm tại spa. Mỗi trải nghiệm đều đậm bản sắc địa phương, tinh tế và thong thả.</AppText></View>
+              <View>
                 <View style={s.expList}>
                   {['Hành trình riêng khám phá đảo', 'Bàn tiệc ven biển', 'Spa Sóng & Tĩnh Lặng'].map((t, i) => (
                     <TouchableOpacity key={t} style={s.expItem} onPress={() => scrollToSection('services')}>
@@ -296,16 +289,16 @@ export default function HomeScreen() {
                     </TouchableOpacity>
                   ))}
                 </View>
-              </Reveal>
-            </View>
-          </View>
+              </View>
+            </Zone>
+          </Zone>
 
           {/* ── Services ── */}
-          <View onLayout={mark('services')} style={[s.width, { paddingTop: 135, paddingBottom: 140 }]}>
+          <Zone onY={markY('services')} style={[s.width, { paddingTop: 135, paddingBottom: 140 }]}>
             <SectionHeading eyebrow="TẬN TÂM PHỤC VỤ" title="Chăm chút trong từng chi tiết" copy="Tiện nghi tinh tế và trải nghiệm đảo được chăm chút theo phong cách riêng của bạn." />
-            <View style={{ gap: 22 }}>
+            <Zone style={{ gap: 22 }}>
               {SERVICE_CARDS.map((c, i) => (
-                <Reveal key={c.title} delay={(i % 6) * 0.1}>
+                <View>
                   <View style={s.serviceCard}>
                     <View style={{ height: 230, backgroundColor: COLORS.primary }}>
                       <Image source={{ uri: c.image }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
@@ -319,28 +312,28 @@ export default function HomeScreen() {
                       </TouchableOpacity>
                     </View>
                   </View>
-                </Reveal>
+                </View>
               ))}
-            </View>
-          </View>
+            </Zone>
+          </Zone>
 
           {/* ── Loyalty ── */}
-          <View onLayout={mark('gallery')} style={[s.width, { paddingBottom: 140 }]}>
-            <Reveal variant="left"><View style={{ minHeight: 330 }}><Image source={{ uri: PHOTOS.loyalty }} style={{ width: '100%', height: 330 }} resizeMode="cover" /></View></Reveal>
-            <View style={{ paddingVertical: 38, paddingHorizontal: 25, backgroundColor: COLORS.backgroundAlt }}>
-              <Reveal>
+          <Zone onY={markY('gallery')} style={[s.width, { paddingBottom: 140 }]}>
+            <View><View style={{ minHeight: 330 }}><Image source={{ uri: PHOTOS.loyalty }} style={{ width: '100%', height: 330 }} resizeMode="cover" /></View></View>
+            <Zone style={{ paddingVertical: 38, paddingHorizontal: 25, backgroundColor: COLORS.backgroundAlt }}>
+              <View>
                 <AppText style={s.eyebrow}>AZURE BAY PRIVILEGE</AppText>
                 <AppText style={s.h2}>Đặc quyền dành riêng cho bạn</AppText>
                 <AppText style={s.loyaltyP}>Trở thành một phần của Azure Bay và tận hưởng những ưu đãi được tạo nên cho mỗi hành trình quay trở lại.</AppText>
-              </Reveal>
-              <Reveal delay={0.1}>
+              </View>
+              <View>
                 <View style={s.benefits}>
                   {['Ưu đãi riêng cho thành viên', 'Ưu tiên nâng hạng phòng', 'Trải nghiệm được cá nhân hóa'].map((b) => (
                     <View key={b} style={s.benefit}><AppText style={s.benefitText}>{b}</AppText></View>
                   ))}
                 </View>
-              </Reveal>
-              <Reveal delay={0.2}>
+              </View>
+              <View>
                 <View style={{ gap: 10 }}>
                   <TouchableOpacity style={s.primaryBtn} onPress={() => nav.navigate('Auth', { mode: 'register' })} activeOpacity={0.85}>
                     <AppText style={s.primaryBtnText}>Khám phá đặc quyền</AppText>
@@ -350,13 +343,13 @@ export default function HomeScreen() {
                     <AppText style={s.outlineBtnText}>Đăng nhập thành viên</AppText>
                   </TouchableOpacity>
                 </View>
-              </Reveal>
-            </View>
-          </View>
+              </View>
+            </Zone>
+          </Zone>
 
           {/* ── Offers ── */}
-          <View onLayout={mark('offers')} style={s.offers}>
-            <Reveal>
+          <Zone onY={markY('offers')} style={s.offers}>
+            <View>
               <AppText style={[s.eyebrow, { textAlign: 'center' }]}>KỲ NGHỈ TIẾP THEO ĐANG CHỜ BẠN</AppText>
               <AppText style={[s.h2, { textAlign: 'center' }]}>Một chốn riêng đang chờ bạn bên bờ biển.</AppText>
               <AppText style={s.offersP}>Để Azure Bay chăm chút cho kỳ nghỉ tiếp theo với những trải nghiệm tinh tế và ưu đãi riêng từ khu nghỉ dưỡng.</AppText>
@@ -364,13 +357,12 @@ export default function HomeScreen() {
                 <AppText style={s.primaryBtnText}>Khám phá ưu đãi</AppText>
                 <Ionicons name="arrow-forward" size={17} color="#fff" />
               </TouchableOpacity>
-            </Reveal>
-          </View>
+            </View>
+          </Zone>
 
-          <View onLayout={mark('contact')}><ResortFooter onSelectSection={scrollToSection} /></View>
+          <Zone onY={markY('contact')}><ResortFooter onSelectSection={scrollToSection} /></Zone>
         </ScrollView>
-      </RevealContext.Provider>
-
+      
       {/* header overlays the hero like the fixed web nav */}
       <PublicHeader floating onSelectSection={scrollToSection} />
 
@@ -382,10 +374,10 @@ export default function HomeScreen() {
 
 function SectionHeading({ eyebrow, title, copy }: { eyebrow: string; title: string; copy: string }) {
   return (
-    <View style={{ marginBottom: 50, gap: 20 }}>
-      <Reveal variant="left"><AppText style={s.eyebrow}>{eyebrow}</AppText><AppText style={s.h2}>{title}</AppText></Reveal>
-      <Reveal variant="right"><AppText style={s.headingP}>{copy}</AppText></Reveal>
-    </View>
+    <Zone style={{ marginBottom: 50, gap: 20 }}>
+      <View><AppText style={s.eyebrow}>{eyebrow}</AppText><AppText style={s.h2}>{title}</AppText></View>
+      <View><AppText style={s.headingP}>{copy}</AppText></View>
+    </Zone>
   );
 }
 
@@ -395,15 +387,6 @@ function MetaItem({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: 
       <Ionicons name={icon} size={16} color="#69777b" />
       <AppText style={{ color: '#69777b', fontSize: 10 }}>{text}</AppText>
     </View>
-  );
-}
-
-function AssistantFab() {
-  const nav = useNavigation<any>();
-  return (
-    <TouchableOpacity style={s.fab} activeOpacity={0.85} onPress={() => nav.navigate('Chat')} accessibilityLabel="Mở trợ lý ảo">
-      <Ionicons name="chatbubbles" size={26} color="#fff" />
-    </TouchableOpacity>
   );
 }
 

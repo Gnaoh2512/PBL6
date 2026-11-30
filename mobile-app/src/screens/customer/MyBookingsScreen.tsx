@@ -351,7 +351,7 @@ export default function MyBookingsScreen() {
           <Modal
             visible={cancelModalVisible}
             transparent
-            animationType="slide"
+            animationType="none"
             onRequestClose={() => setCancelModalVisible(false)}
             statusBarTranslucent
             navigationBarTranslucent
@@ -513,7 +513,7 @@ export default function MyBookingsScreen() {
       <Modal
         visible={resultModalVisible}
         transparent
-        animationType="fade"
+        animationType="none"
         onRequestClose={handleCloseResultModal}
         statusBarTranslucent
         navigationBarTranslucent

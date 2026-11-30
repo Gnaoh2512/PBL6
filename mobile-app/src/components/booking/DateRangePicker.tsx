@@ -295,7 +295,7 @@ export default function DateRangePicker({ value, onChange }: Props) {
       {/* Modal lịch */}
       <Modal
         visible={visible}
-        animationType="slide"
+        animationType="none"
         onRequestClose={closeModal}
         statusBarTranslucent
         navigationBarTranslucent

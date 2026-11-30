@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { AppText, AppTextInput } from '../../components/common/AppText';
-import { View, StyleSheet, Animated, Easing } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -19,24 +19,13 @@ export default function BookingSuccessScreen() {
   const route = useRoute<Route>();
   const { bookingId } = route.params;
 
-  const scaleAnim = new Animated.Value(0);
-
-  useEffect(() => {
-    Animated.spring(scaleAnim, {
-      toValue: 1,
-      friction: 5,
-      tension: 80,
-      useNativeDriver: true,
-    }).start();
-  }, []);
-
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="dark" />
       <View style={[styles.container, { paddingBottom: SPACING.xl + insets.bottom }]}>
-        <Animated.View style={[styles.iconCircle, { transform: [{ scale: scaleAnim }] }]}>
+        <View style={styles.iconCircle}>
           <Ionicons name="checkmark" size={64} color={COLORS.surface} />
-        </Animated.View>
+        </View>
 
         <AppText style={styles.title}>Đặt phòng thành công!</AppText>
         <AppText style={styles.subtitle}>
