@@ -4,6 +4,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { getPrimaryRole } from "../../services/api";
 import { roleLabel } from "../../utils/labels";
+import NotificationLink from "../notifications/NotificationLink";
 import "./PortalLayout.css";
 
 const portalLinks = {
@@ -13,6 +14,7 @@ const portalLinks = {
     { to: "/guest/services", label: "Dịch vụ & hóa đơn", short: "Dịch vụ", icon: "bi-stars" },
     { to: "/guest/loyalty", label: "Đặc quyền hội viên", short: "Hội viên", icon: "bi-gem" },
     { to: "/guest/profile", label: "Hồ sơ", icon: "bi-person-circle" },
+    { to: "/notifications", label: "Thông báo", icon: "bi-bell" },
   ],
   staff: [
     { to: "/staff/overview", label: "Hôm nay", icon: "bi-grid", roles: ["ADMIN", "MANAGER", "RECEPTIONIST", "HOUSEKEEPING", "MAINTENANCE", "SERVICE_STAFF"] },
@@ -25,6 +27,7 @@ const portalLinks = {
     { to: "/staff/maintenance", label: "Bảo trì", icon: "bi-tools", roles: ["MAINTENANCE", "HOUSEKEEPING", "RECEPTIONIST", "MANAGER", "ADMIN"] },
     { to: "/staff/equipment", label: "Thiết bị & tài sản", short: "Thiết bị", icon: "bi-cpu", roles: ["RECEPTIONIST", "MAINTENANCE"] },
     { to: "/staff/profile", label: "Hồ sơ", icon: "bi-person-circle", roles: ["MANAGER", "RECEPTIONIST", "HOUSEKEEPING", "SERVICE_STAFF", "MAINTENANCE"] },
+    { to: "/notifications", label: "Thông báo", icon: "bi-bell" },
   ],
   admin: [
     { to: "/admin/overview", label: "Tổng quan", icon: "bi-grid" },
@@ -37,6 +40,7 @@ const portalLinks = {
     { to: "/admin/equipment", label: "Thiết bị & tài sản", short: "Thiết bị", icon: "bi-cpu" },
     { to: "/admin/loyalty", label: "Hội viên & Loyalty", short: "Hội viên", icon: "bi-gem" },
     { to: "/admin/profile", label: "Hồ sơ", icon: "bi-person-circle", roles: ["MANAGER"] },
+    { to: "/notifications", label: "Thông báo", icon: "bi-bell" },
   ],
 };
 
@@ -146,6 +150,7 @@ export default function PortalLayout({ type }) {
             <span className="portal-breadcrumb">/ {current?.label || "Tổng quan"}</span>
           </div>
           <div className="portal-user">
+            <NotificationLink className="portal-notification-link" />
             <span className="portal-avatar">
               {(user?.fullName || user?.username || "AB")
                 .split(/\s+/)

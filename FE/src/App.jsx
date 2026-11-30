@@ -3,6 +3,8 @@ import AssistantWidget from "./components/assistant/AssistantWidget";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { ToastProvider } from "./contexts/ToastContext";
+import { NotificationsProvider } from "./contexts/NotificationsContext";
+import NotificationInboxPage from "./pages/notifications/NotificationInboxPage";
 
 // Public Pages
 import HomePage from "./pages/public/HomePage";
@@ -78,6 +80,7 @@ export default function App() {
     <BrowserRouter>
       <ToastProvider>
         <AuthProvider>
+          <NotificationsProvider>
           <Routes>
             {/* Public Customer Routes */}
             <Route path="/" element={<HomePage />} />
@@ -92,6 +95,7 @@ export default function App() {
             />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/notifications" element={<ProtectedRoute><NotificationInboxPage /></ProtectedRoute>} />
 
             {/* Authenticated guest portal */}
             <Route
@@ -249,6 +253,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <AssistantWidget />
+          </NotificationsProvider>
         </AuthProvider>
       </ToastProvider>
     </BrowserRouter>
