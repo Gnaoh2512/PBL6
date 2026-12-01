@@ -526,7 +526,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: SPACING.sm,
     alignItems: 'center',
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: RADIUS.md,
     backgroundColor: COLORS.background,

@@ -7,6 +7,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../common/AppText';
+import NotificationBell from '../notifications/NotificationBell';
+import { PortalAvatar } from './RoleTabBar';
 import { useAuthStore } from '../../store/useAuthStore';
 import { authService } from '../../services/authService';
 import { addToast } from '../common/Toast';
@@ -73,25 +75,26 @@ export default function PublicHeader({
 
       {variant === 'resort' ? (
         <View style={s.actions}>
+          {user && <NotificationBell />}
           {!hideBookPill && (
             <TouchableOpacity style={s.bookPill} onPress={() => { close(); nav.navigate('CustomerTabs', { screen: 'Rooms' }); }} activeOpacity={0.85}>
               <AppText style={s.bookPillText}>Đặt phòng</AppText>
             </TouchableOpacity>
           )}
-          <TouchableOpacity style={[s.toggle, open && { backgroundColor: TINT_ACTIVE }]} onPress={() => setOpen((v) => !v)} accessibilityLabel="Mở hoặc đóng trình đơn">
-            <Ionicons name={open ? 'close' : 'menu'} size={22} color={COLORS.primary} />
+          <TouchableOpacity style={[s.toggle, open && { backgroundColor: TINT_ACTIVE, borderColor: 'transparent' }]} onPress={() => setOpen((v) => !v)} accessibilityLabel="Mở hoặc đóng trình đơn">
+            <Ionicons name={open ? 'close' : 'menu'} size={20} color={COLORS.primary} />
           </TouchableOpacity>
         </View>
       ) : (
         <View style={s.actions}>
           {user ? (
             <>
-              <TouchableOpacity style={s.userBadge} onPress={goPortal} accessibilityLabel="Chuyển đến trang cá nhân">
-                <Ionicons name="person-circle-outline" size={18} color={COLORS.primary} />
-                <AppText numberOfLines={1} style={s.userBadgeText}>{user.fullName || user.username}</AppText>
+              <NotificationBell />
+              <TouchableOpacity onPress={goPortal} accessibilityLabel="Chuyển đến trang cá nhân" activeOpacity={0.8}>
+                <PortalAvatar name={user.fullName || user.username} />
               </TouchableOpacity>
-              <TouchableOpacity style={s.smOutline} onPress={logout} accessibilityLabel="Đăng xuất">
-                <Ionicons name="log-out-outline" size={16} color={COLORS.primary} />
+              <TouchableOpacity style={s.iconBtn} onPress={logout} accessibilityLabel="Đăng xuất" activeOpacity={0.7}>
+                <Ionicons name="log-out-outline" size={18} color={COLORS.primary} />
               </TouchableOpacity>
             </>
           ) : (
@@ -166,14 +169,15 @@ export default function PublicHeader({
 
 const s = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(255,255,255,0.94)', borderBottomWidth: 1, borderBottomColor: LINE, shadowColor: 'rgb(23,71,81)', shadowOpacity: 0.04, shadowOffset: { width: 0, height: 1 }, shadowRadius: 0, elevation: 2 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 30 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 30, flexShrink: 1 },
   logoMark: { width: 34, height: 30, alignItems: 'center', justifyContent: 'center' },
   brandText: { fontFamily: FONTS.family.heading, fontSize: 14, letterSpacing: 2, color: COLORS.primary },
-  brandCompact: { fontFamily: FONTS.family.headingSemiBold, fontSize: FONTS.sizes.xl, color: COLORS.primary },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  bookPill: { minHeight: 34, paddingHorizontal: 15, borderRadius: 999, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
+  brandCompact: { fontFamily: FONTS.family.headingSemiBold, fontSize: FONTS.sizes.lg, color: COLORS.primary },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 0 },
+  bookPill: { height: 36, paddingHorizontal: 16, borderRadius: 999, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
   bookPillText: { color: '#fff', fontSize: 12.5, fontFamily: FONTS.family.bodySemiBold },
-  toggle: { width: 40, height: 40, borderRadius: RADIUS.md, backgroundColor: TINT, alignItems: 'center', justifyContent: 'center' },
+  toggle: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: COLORS.border, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: COLORS.border, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 999, backgroundColor: 'rgba(15,38,45,0.42)' },
   menu: { position: 'absolute', left: 10, right: 10, zIndex: 1001, backgroundColor: '#fff', padding: 8, borderWidth: 1, borderColor: LINE, borderRadius: RADIUS.lg, shadowColor: 'rgb(15,38,45)', shadowOpacity: 0.22, shadowRadius: 25, shadowOffset: { width: 0, height: 22 }, elevation: 16 },
   menuItem: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingVertical: 6, paddingHorizontal: 10, borderRadius: RADIUS.lg, marginBottom: 2 },
@@ -185,8 +189,8 @@ const s = StyleSheet.create({
   mLogout: { borderColor: 'rgba(192,57,43,0.35)' },
   userBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: 150 },
   userBadgeText: { color: COLORS.primary, fontSize: FONTS.sizes.sm, fontFamily: FONTS.family.bodyMedium, flexShrink: 1 },
-  smOutline: { minHeight: 36, paddingHorizontal: 12, borderWidth: 2, borderColor: COLORS.primary, borderRadius: RADIUS.sm, alignItems: 'center', justifyContent: 'center' },
+  smOutline: { minHeight: 34, paddingHorizontal: 12, borderWidth: 1, borderColor: 'rgba(41,108,122,0.4)', borderRadius: RADIUS.sm, alignItems: 'center', justifyContent: 'center' },
   smOutlineText: { color: COLORS.primary, fontSize: FONTS.sizes.xs, fontFamily: FONTS.family.bodySemiBold },
-  smPrimary: { minHeight: 36, paddingHorizontal: 12, borderWidth: 2, borderColor: COLORS.primary, backgroundColor: COLORS.primary, borderRadius: RADIUS.sm, alignItems: 'center', justifyContent: 'center' },
+  smPrimary: { minHeight: 34, paddingHorizontal: 12, borderWidth: 1, borderColor: COLORS.primary, backgroundColor: COLORS.primary, borderRadius: RADIUS.sm, alignItems: 'center', justifyContent: 'center' },
   smPrimaryText: { color: '#fff', fontSize: FONTS.sizes.xs, fontFamily: FONTS.family.bodySemiBold },
 });

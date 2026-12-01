@@ -320,8 +320,8 @@ const styles = StyleSheet.create({
   },
   shareBtn: {
     flexDirection: 'row',
-    borderWidth: 1.5,
-    borderColor: COLORS.primary,
+    borderWidth: 1,
+    borderColor: 'rgba(41,108,122,0.45)',
     borderRadius: RADIUS.lg,
     paddingVertical: SPACING.md,
     alignItems: 'center',

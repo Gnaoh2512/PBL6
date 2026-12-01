@@ -90,12 +90,12 @@ export function EmptyBox({ icon, children }: { icon?: keyof typeof Ionicons.glyp
 }
 
 const s = StyleSheet.create({
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: RADIUS.sm, borderWidth: 2, borderColor: 'transparent', minHeight: 42 },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: RADIUS.sm, borderWidth: 1, borderColor: 'transparent', minHeight: 42 },
   size_sm: { paddingVertical: 6, paddingHorizontal: 14 },
   size_md: { paddingVertical: 10, paddingHorizontal: 20 },
   size_lg: { paddingVertical: 14, paddingHorizontal: 28 },
   primary: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  outline: { backgroundColor: 'transparent', borderColor: COLORS.primary },
+  outline: { backgroundColor: 'transparent', borderColor: 'rgba(41,108,122,0.45)' },
   ghost: { backgroundColor: 'transparent' },
   danger: { backgroundColor: COLORS.error, borderColor: COLORS.error },
   dangerOutline: { backgroundColor: 'transparent', borderColor: COLORS.error },

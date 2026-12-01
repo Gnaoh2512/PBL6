@@ -6,6 +6,7 @@ import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../common/AppText';
 import { PortalAvatar } from './RoleTabBar';
+import NotificationBell from '../notifications/NotificationBell';
 import { addToast } from '../common/Toast';
 import { useAuthStore } from '../../store/useAuthStore';
 import { authService } from '../../services/authService';
@@ -28,6 +29,7 @@ export default function PortalHeader() {
       </View>
       {user && (
         <View style={s.user}>
+          <NotificationBell />
           <PortalAvatar name={user.fullName || user.username} />
           <TouchableOpacity style={s.logout} onPress={logout} accessibilityLabel="Đăng xuất">
             <Ionicons name="log-out-outline" size={18} color="#52666c" />
@@ -57,6 +59,6 @@ const s = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#e3e9e7', zIndex: 5 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   brandText: { fontFamily: FONTS.family.heading, fontSize: 16, letterSpacing: 1.28, color: COLORS.text },
-  user: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  user: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   logout: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
 });

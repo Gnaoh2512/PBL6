@@ -76,8 +76,8 @@ const styles = StyleSheet.create({
   },
   outline: {
     backgroundColor: 'transparent',
-    borderWidth: 1.5,
-    borderColor: COLORS.primary,
+    borderWidth: 1,
+    borderColor: 'rgba(41,108,122,0.45)',
   },
   ghost: {
     backgroundColor: 'transparent',

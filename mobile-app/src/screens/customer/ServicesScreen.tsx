@@ -477,7 +477,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
@@ -536,7 +536,7 @@ const styles = StyleSheet.create({
   },
   cancelBtn: {
     flex: 1,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: COLORS.border,
     borderRadius: RADIUS.lg,
     paddingVertical: SPACING.md - 2,
