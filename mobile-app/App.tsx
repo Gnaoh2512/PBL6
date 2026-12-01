@@ -19,9 +19,16 @@ import {
 import { COLORS } from './src/utils/constants';
 import { useAuthStore } from './src/store/useAuthStore';
 import { authService } from './src/services/authService';
+import { registerForPush, clearPushTokenLocally, subscribeToPushMessages } from './src/services/notifications/push';
+import { useNotificationStore } from './src/store/useNotificationStore';
+import { openNotificationTarget } from './src/navigation/notificationNavigation';
+import { addToast } from './src/components/common/Toast';
 
 export default function App() {
   const [authReady, setAuthReady] = useState(false);
+  const token = useAuthStore((state) => state.token);
+  const refreshUnreadCount = useNotificationStore((state) => state.refreshUnreadCount);
+  const setUnreadCount = useNotificationStore((state) => state.setUnreadCount);
   const [fontsLoaded] = useFonts({
     Inter_400Regular,
     Inter_500Medium,
@@ -43,6 +50,8 @@ export default function App() {
             useAuthStore.getState().setUser(user);
           } catch (error: any) {
             if (error?.response?.status === 401 || error?.status === 401) {
+              await clearPushTokenLocally();
+              setUnreadCount(0);
               useAuthStore.getState().logout();
             }
             // Keep an existing session on network/server errors; retry on a protected request.
@@ -55,6 +64,24 @@ export default function App() {
     restoreSession();
     return () => { mounted = false; };
   }, []);
+
+  useEffect(() => {
+    if (!token) { setUnreadCount(0); return; }
+    void refreshUnreadCount();
+    void registerForPush().catch((error) => console.warn('Push registration failed', error));
+    return subscribeToPushMessages({
+      onForeground: (message) => {
+        void refreshUnreadCount();
+        const title = message.notification?.title;
+        const body = message.notification?.body;
+        if (title || body) addToast([title, body].filter(Boolean).join(': '), 'info');
+      },
+      onOpen: (message) => {
+        void refreshUnreadCount();
+        openNotificationTarget({ type: message.data?.type, targetId: message.data?.targetId });
+      },
+    });
+  }, [token, refreshUnreadCount, setUnreadCount]);
 
   if (!fontsLoaded || !authReady) {
     return (

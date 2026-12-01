@@ -1,5 +1,6 @@
 import React from 'react';
 import ToastHost from '../components/common/Toast';
+import NotificationInboxModal from '../components/notifications/NotificationInboxModal';
 import { NavigationContainer, NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { COLORS, FONTS } from '../utils/constants';
@@ -12,9 +13,11 @@ import RoomDetailScreen from '../screens/customer/RoomDetailScreen';
 import BookingFormScreen from '../screens/customer/BookingFormScreen';
 import BookingSuccessScreen from '../screens/customer/BookingSuccessScreen';
 import ChatScreen from '../screens/customer/ChatScreen';
-import ServicesScreen from '../screens/customer/ServicesScreen';
+import ServicesScreen from '../screens/guest/GuestServicesScreen';
 import PaymentScreen from '../screens/customer/PaymentScreen';
 import InvoiceScreen from '../screens/customer/InvoiceScreen';
+import { navigationRef } from './navigationRef';
+import { flushPendingNotificationNavigation } from './notificationNavigation';
 
 export type BookingDataParam = {
   roomId: string;
@@ -58,10 +61,11 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function AppNavigator() {
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef} onReady={flushPendingNotificationNavigation}>
       <>
       <Stack.Navigator
         screenOptions={{
+          animation: 'none',
           headerStyle: { backgroundColor: COLORS.primary },
           headerTintColor: COLORS.surface,
           headerTitleStyle: { fontWeight: '600', fontFamily: FONTS.family.headingSemiBold },
@@ -72,12 +76,13 @@ export default function AppNavigator() {
         <Stack.Screen name="Auth" component={AuthScreen} options={{ headerShown: false }} />
         <Stack.Screen name="RoomDetail" component={RoomDetailScreen} options={{ title: 'Chi tiết phòng' }} />
         <Stack.Screen name="BookingForm" component={BookingFormScreen} options={{ title: 'Thông tin đặt phòng' }} />
-        <Stack.Screen name="Services" component={ServicesScreen} options={{ title: 'Dịch vụ phòng' }} />
-        <Stack.Screen name="Payment" component={PaymentScreen} options={{ title: 'Thanh toán' }} />
+        <Stack.Screen name="Services" component={ServicesScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="Payment" component={PaymentScreen} options={{ headerShown: false }} />
         <Stack.Screen name="BookingSuccess" component={BookingSuccessScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Chat" component={ChatScreen} options={{ title: 'Trợ lý ảo hỗ trợ' }} />
         <Stack.Screen name="Invoice" component={InvoiceScreen} options={{ title: 'Chi tiết hóa đơn' }} />
       </Stack.Navigator>
+      <NotificationInboxModal />
       <ToastHost />
       </>
     </NavigationContainer>

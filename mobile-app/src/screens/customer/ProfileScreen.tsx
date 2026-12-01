@@ -18,6 +18,7 @@ import LoadingSpinner from '../../components/common/LoadingSpinner';
 import EmptyState from '../../components/common/EmptyState';
 import HeaderBackButton from '../../components/common/HeaderBackButton';
 import LoyaltyCard from '../../components/loyalty/LoyaltyCard';
+import { roleLabel } from '../../utils/roles';
 import { formatDateTime } from '../../utils/dateUtils';
 import { formatPrice } from '../../utils/priceUtils';
 import { COLORS, FONTS, SPACING, RADIUS, HOTEL_INFO } from '../../utils/constants';
@@ -34,7 +35,6 @@ export default function ProfileScreen() {
   const navigation = useNavigation<any>();
   const cachedUser = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
-  const logout = useAuthStore((s) => s.logout);
 
   const [profile, setProfile] = useState<User | null>(cachedUser);
   const [loading, setLoading] = useState<boolean>(!cachedUser);
@@ -299,22 +299,16 @@ export default function ProfileScreen() {
 
   const handleLogout = () => {
     if (Platform.OS === 'web') {
-      logout();
+      void authService.logout();
     } else {
       Alert.alert('Xác nhận đăng xuất', 'Bạn có chắc chắn muốn đăng xuất tài khoản?', [
         { text: 'Hủy', style: 'cancel' },
-        { text: 'Đăng xuất', style: 'destructive', onPress: () => logout() },
+        { text: 'Đăng xuất', style: 'destructive', onPress: () => { void authService.logout(); } },
       ]);
     }
   };
 
-  const formatRole = (role?: string) => {
-    if (!role) return 'Chưa cập nhật';
-    const r = role.toUpperCase();
-    if (r === 'ROLE_CUSTOMER' || r === 'CUSTOMER') return 'Khách hàng';
-    if (r === 'ROLE_ADMIN' || r === 'ADMIN') return 'Quản trị viên';
-    return role;
-  };
+  const formatRole = (role?: string) => (role ? roleLabel(role, role) : 'Chưa cập nhật');
 
   const formatStatus = (status?: string) => {
     if (!status) return 'Chưa cập nhật';
@@ -780,7 +774,7 @@ export default function ProfileScreen() {
               activeOpacity={0.8}
             >
               <Ionicons name="log-out-outline" size={18} color={COLORS.error} style={{ marginRight: 6 }} />
-              <AppText style={styles.logoutButtonText}>Đăng xuất</AppText>
+              <AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.logoutButtonText}>Đăng xuất</AppText>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -790,7 +784,7 @@ export default function ProfileScreen() {
       <Modal
         visible={redeemModalVisible}
         transparent
-        animationType="slide"
+        animationType="none"
         onRequestClose={handleCloseRedeemModal}
       >
         <TouchableOpacity

@@ -30,7 +30,7 @@ export default function SelectField({
         <AppText numberOfLines={1} style={variant === 'input' ? s.text : s.textPlain}>{label}</AppText>
         <Ionicons name="chevron-down" size={variant === 'input' ? 12 : 11} color={variant === 'input' ? COLORS.textMuted : COLORS.primary} />
       </TouchableOpacity>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+      <Modal visible={open} transparent animationType="none" onRequestClose={() => setOpen(false)}>
         <Pressable style={s.backdrop} onPress={() => setOpen(false)}>
           <View style={[s.pop, { width: Math.min(320, width - 32), maxHeight: height * 0.6 }]}>
             <ScrollView>

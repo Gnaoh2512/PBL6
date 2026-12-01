@@ -1,6 +1,7 @@
 import apiClient, { ApiResponse } from './apiClient';
 import { User } from '../models/User';
 import { useAuthStore } from '../store/useAuthStore';
+import { unregisterPush } from './notifications/push';
 
 export const authService = {
   login: async (username: string, password: string): Promise<User> => {
@@ -82,6 +83,7 @@ export const authService = {
   },
 
   logout: async (): Promise<void> => {
-    useAuthStore.getState().logout();
+    try { await unregisterPush(); }
+    finally { useAuthStore.getState().logout(); }
   },
 };

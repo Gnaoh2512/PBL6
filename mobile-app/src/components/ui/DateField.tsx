@@ -78,7 +78,7 @@ export default function DateField({ value, onChange, min, max, ariaLabel = 'Chá»
         {(variant === 'input' || showChevron) && <Ionicons name="chevron-down" size={12} color={COLORS.textMuted} />}
       </TouchableOpacity>
 
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+      <Modal visible={open} transparent animationType="none" onRequestClose={() => setOpen(false)}>
         <Pressable style={s.backdrop} onPress={() => setOpen(false)}>
           <Pressable style={[s.pop, { width: calW }]} onPress={() => {}}>
             <View style={s.head}>

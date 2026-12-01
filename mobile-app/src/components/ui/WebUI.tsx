@@ -1,7 +1,7 @@
 // RN equivalents of the web design-system classes (.hc-btn, .hc-card, .hc-input, .hc-label ...)
 // using the mobile (<=560px) overrides from mobile.css (inputs 14px / min-height 38+, buttons min-height 42).
 import React from 'react';
-import { View, TouchableOpacity, ActivityIndicator, StyleSheet, TextInput, TextInputProps, ViewStyle, TextStyle, StyleProp } from 'react-native';
+import { View, TouchableOpacity, ActivityIndicator, StyleSheet, TextInput, Switch, TextInputProps, ViewStyle, TextStyle, StyleProp } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../common/AppText';
 import { COLORS, FONTS, RADIUS, SPACING } from '../../utils/constants';
@@ -32,7 +32,7 @@ export function WButton({
       {loading ? <ActivityIndicator size="small" color={fg} /> : (
         <>
           {icon ? <Ionicons name={icon} size={size === 'sm' ? 14 : 16} color={fg} /> : null}
-          <AppText style={[{ color: fg, fontFamily: FONTS.family.bodySemiBold, fontSize: size === 'lg' ? FONTS.sizes.md : size === 'sm' ? FONTS.sizes.xs : FONTS.sizes.sm }, textStyle]}>{title}</AppText>
+          <AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[{ flexShrink: 1, color: fg, fontFamily: FONTS.family.bodySemiBold, fontSize: size === 'lg' ? FONTS.sizes.md : size === 'sm' ? FONTS.sizes.xs : FONTS.sizes.sm }, textStyle]}>{title}</AppText>
           {iconRight ? <Ionicons name={iconRight} size={size === 'sm' ? 14 : 16} color={fg} /> : null}
         </>
       )}
@@ -90,12 +90,12 @@ export function EmptyBox({ icon, children }: { icon?: keyof typeof Ionicons.glyp
 }
 
 const s = StyleSheet.create({
-  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: RADIUS.sm, borderWidth: 2, borderColor: 'transparent', minHeight: 42 },
+  btn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: RADIUS.sm, borderWidth: 1, borderColor: 'transparent', minHeight: 42 },
   size_sm: { paddingVertical: 6, paddingHorizontal: 14 },
   size_md: { paddingVertical: 10, paddingHorizontal: 20 },
   size_lg: { paddingVertical: 14, paddingHorizontal: 28 },
   primary: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-  outline: { backgroundColor: 'transparent', borderColor: COLORS.primary },
+  outline: { backgroundColor: 'transparent', borderColor: 'rgba(41,108,122,0.45)' },
   ghost: { backgroundColor: 'transparent' },
   danger: { backgroundColor: COLORS.error, borderColor: COLORS.error },
   dangerOutline: { backgroundColor: 'transparent', borderColor: COLORS.error },
@@ -106,3 +106,34 @@ const s = StyleSheet.create({
   input: { minHeight: 42, paddingHorizontal: 14, paddingVertical: 8, fontSize: 14, fontFamily: FONTS.family.body, color: COLORS.text, backgroundColor: COLORS.surface, borderWidth: 1.5, borderColor: COLORS.border, borderRadius: RADIUS.sm },
   inputFocus: { borderColor: COLORS.primary },
 });
+
+/** .guest-search / SearchInput: icon + input */
+export function SearchField({ value, onChangeText, placeholder, label }: { value: string; onChangeText: (t: string) => void; placeholder?: string; label?: string }) {
+  return (
+    <View style={{ position: 'relative' }}>
+      <Ionicons name="search" size={14} color={COLORS.textMuted} style={{ position: 'absolute', left: 12, top: 14, zIndex: 1 }} />
+      <TextInput
+        accessibilityLabel={label}
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={COLORS.textMuted}
+        returnKeyType="search"
+        style={{ height: 42, paddingLeft: 36, paddingRight: 12, fontSize: 14, fontFamily: FONTS.family.body, color: COLORS.text, backgroundColor: COLORS.surface, borderWidth: 1.5, borderColor: COLORS.border, borderRadius: RADIUS.sm }}
+      />
+    </View>
+  );
+}
+
+/** .hc-switch toggle (green when on) with title + hint text beside it */
+export function WSwitchRow({ value, onValueChange, title, hint, boxed }: { value: boolean; onValueChange: (v: boolean) => void; title: string; hint?: string; boxed?: boolean }) {
+  return (
+    <View style={[{ flexDirection: 'row', alignItems: 'flex-start', gap: 14 }, boxed && { backgroundColor: COLORS.background, paddingVertical: 12, paddingHorizontal: 14, borderRadius: RADIUS.md, marginBottom: 14, borderWidth: 1, borderColor: COLORS.border }]}>
+      <Switch value={value} onValueChange={onValueChange} trackColor={{ false: COLORS.border, true: COLORS.success }} thumbColor="#fff" style={{ marginTop: 0 }} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <AppText style={{ fontFamily: FONTS.family.bodyBold, fontSize: FONTS.sizes.sm }}>{title}</AppText>
+        {hint ? <AppText style={{ marginTop: 2, fontSize: 12, lineHeight: 17, color: COLORS.textMuted }}>{hint}</AppText> : null}
+      </View>
+    </View>
+  );
+}

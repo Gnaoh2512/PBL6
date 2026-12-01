@@ -9,6 +9,7 @@ import { AppText } from '../../components/common/AppText';
 import PublicHeader from '../../components/layout/PublicHeader';
 import DateField, { addDaysISO, parseISODate, todayISO } from '../../components/ui/DateField';
 import SelectField from '../../components/ui/SelectField';
+import AssistantFab from '../../components/ui/AssistantFab';
 import { EmptyBox, WButton, WCard, WCardBody, WCardHeader, WInput, WLabel } from '../../components/ui/WebUI';
 import { addToast } from '../../components/common/Toast';
 import { roomService } from '../../services/roomService';
@@ -325,6 +326,7 @@ export default function RoomsScreen() {
           )}
         </ScrollView>
       </KeyboardAvoidingView>
+      <AssistantFab />
     </View>
   );
 }
@@ -385,7 +387,7 @@ const s = StyleSheet.create({
   roomNoB: { color: COLORS.primary, fontFamily: FONTS.family.heading, fontSize: FONTS.sizes.md, letterSpacing: 0.96 },
   voucherApplied: { marginTop: 10, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 },
   voucherAppliedText: { color: COLORS.success, fontSize: 13, fontFamily: FONTS.family.bodySemiBold, flexShrink: 1 },
-  voucherRemove: { paddingVertical: 2, paddingHorizontal: 8, borderWidth: 2, borderColor: COLORS.error, borderRadius: RADIUS.sm },
+  voucherRemove: { paddingVertical: 2, paddingHorizontal: 8, borderWidth: 1, borderColor: COLORS.error, borderRadius: RADIUS.sm },
   billRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12, marginBottom: 10 },
   totalRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 16 },
   totalLabel: { fontSize: 16, fontFamily: FONTS.family.bodyBold },

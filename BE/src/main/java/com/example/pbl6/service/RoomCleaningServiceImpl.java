@@ -34,6 +34,7 @@ public class RoomCleaningServiceImpl implements RoomCleaningService {
     private final AccountRepository accountRepository;
     private final AuditLogService auditLogService;
     private final ShiftGuard shiftGuard;
+    private final NotificationService notificationService;
 
     @Override
     @Transactional(readOnly = true)
@@ -129,6 +130,10 @@ public class RoomCleaningServiceImpl implements RoomCleaningService {
         auditLogService.log(requester, "BUỒNG PHÒNG", "CREATE_CLEANING", "roomcleaning_request", Long.valueOf(saved.getCleaningId()),
                 "Tạo yêu cầu dọn phòng " + room.getRoomNumber() + " (Mức độ: " + priority + ")");
 
+        if (saved.getAssignedTo() != null) {
+            notificationService.notify(saved.getAssignedTo().getAccountId(), "New cleaning task",
+                    "Room " + room.getRoomNumber() + " needs cleaning", "CLEANING", Long.valueOf(saved.getCleaningId()));
+        }
         return RoomCleaningResponse.fromEntity(saved);
     }
 
@@ -166,6 +171,9 @@ public class RoomCleaningServiceImpl implements RoomCleaningService {
                 "Phân công nhân viên " + staff.getFullName() + " dọn phòng " + (req.getRoom() != null ? req.getRoom().getRoomNumber() : "")
                         + " (" + oldStatus + " → IN_PROGRESS)");
 
+        notificationService.notify(staff.getAccountId(), "New cleaning task",
+                "Room " + (saved.getRoom() != null ? saved.getRoom().getRoomNumber() : "") + " needs cleaning",
+                "CLEANING", Long.valueOf(saved.getCleaningId()));
         return RoomCleaningResponse.fromEntity(saved);
     }
 
