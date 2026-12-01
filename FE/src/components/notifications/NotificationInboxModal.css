@@ -1,0 +1,162 @@
+/* Notification inbox: centered dialog on desktop, bottom sheet on phones. */
+/* Overlay + panel come from the shared .hc-modal-overlay / .hc-modal (backdrop blur, fade/slide-up on
+   desktop, bottom-sheet layout on phones). Only sizing and content layout live here. */
+.nim-overlay {
+  z-index: 3000;
+}
+.hc-modal.nim-panel {
+  max-width: 600px;
+  min-width: 520px;
+  min-height: 540px;
+  max-height: min(760px, 88vh);
+  overflow: hidden;
+}
+.nim-handle { display: none; }
+
+.nim-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 20px 18px 24px;
+  border-bottom: 1px solid var(--hc-border-light, #e7eff0);
+}
+.nim-head-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--hc-primary, #296c7a);
+  background: var(--hc-primary-subtle, #e6f3f5);
+  font-size: 18px;
+}
+.nim-head-copy { flex: 1; min-width: 0; }
+.nim-head-copy h2 {
+  margin: 0;
+  color: var(--hc-primary-dark, #1d4f5a);
+  font-family: var(--hc-font-heading, "Playfair Display", serif);
+  font-size: 21px;
+  line-height: 1.2;
+}
+.nim-head-copy p {
+  margin: 3px 0 0;
+  color: var(--hc-text-muted, #6b7f84);
+  font-size: 13px;
+}
+.nim-close {
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: var(--hc-text-light, #4b6167);
+  background: transparent;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.nim-close:hover,
+.nim-close:active,
+.nim-close:focus-visible { background: rgba(41, 108, 122, 0.1); outline: 0; }
+
+.nim-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.nim-body .notification-inbox-item { padding: 18px 24px; }
+.nim-body .notification-inbox-item:last-child { border-bottom: 0; }
+
+.nim-state {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 48px 32px;
+  color: var(--hc-text-muted, #6b7f84);
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: center;
+}
+.nim-state strong {
+  margin-top: 6px;
+  color: var(--hc-text, #1f2d31);
+  font-size: 16px;
+}
+.nim-state span:last-child { max-width: 280px; }
+.nim-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  color: var(--hc-primary, #296c7a);
+  background: var(--hc-primary-subtle, #e6f3f5);
+  font-size: 34px;
+}
+.nim-spinner {
+  width: 26px;
+  height: 26px;
+  margin-bottom: 6px;
+  border: 3px solid var(--hc-primary-subtle, #e6f3f5);
+  border-top-color: var(--hc-primary, #296c7a);
+  border-radius: 50%;
+  animation: nimSpin 0.8s linear infinite;
+}
+.nim-more {
+  display: flex;
+  justify-content: center;
+  padding: 14px 16px;
+  border-top: 1px solid var(--hc-border-light, #e7eff0);
+}
+.nim-foot {
+  padding: 14px 24px;
+  border-top: 1px solid var(--hc-border-light, #e7eff0);
+  background: #fff;
+}
+.nim-foot .hc-btn { width: 100%; justify-content: center; }
+
+@keyframes nimSpin { to { transform: rotate(360deg); } }
+
+@media (max-width: 768px) {
+  .hc-modal.nim-panel {
+    min-width: 0;
+    max-width: none;
+    min-height: 62vh;
+    min-height: 62dvh;
+    max-height: 90vh;
+    max-height: 90dvh;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  /* no entrance animation on phones: no fade, no slide */
+  .nim-overlay,
+  .hc-modal.nim-panel {
+    animation: none !important;
+  }
+  .nim-handle {
+    display: block;
+    flex: 0 0 4px;
+    width: 38px;
+    height: 4px;
+    margin: 10px auto 2px;
+    border-radius: 2px;
+    background: #d5dedd;
+  }
+  .nim-head { padding: 12px 10px 14px 18px; }
+  .nim-head-icon { flex-basis: 40px; width: 40px; height: 40px; font-size: 17px; }
+  .nim-head-copy h2 { font-size: 19px; }
+  .nim-body .notification-inbox-item { padding: 16px 18px; }
+  .nim-foot { padding: 12px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nim-spinner { animation: none; }
+}

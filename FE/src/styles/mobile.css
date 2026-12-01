@@ -1123,3 +1123,50 @@ input::placeholder {
     justify-content: flex-end;
   }
 }
+
+/* ============================================================
+   13. Mobile header controls: no outlines on bell / menu / logout
+   ============================================================ */
+@media (max-width: 800px) {
+  .notification-link {
+    width: 36px;
+    height: 36px;
+    flex-basis: 36px;
+    border: 0 !important;
+    background: transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .notification-link:hover,
+  .notification-link:active {
+    background: rgba(41, 108, 122, 0.1);
+  }
+  header.resort-nav .resort-menu-toggle,
+  header.hc-navbar .hc-nav-toggle {
+    border: 0 !important;
+    background: transparent;
+  }
+  header.resort-nav.menu-open .resort-menu-toggle,
+  header.resort-nav .resort-menu-toggle:active,
+  header.hc-navbar .hc-nav-toggle:active {
+    background: rgba(41, 108, 122, 0.12);
+  }
+  /* compact navbar (booking page): logout is an icon-only, borderless button */
+  .hc-navbar-user-actions > .hc-btn,
+  .hc-navbar-user-actions > .hc-btn:hover {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    border: 0 !important;
+    background: transparent;
+    box-shadow: none;
+  }
+  .hc-navbar-user-actions > .hc-btn:active {
+    background: rgba(41, 108, 122, 0.1);
+  }
+  .hc-navbar-user-actions > .hc-btn span {
+    display: none;
+  }
+  .portal-user button {
+    border: 0 !important;
+  }
+}

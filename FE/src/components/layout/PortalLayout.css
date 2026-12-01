@@ -198,7 +198,7 @@
   align-items: center;
   gap: 10px;
 }
-.portal-user > span:nth-child(2) {
+.portal-user > span:not(.portal-avatar) {
   min-width: 100px;
 }
 .portal-user b,
@@ -224,7 +224,7 @@
   font-size: 10px;
   font-weight: 600;
 }
-.portal-user button {
+.portal-user button:not(.notification-link) {
   width: 34px;
   height: 34px;
   color: #52666c;
@@ -315,8 +315,8 @@
     width: 38px;
     height: 32px;
   }
-  .portal-user > span:nth-child(2),
-  .portal-user button {
+  .portal-user > span:not(.portal-avatar),
+  .portal-user button:not(.notification-link) {
     display: none;
   }
   .portal-header {
@@ -533,4 +533,13 @@
   .portal-sheet-row.danger i {
     color: #c0392b;
   }
+}
+
+button.portal-sheet-item {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
 }

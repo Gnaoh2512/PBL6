@@ -204,7 +204,7 @@ export default function HomeScreen() {
             <SectionHeading eyebrow="TRẢI NGHIỆM AZURE BAY" title="Một kỳ nghỉ rộng mở để khám phá" copy="Từ buổi sáng thong thả bên làn nước đến đêm quây quần bên bàn tiệc, hãy cảm nhận nhiều nhịp sống tại Azure Bay." />
             <Zone style={{ gap: 14, paddingBottom: 150 }}>
               {MOMENTS.map((m, i) => (
-                <View>
+                <View key={`moment-${i}`}>
                   <FlipImage primary={m.image} alternate={m.alternate} height={330} style={{ backgroundColor: COLORS.primary }}>
                     <Fade color={[41, 108, 122]} from={0} to={0.9} direction="down" style={{ bottom: 0, height: '70%' }} />
                     <View style={s.bentoCaption}>
@@ -231,7 +231,7 @@ export default function HomeScreen() {
             ) : (
               <Zone style={{ gap: 23 }}>
                 {rooms.map((room, i) => (
-                  <View>
+                  <View key={`room-${room.id ?? i}`}>
                     <View style={s.roomCard}>
                       <FlipImage primary={room.image} alternate={room.alternate} height={260}>
                         <View style={s.roomLabel}><AppText style={s.roomLabelText}>{room.label}</AppText></View>
@@ -298,7 +298,7 @@ export default function HomeScreen() {
             <SectionHeading eyebrow="TẬN TÂM PHỤC VỤ" title="Chăm chút trong từng chi tiết" copy="Tiện nghi tinh tế và trải nghiệm đảo được chăm chút theo phong cách riêng của bạn." />
             <Zone style={{ gap: 22 }}>
               {SERVICE_CARDS.map((c, i) => (
-                <View>
+                <View key={`service-${i}`}>
                   <View style={s.serviceCard}>
                     <View style={{ height: 230, backgroundColor: COLORS.primary }}>
                       <Image source={{ uri: c.image }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />

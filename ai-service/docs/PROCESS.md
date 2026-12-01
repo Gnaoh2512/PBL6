@@ -37,13 +37,13 @@ Definition of Done chung cho một lát công việc:
 - Bằng chứng ghi ngày, command, revision/working-tree snapshot, môi trường, dataset/corpus snapshot và provider/model/prompt khi áp dụng; giữ cả ca lỗi và giới hạn. Fake, model thật, kiểm tra trạng thái và review nội dung phải được phân biệt.
 - Không làm lộ credential/PII hoặc vượt quyền; blocker của phạm vi phải có bằng chứng đóng và bản ghi người chịu trách nhiệm chấp nhận kết quả. Vai trò/người ký nghiệm thu chưa được chốt, không tự gán tên hoặc ghi đã duyệt.
 
-| Giai đoạn | Điều kiện đầu vào | Gate đầu ra và bằng chứng cần có |
-| --- | --- | --- |
-| D0 | Phạm vi sản phẩm được xác định | Phạm vi, trách nhiệm FE/Spring/Python, ranh giới dữ liệu/quyền và tài liệu/đường dẫn nhất quán; giữ kết luận D0 đã xong, không coi các gate mới là nghiệm thu production hồi tố |
-| D1 | Thiết kế D0 và contract FAQ; corpus demo synthetic tách biệt hoặc nguồn thật được duyệt | FAQ xuyên browser/Spring/Python có nguồn; regression auth/schema/session/lỗi pass; live evaluation có giới hạn đạt tiêu chí đã chốt trước chạy; từng final có đủ provenance, được chấm grounding, citation identity/support/coverage và abstention áp dụng theo rubric, đạt tiêu chí nội dung đã chốt. D1.15 có 10/24 final đúng trạng thái, D1.16 review offline chưa đóng gate; nguồn thật được duyệt là gate production riêng |
-| D2 | D1 được nghiệm thu; contract tool chỉ đọc và nguồn nghiệp vụ được xác định | Phòng/giá/dịch vụ khớp backend, ngày/bộ lọc/currency/đơn vị đúng, thẻ/link lấy từ DTO; ca ngày sai, hết phòng, dữ liệu đổi, tool lạ và backend timeout được kiểm chứng. Chưa có kết quả để nghiệm thu |
-| D3 | D2 được nghiệm thu; quan hệ principal→customer/ownership và trường DTO/chính sách lưu giữ được xác định trước dùng dữ liệu thật | A không đọc booking B dù biết mã; guest/JWT hỏng bị chặn; logout/đổi account/reset/late result không lộ dữ liệu; quyền được kiểm tra trước DTO/model, không index/log/cache chung dữ liệu cá nhân. Chưa mở tool booking |
-| D4 | D3 được nghiệm thu; contract phối hợp nguồn và giới hạn tool/vòng/budget được chốt | Câu kết hợp giữ ownership và policy đúng phiên bản/hiệu lực; loop/allowlist/call ID/deadline được kiểm chứng; đánh giá mở rộng chất lượng, quyền, latency và chi phí theo tiêu chí định trước, ghi giới hạn và runbook. Chưa triển khai |
+| Giai đoạn | Điều kiện đầu vào                                                                                                               | Gate đầu ra và bằng chứng cần có                                                                                                                                                                                                                                                                                                                                                                                                 |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D0        | Phạm vi sản phẩm được xác định                                                                                                  | Phạm vi, trách nhiệm FE/Spring/Python, ranh giới dữ liệu/quyền và tài liệu/đường dẫn nhất quán; giữ kết luận D0 đã xong, không coi các gate mới là nghiệm thu production hồi tố                                                                                                                                                                                                                                                  |
+| D1        | Thiết kế D0 và contract FAQ; corpus demo synthetic tách biệt hoặc nguồn thật được duyệt                                         | FAQ xuyên browser/Spring/Python có nguồn; regression auth/schema/session/lỗi pass; live evaluation có giới hạn đạt tiêu chí đã chốt trước chạy; từng final có đủ provenance, được chấm grounding, citation identity/support/coverage và abstention áp dụng theo rubric, đạt tiêu chí nội dung đã chốt. D1.15 có 10/24 final đúng trạng thái, D1.16 review offline chưa đóng gate; nguồn thật được duyệt là gate production riêng |
+| D2        | D1 được nghiệm thu; contract tool chỉ đọc và nguồn nghiệp vụ được xác định                                                      | Phòng/giá/dịch vụ khớp backend, ngày/bộ lọc/currency/đơn vị đúng, thẻ/link lấy từ DTO; ca ngày sai, hết phòng, dữ liệu đổi, tool lạ và backend timeout được kiểm chứng. Chưa có kết quả để nghiệm thu                                                                                                                                                                                                                            |
+| D3        | D2 được nghiệm thu; quan hệ principal→customer/ownership và trường DTO/chính sách lưu giữ được xác định trước dùng dữ liệu thật | A không đọc booking B dù biết mã; guest/JWT hỏng bị chặn; logout/đổi account/reset/late result không lộ dữ liệu; quyền được kiểm tra trước DTO/model, không index/log/cache chung dữ liệu cá nhân. Chưa mở tool booking                                                                                                                                                                                                          |
+| D4        | D3 được nghiệm thu; contract phối hợp nguồn và giới hạn tool/vòng/budget được chốt                                              | Câu kết hợp giữ ownership và policy đúng phiên bản/hiệu lực; loop/allowlist/call ID/deadline được kiểm chứng; đánh giá mở rộng chất lượng, quyền, latency và chi phí theo tiêu chí định trước, ghi giới hạn và runbook. Chưa triển khai                                                                                                                                                                                          |
 
 Chỉ chuyển sang triển khai giai đoạn kế tiếp sau khi có bản ghi nghiệm thu giai đoạn trước và đủ điều kiện đầu vào; rà tài liệu/thiết kế không tự mở D2. Chốt ngưỡng chất lượng, tỷ lệ lỗi/latency, thiết kế batch/số lần lặp và ngân sách trước phép đo nghiệm thu; chưa có giá trị thống nhất thì giữ gate liên quan mở, không tự đặt SLO từ một batch.
 
@@ -72,16 +72,16 @@ Chỉ chuyển sang triển khai giai đoạn kế tiếp sau khi có bản ghi 
 
 ### Bằng chứng kiểm chứng đã có
 
-| Phạm vi | Kết quả đã ghi nhận | Giới hạn |
-| --- | --- | --- |
-| Python sau D1.10.1, 14/11 | 218/218 unit/integration pass; nhóm timing 79/79; Ruff check/format và pip check qua | Offline, outbound guard; một warning Starlette/HTTPX. Không chứng minh Gemini ổn định |
-| Spring sau merge main, 14/11 | 19/19 test thuộc sáu lớp được chọn; package local-h2 thành công | Không phải toàn bộ BE suite; không dùng booking/MySQL thật |
-| FE sau merge main, 14/11 | 8/8 test; lint/build riêng thành công; E2E fake 3/3 | Có warning lint/bundle; fake kiểm tra wiring/UI/quyền |
-| Browser Gemini thật, 13/11 | 3/3 E2E pass | Từng có 503 ở lượt đầu; không thay thế batch hoặc nghiệm thu grounding |
-| Retrieval-only | Gold evidence trong top 3 ở 8/8 ca có gold | Corpus synthetic nhỏ; không phải độ đúng câu trả lời |
-| Live 13/11 | 15/24 đúng trạng thái; 7 deadline, 2 dependency failures | Chưa xác định nguyên nhân sâu của hai dependency errors |
-| Live D1.9, 14/11 | 18/24 đúng trạng thái; 6 deadline, 0 dependency failures | Một batch; 9 lỗi cũ qua nhưng 6 ca từng qua lại timeout; chưa chứng minh cải thiện ổn định |
-| Live D1.15, 20/11 | 10/24 đúng trạng thái; 9 application deadlines, 5 HTTP 503; đủ 24 attempted | Đúng một batch collector ở tầng FAQ/provider; đủ provenance cho 10 final, đã review offline tại D1.16; chưa có review độc lập hoặc nghiệm thu semantic |
+| Phạm vi                      | Kết quả đã ghi nhận                                                                  | Giới hạn                                                                                                                                               |
+| ---------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Python sau D1.10.1, 14/11    | 218/218 unit/integration pass; nhóm timing 79/79; Ruff check/format và pip check qua | Offline, outbound guard; một warning Starlette/HTTPX. Không chứng minh Gemini ổn định                                                                  |
+| Spring sau merge main, 14/11 | 19/19 test thuộc sáu lớp được chọn; package local-h2 thành công                      | Không phải toàn bộ BE suite; không dùng booking/MySQL thật                                                                                             |
+| FE sau merge main, 14/11     | 8/8 test; lint/build riêng thành công; E2E fake 3/3                                  | Có warning lint/bundle; fake kiểm tra wiring/UI/quyền                                                                                                  |
+| Browser Gemini thật, 13/11   | 3/3 E2E pass                                                                         | Từng có 503 ở lượt đầu; không thay thế batch hoặc nghiệm thu grounding                                                                                 |
+| Retrieval-only               | Gold evidence trong top 3 ở 8/8 ca có gold                                           | Corpus synthetic nhỏ; không phải độ đúng câu trả lời                                                                                                   |
+| Live 13/11                   | 15/24 đúng trạng thái; 7 deadline, 2 dependency failures                             | Chưa xác định nguyên nhân sâu của hai dependency errors                                                                                                |
+| Live D1.9, 14/11             | 18/24 đúng trạng thái; 6 deadline, 0 dependency failures                             | Một batch; 9 lỗi cũ qua nhưng 6 ca từng qua lại timeout; chưa chứng minh cải thiện ổn định                                                             |
+| Live D1.15, 20/11            | 10/24 đúng trạng thái; 9 application deadlines, 5 HTTP 503; đủ 24 attempted          | Đúng một batch collector ở tầng FAQ/provider; đủ provenance cho 10 final, đã review offline tại D1.16; chưa có review độc lập hoặc nghiệm thu semantic |
 
 Nguồn lịch sử: foundation/provider/ingestion/FAQ/widget và kiểm chứng đã được ghi trong các commit trước baseline; kết quả D1.10.1 tại `e1ec7c8`, merge tại `d836c90`, điều tra test tại `7f333f2`. Hai báo cáo test đã được gộp vào file này; bản đầy đủ vẫn có trong Git của các commit đó.
 
@@ -114,7 +114,7 @@ Trong batch D1.9, 5 timeout ở classify/generateContent, 1 ở answer/generateC
 - [x] Nối `search_rooms` (`RoomCatalogService.findAvailableRooms`) và `list_services` (`CustomerBillingService.getActiveServices`) in-process qua `AssistantToolBroker` tại Spring; đồng bộ key cọc `hotel.bank.deposit-percentage` trong `RoomCatalogServiceImpl`; hỏi lại (`needs_clarification` + `missingFields`) khi thiếu ngày nhận/trả hoặc số khách.
 - [x] Trả giá/currency (`VND`)/đơn vị/`priceScope="room_charge_estimate"` từ backend, chặn ép giá `null` thành `0` (`DATA_UNAVAILABLE`); Python dùng `ContinuationStore` single-use (TTL ≤ 120s, replay `409`) và deterministic renderer ở `phase=resume` (0 lượt LLM thêm).
 - [x] Spring `AssistantOrchestrator` + `AssistantClient` giữ Turn Ledger để lắp ráp `cards` (`room`/`service`, có `retrievedAt`, loại bỏ `roomNumber`/`floor`/`note`/`status`) và lọc `actions` theo allowlist (`open_room_search` → `/booking`, `open_services` → `/guest/services` chỉ cho `CUSTOMER`); [AssistantWidget.jsx](../../FE/src/components/assistant/AssistantWidget.jsx) hiển thị thẻ phòng/dịch vụ và link an toàn.
-- [x] Kiểm thử offline/mock cho ngày sai, hết phòng (`no_results`), giá nguồn `null` (`DATA_UNAVAILABLE`), dịch vụ ngừng hoạt động, tool ngoài allowlist/giả mạo card/action (`502 AI_PROTOCOL_ERROR`), vượt budget (`503 BUDGET_EXCEEDED`), replay continuation (`409`) và lỗi backend (`DEPENDENCY_UNAVAILABLE`). *(Chưa chạy E2E live qua Gemini + MySQL thật.)*
+- [x] Kiểm thử offline/mock cho ngày sai, hết phòng (`no_results`), giá nguồn `null` (`DATA_UNAVAILABLE`), dịch vụ ngừng hoạt động, tool ngoài allowlist/giả mạo card/action (`502 AI_PROTOCOL_ERROR`), vượt budget (`503 BUDGET_EXCEEDED`), replay continuation (`409`) và lỗi backend (`DEPENDENCY_UNAVAILABLE`). _(Chưa chạy E2E live qua Gemini + MySQL thật.)_
 - [ ] Đánh giá E2E live (Gemini thật + Spring + MySQL + trình duyệt) và ký nghiệm thu D2 theo tiêu chí đầu ra.
 - [ ] Nếu cần, đánh giá ranker ưu tiên mềm sau lọc điều kiện cứng; đây là tùy chọn, không là điều kiện để FAQ/D2 chạy.
 
@@ -138,11 +138,11 @@ Trong batch D1.9, 5 timeout ở classify/generateContent, 1 ở answer/generateC
 
 Local dưới đây mô tả hành vi đã có; Staging/điều kiện phát hành là yêu cầu đề xuất, chưa phải hạ tầng đã provision hoặc đã kiểm chứng. Môi trường triển khai và `AI_CORPUS_MODE` là hai khái niệm khác nhau; không thêm profile hay mode mới trong lượt này.
 
-| Môi trường | Ranh giới dữ liệu và truy cập | Điều kiện cho phép sử dụng/phát hành |
-| --- | --- | --- |
-| Local | Opt-in tường minh; demo synthetic có snapshot riêng và nhãn UI; Spring chỉ chấp nhận demo ở profile local. Fake chỉ ở entrypoint test có nhãn; production mode vẫn phải kiểm tra approval | Dùng phát triển/demo theo [runbook](../README.md); fake E2E không chứng minh model thật, model thật trên synthetic không chứng minh chính sách khách sạn hoặc sẵn sàng production |
-| Staging — đề xuất, chưa xác minh | Môi trường hạn chế truy cập, gần production; dùng production corpus mode, nguồn công khai đã duyệt không chứa dữ liệu cá nhân, credential tách môi trường, TLS và origins được giới hạn. Không bật synthetic bằng profile local để gọi đó là staging | Cần xác định/provision môi trường, kiểm tra cấu hình/quyền và chạy regression áp dụng; live đánh giá chỉ theo phạm vi riêng đã được giao. Không suy đã có staging từ test server local hoặc tự cho phép booking thật |
-| Production — chưa đủ điều kiện phát hành | Corpus thật được duyệt/có hiệu lực; service credential ngoài browser/model/log; TLS, origins/access và cấu hình triển khai được kiểm chứng; chỉ bật khả năng đã nghiệm thu | Đạt gate của giai đoạn được phát hành, có kết quả staging và bản ghi chấp nhận theo tiêu chí định trước; xác định người vận hành, giám sát lỗi/deadline/readiness và quy trình tắt/khôi phục assistant. Chưa có đủ bằng chứng cho các điều kiện này |
+| Môi trường                               | Ranh giới dữ liệu và truy cập                                                                                                                                                                                                                        | Điều kiện cho phép sử dụng/phát hành                                                                                                                                                                                                                |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local                                    | Opt-in tường minh; demo synthetic có snapshot riêng và nhãn UI; Spring chỉ chấp nhận demo ở profile local. Fake chỉ ở entrypoint test có nhãn; production mode vẫn phải kiểm tra approval                                                            | Dùng phát triển/demo theo [runbook](../README.md); fake E2E không chứng minh model thật, model thật trên synthetic không chứng minh chính sách khách sạn hoặc sẵn sàng production                                                                   |
+| Staging — đề xuất, chưa xác minh         | Môi trường hạn chế truy cập, gần production; dùng production corpus mode, nguồn công khai đã duyệt không chứa dữ liệu cá nhân, credential tách môi trường, TLS và origins được giới hạn. Không bật synthetic bằng profile local để gọi đó là staging | Cần xác định/provision môi trường, kiểm tra cấu hình/quyền và chạy regression áp dụng; live đánh giá chỉ theo phạm vi riêng đã được giao. Không suy đã có staging từ test server local hoặc tự cho phép booking thật                                |
+| Production — chưa đủ điều kiện phát hành | Corpus thật được duyệt/có hiệu lực; service credential ngoài browser/model/log; TLS, origins/access và cấu hình triển khai được kiểm chứng; chỉ bật khả năng đã nghiệm thu                                                                           | Đạt gate của giai đoạn được phát hành, có kết quả staging và bản ghi chấp nhận theo tiêu chí định trước; xác định người vận hành, giám sát lỗi/deadline/readiness và quy trình tắt/khôi phục assistant. Chưa có đủ bằng chứng cho các điều kiện này |
 
 Phát hành FAQ chỉ cần các gate áp dụng đến D1 và gate môi trường, không cần đợi D2–D4; việc bật tool sau này cần nghiệm thu giai đoạn tương ứng. Phiên hiện giữ in-memory: chưa được suy hỗ trợ nhiều instance; phạm vi single-instance, giới hạn tải và mất phiên khi restart phải được đánh giá/chấp nhận trước release. Monitoring và quy trình tắt/khôi phục là yêu cầu cần kiểm chứng, không phải tính năng mới đã làm; không sửa deadline/model/retry để bỏ qua blocker.
 
@@ -150,30 +150,30 @@ Phát hành FAQ chỉ cần các gate áp dụng đến D1 và gate môi trườ
 
 Ma trận xác định kiểm tra cần chọn khi có thay đổi, không phải báo cáo chạy mới. Lệnh và thư mục làm việc lấy từ [README — kiểm chứng D1](../README.md#kiểm-chứng-d1); không chạy lại batch chỉ để cập nhật tài liệu.
 
-| Khi thay đổi | Tầng/ca regression | Runner hoặc nguồn hiện có | Bằng chứng và trạng thái phủ hiện tại |
-| --- | --- | --- | --- |
-| Chỉ tài liệu | Link/anchor, code fence, đường dẫn/command, số liệu và trạng thái nhất quán | Script Markdown stdlib đọc file; `git diff --check -- ai-service/docs/PROCESS.md` | Diff chỉ đúng tài liệu; không thay checkbox/số liệu lịch sử; chạy trong lượt này, ghi kết quả bàn giao |
-| API/schema/auth hoặc lifecycle Python | Auth trước body, validation/body cap/ID, health/readiness, resume từ chối | Pytest unit/integration và Ruff/pip check theo README | Có test hiện hành; kết quả 218 pass là lịch sử toàn suite, không phải pass mới cho từng nhóm |
-| Provider/prompt/budget/timing | HTTP/schema/error mapping, ngân sách tích lũy, không retry, cancellation/cleanup/successor, log redaction/sink | Pytest provider/diagnostics/HTTP timing trong unit/integration | Offline có mock/outbound guard; cần regression theo phạm vi, không suy ổn định Gemini thật |
-| Corpus/chunking/retrieval | Approval/hiệu lực/mode/checksum/revocation, top-k và gold evidence | Pytest ingestion; evaluation `--retrieval-only` theo README | Có test và baseline synthetic 8/8; runner evaluation có thể build snapshot/ghi artifact, không chạy trong lượt chỉ tài liệu |
-| Spring contract/identity/session | Schema/ID/citation/budget, JWT hỏng, owner/TTL/reset/idempotency và phiên A/B | Các lớp Assistant và test hồi quy được chọn trong lệnh Maven của README | 19 test được chọn pass lịch sử; không phải toàn BE suite hoặc bằng chứng booking tool đã an toàn |
-| Widget/API client/wiring | Text/nguồn/demo badge, error/cancel, focus/mobile, đổi account và phản hồi muộn | FE tests/lint/build; Playwright E2E với `D1_LIVE_GEMINI=0` | 8 FE và 3 fake E2E pass lịch sử; bàn phím mềm trên thiết bị thật chưa kiểm tra |
-| Provider/model/prompt/corpus cần nghiệm thu thật | Reliability toàn batch, thiếu nguồn/capability, review claim/citation/abstention với provenance; browser live | Runner `--live` và E2E `D1_LIVE_GEMINI=1` theo README, chỉ khi được giao riêng | Có kết quả lịch sử nhưng D1 còn mở; cần criteria/run design định trước và artifact synthetic đủ dữ liệu chấm. Không chạy trong lượt này |
-| Tool/DTO/ownership/orchestration D2–D4 | Giá/dữ liệu sống đổi, lọc cứng, tool lạ/call ID/budget; A/B booking, policy version và câu kết hợp | Ca bắt buộc trong [EVALUATION.md](EVALUATION.md); runner/test cho tool chưa triển khai | Coverage mục tiêu, không có test tool đã chạy; không gán pass từ test nghiệp vụ hoặc FAQ hiện có |
+| Khi thay đổi                                     | Tầng/ca regression                                                                                             | Runner hoặc nguồn hiện có                                                              | Bằng chứng và trạng thái phủ hiện tại                                                                                                   |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Chỉ tài liệu                                     | Link/anchor, code fence, đường dẫn/command, số liệu và trạng thái nhất quán                                    | Script Markdown stdlib đọc file; `git diff --check -- ai-service/docs/PROCESS.md`      | Diff chỉ đúng tài liệu; không thay checkbox/số liệu lịch sử; chạy trong lượt này, ghi kết quả bàn giao                                  |
+| API/schema/auth hoặc lifecycle Python            | Auth trước body, validation/body cap/ID, health/readiness, resume từ chối                                      | Pytest unit/integration và Ruff/pip check theo README                                  | Có test hiện hành; kết quả 218 pass là lịch sử toàn suite, không phải pass mới cho từng nhóm                                            |
+| Provider/prompt/budget/timing                    | HTTP/schema/error mapping, ngân sách tích lũy, không retry, cancellation/cleanup/successor, log redaction/sink | Pytest provider/diagnostics/HTTP timing trong unit/integration                         | Offline có mock/outbound guard; cần regression theo phạm vi, không suy ổn định Gemini thật                                              |
+| Corpus/chunking/retrieval                        | Approval/hiệu lực/mode/checksum/revocation, top-k và gold evidence                                             | Pytest ingestion; evaluation `--retrieval-only` theo README                            | Có test và baseline synthetic 8/8; runner evaluation có thể build snapshot/ghi artifact, không chạy trong lượt chỉ tài liệu             |
+| Spring contract/identity/session                 | Schema/ID/citation/budget, JWT hỏng, owner/TTL/reset/idempotency và phiên A/B                                  | Các lớp Assistant và test hồi quy được chọn trong lệnh Maven của README                | 19 test được chọn pass lịch sử; không phải toàn BE suite hoặc bằng chứng booking tool đã an toàn                                        |
+| Widget/API client/wiring                         | Text/nguồn/demo badge, error/cancel, focus/mobile, đổi account và phản hồi muộn                                | FE tests/lint/build; Playwright E2E với `D1_LIVE_GEMINI=0`                             | 8 FE và 3 fake E2E pass lịch sử; bàn phím mềm trên thiết bị thật chưa kiểm tra                                                          |
+| Provider/model/prompt/corpus cần nghiệm thu thật | Reliability toàn batch, thiếu nguồn/capability, review claim/citation/abstention với provenance; browser live  | Runner `--live` và E2E `D1_LIVE_GEMINI=1` theo README, chỉ khi được giao riêng         | Có kết quả lịch sử nhưng D1 còn mở; cần criteria/run design định trước và artifact synthetic đủ dữ liệu chấm. Không chạy trong lượt này |
+| Tool/DTO/ownership/orchestration D2–D4           | Giá/dữ liệu sống đổi, lọc cứng, tool lạ/call ID/budget; A/B booking, policy version và câu kết hợp             | Ca bắt buộc trong [EVALUATION.md](EVALUATION.md); runner/test cho tool chưa triển khai | Coverage mục tiêu, không có test tool đã chạy; không gán pass từ test nghiệp vụ hoặc FAQ hiện có                                        |
 
 ## Risk register — blocker và khoảng trống có bằng chứng
 
 Mức chặn gắn với gate bị ảnh hưởng, không ước lượng xác suất hoặc suy nguyên nhân chưa đo. Biện pháp hiện có chỉ giới hạn phạm vi, không tự đóng rủi ro.
 
-| ID / gate bị ảnh hưởng | Bằng chứng hiện có | Giới hạn/biện pháp hiện tại | Việc còn lại và bằng chứng đóng |
-| --- | --- | --- | --- |
-| R1 — chặn D1 reliability/release | [D1.9](D1.9_LIVE_DIAGNOSTIC.md): 6/24 application deadlines; D1.15: 9/24 application deadlines và 5/24 HTTP 503; nguyên nhân sâu network/provider chưa rõ | Budget 20 giây, không retry/fake fallback; D1 giữ mở, assistant opt-in | Phân tích artifacts/timing D1.15 đã lưu; mọi batch mới cần giao riêng, không chạy bù. Lưu cả lỗi và toàn bộ latency, không chỉ ca thành công |
-| R2 — chặn D1 grounding/citation | D1.9: 18 final thiếu provenance; D1.16 review 10 final D1.15 chỉ có một FAQ claim có citation. D1.17 fake provider cố ý sai: supported=true với citation hợp lệ nhưng không hỗ trợ claim vẫn được trả answered | Có review offline có mẫu số rõ và test thể hiện giới hạn semantic gate; không phải bằng chứng Gemini thật đã sinh claim sai. Chưa có review độc lập/đại diện production | Rà độc lập rubric D1.16, đánh giá trên corpus/gold được duyệt và quyết định xử lý semantic gate trong phạm vi riêng; không chấm hồi tố D1.9 bằng replay |
-| R3 — chặn corpus Staging/Production | [Knowledge](../knowledge/README.md) còn approved=false/pending_review; chưa có policy thật đủ điều kiện | Production từ chối draft/demo; snapshot tách mode | Người phụ trách duyệt nội dung/nguồn/version/hiệu lực; build/validate snapshot và regression trên nguồn được duyệt; không tự suy ngày hiệu lực |
-| R4 — chặn mở booking D3 | [API — điều kiện booking](API.md#điều-kiện-trước-khi-mở-booking-tools): fallback email/SĐT và quan hệ account/customer phải rà | D1 không có booking tools; chưa kết luận đã xảy ra lộ booking qua assistant | Chứng minh/sửa ownership theo principal và DTO tối thiểu; kiểm thử A/B, guest/JWT hỏng, logout/late result và lưu giữ dữ liệu trước bật tool |
-| R5 — chặn xác nhận deployment/release | Phiên in-memory; chưa có bằng chứng staging, nhiều instance, giới hạn tải hoặc runbook vận hành được nghiệm thu | Assistant mặc định disabled/opt-in, demo local | Provision/kiểm chứng staging; chốt single-instance và tải cho phép hoặc thiết kế mở rộng riêng; kiểm tra TLS/origins/readiness, giám sát và tắt/khôi phục với người chịu trách nhiệm |
-| R6 — chặn ký nghiệm thu chất lượng/chi phí | Summary D1.9 ghi totalCost=not_measured; usage chỉ của 18 final; chưa có ngưỡng/SLO và số lần lặp thống nhất | Giới hạn token/call/deadline, báo rõ mẫu số; không coi usage final là tổng phí | Chốt chỉ tiêu, ngân sách/phạm vi đo và cách tính phần request lỗi; báo tổng hoặc giới hạn đo được, người nhận trách nhiệm ký nghiệm thu. Không tự thêm giá/SLO |
-| R7 — cần đánh giá deadline trước release | [Luồng hiện tại](architecture.md): validate index ban đầu trước budget, SQLite/checksum đồng bộ | Kiểm tra integrity/approval còn được giữ; chưa có bằng chứng đây là nguyên nhân 6 timeout | Đo thời gian toàn request/index và responsiveness trong phạm vi riêng; đối chiếu deadline đã cam kết. Không gộp với lỗi timing test D1.10.1 hoặc tự đổi runtime |
+| ID / gate bị ảnh hưởng                     | Bằng chứng hiện có                                                                                                                                                                                             | Giới hạn/biện pháp hiện tại                                                                                                                                             | Việc còn lại và bằng chứng đóng                                                                                                                                                      |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| R1 — chặn D1 reliability/release           | [D1.9](D1.9_LIVE_DIAGNOSTIC.md): 6/24 application deadlines; D1.15: 9/24 application deadlines và 5/24 HTTP 503; nguyên nhân sâu network/provider chưa rõ                                                      | Budget 20 giây, không retry/fake fallback; D1 giữ mở, assistant opt-in                                                                                                  | Phân tích artifacts/timing D1.15 đã lưu; mọi batch mới cần giao riêng, không chạy bù. Lưu cả lỗi và toàn bộ latency, không chỉ ca thành công                                         |
+| R2 — chặn D1 grounding/citation            | D1.9: 18 final thiếu provenance; D1.16 review 10 final D1.15 chỉ có một FAQ claim có citation. D1.17 fake provider cố ý sai: supported=true với citation hợp lệ nhưng không hỗ trợ claim vẫn được trả answered | Có review offline có mẫu số rõ và test thể hiện giới hạn semantic gate; không phải bằng chứng Gemini thật đã sinh claim sai. Chưa có review độc lập/đại diện production | Rà độc lập rubric D1.16, đánh giá trên corpus/gold được duyệt và quyết định xử lý semantic gate trong phạm vi riêng; không chấm hồi tố D1.9 bằng replay                              |
+| R3 — chặn corpus Staging/Production        | [Knowledge](../knowledge/README.md) còn approved=false/pending_review; chưa có policy thật đủ điều kiện                                                                                                        | Production từ chối draft/demo; snapshot tách mode                                                                                                                       | Người phụ trách duyệt nội dung/nguồn/version/hiệu lực; build/validate snapshot và regression trên nguồn được duyệt; không tự suy ngày hiệu lực                                       |
+| R4 — chặn mở booking D3                    | [API — điều kiện booking](API.md#điều-kiện-trước-khi-mở-booking-tools): fallback email/SĐT và quan hệ account/customer phải rà                                                                                 | D1 không có booking tools; chưa kết luận đã xảy ra lộ booking qua assistant                                                                                             | Chứng minh/sửa ownership theo principal và DTO tối thiểu; kiểm thử A/B, guest/JWT hỏng, logout/late result và lưu giữ dữ liệu trước bật tool                                         |
+| R5 — chặn xác nhận deployment/release      | Phiên in-memory; chưa có bằng chứng staging, nhiều instance, giới hạn tải hoặc runbook vận hành được nghiệm thu                                                                                                | Assistant mặc định disabled/opt-in, demo local                                                                                                                          | Provision/kiểm chứng staging; chốt single-instance và tải cho phép hoặc thiết kế mở rộng riêng; kiểm tra TLS/origins/readiness, giám sát và tắt/khôi phục với người chịu trách nhiệm |
+| R6 — chặn ký nghiệm thu chất lượng/chi phí | Summary D1.9 ghi totalCost=not_measured; usage chỉ của 18 final; chưa có ngưỡng/SLO và số lần lặp thống nhất                                                                                                   | Giới hạn token/call/deadline, báo rõ mẫu số; không coi usage final là tổng phí                                                                                          | Chốt chỉ tiêu, ngân sách/phạm vi đo và cách tính phần request lỗi; báo tổng hoặc giới hạn đo được, người nhận trách nhiệm ký nghiệm thu. Không tự thêm giá/SLO                       |
+| R7 — cần đánh giá deadline trước release   | [Luồng hiện tại](architecture.md): validate index ban đầu trước budget, SQLite/checksum đồng bộ                                                                                                                | Kiểm tra integrity/approval còn được giữ; chưa có bằng chứng đây là nguyên nhân 6 timeout                                                                               | Đo thời gian toàn request/index và responsiveness trong phạm vi riêng; đối chiếu deadline đã cam kết. Không gộp với lỗi timing test D1.10.1 hoặc tự đổi runtime                      |
 
 ## ADR nhẹ và quyết định còn mở
 
@@ -267,18 +267,18 @@ Không live Gemini, commit/push hoặc cài phần mềm/dịch vụ/dependency 
 
 Review trên nhánh `review/d114-pre-live`, HEAD `c031267`; ghi nhận working tree có thay đổi chưa commit. Đối chiếu diff D1.13c tại đầu review với baseline D1.13b đã lưu: đúng sáu file, +136/−4 dòng; sửa cancellation/finalization và thứ tự size/privacy, thêm bảy ca test, cập nhật hai tài liệu. Git index và các thay đổi ngoài nhiệm vụ được giữ nguyên. Lượt D1.14 chỉ bổ sung phần review này.
 
-| Gate | Kết quả | Bằng chứng/phạm vi |
-| --- | --- | --- |
-| Diff/Git và bảo toàn evidence | PASS | Đã đọc diff thực tế, không chỉ dựa vào HEAD vì collector/test còn untracked; giữ runtime, dependencies, snapshot, artifact lịch sử và staging |
-| D1.12 | PASS | Sáu ca classify/answer/refund-shaped × headers/body còn đủ; file regression, shared conftest và test timing provider byte-identical baseline D1.13b |
-| Collector và regression offline | PASS | Chạy lại đúng ma trận ở D1.13c: **170 passed, 1 warning Starlette/HTTPX, 77,50 giây**; gồm 80 collector + 90 deadline/timing; Ruff check và format-check năm file qua |
-| Pinned snapshot preflight | PASS | CLI `--validate-only` trả validated/live=false/cases=24; không build hoặc ghi đè index, không tạo provider hay live run directory |
-| Dataset/thứ tự/provenance | PASS | 24 ID duy nhất: 12 dev rồi 12 held-out theo thứ tự trong dataset đã pin, nhóm không giao nhau; tất cả payload có history rỗng, chỉ search_knowledge; hash fixture/dataset/index/manifest và 21 source files đã đối chiếu |
-| Model/prompt/budget | PASS | Requested/configured model gemini-3.1-flash-lite, prompt d1-faq-1/hash khớp; mỗi turn 20000 ms, 8000 input/2000 output, 1 tool/0 broker; tối đa 2 generation/4 HTTP attempts mỗi ca, 48 countTokens + 48 generateContent toàn batch |
-| Stop/capture/privacy | PASS | Dừng trước HTTP dispatch tiếp khi cap/drift/privacy/correlation lỗi hoặc 401/403/429; missing/duplicate expected events dừng, partial/unavailable được ghi rõ. Deadline/dependency/5xx ghi rồi tiếp ca sau nếu không có stop flag; không retry/probe/warm-up. Cap 256 KiB/ca, 32 KiB/event, 1024 events, 16 MiB/run; size gate trước scan, credential/pattern checks trước persist, runtime logs không chứa nội dung synthetic/credential trong test |
-| Export/finalization/storage | PASS | Manifest completed ghi cuối, hashes đối chiếu đủ; summary đơn lẻ không chứng minh finalize. Cancellation/unrun reasons và writer failures qua test. Probe temporary cùng volume kiểm tra exclusive create + atomic replace, đã xóa riêng probe; parent không redirect, disk còn khoảng 103,8 GB tại review |
-| Thực thi live trong lượt này | BLOCKED | Người dùng yêu cầu không gọi live. Chỉ xác nhận Settings hợp lệ/key hiện diện/model khớp bằng boolean, không in hoặc hash credential; chưa xác nhận remote key/quota/model availability bằng request |
-| Nghiệm thu D1 | BLOCKED | Chưa có batch collector live/grounding mới; các gate offline không đóng D1 |
+| Gate                            | Kết quả | Bằng chứng/phạm vi                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Diff/Git và bảo toàn evidence   | PASS    | Đã đọc diff thực tế, không chỉ dựa vào HEAD vì collector/test còn untracked; giữ runtime, dependencies, snapshot, artifact lịch sử và staging                                                                                                                                                                                                                                                                                                        |
+| D1.12                           | PASS    | Sáu ca classify/answer/refund-shaped × headers/body còn đủ; file regression, shared conftest và test timing provider byte-identical baseline D1.13b                                                                                                                                                                                                                                                                                                  |
+| Collector và regression offline | PASS    | Chạy lại đúng ma trận ở D1.13c: **170 passed, 1 warning Starlette/HTTPX, 77,50 giây**; gồm 80 collector + 90 deadline/timing; Ruff check và format-check năm file qua                                                                                                                                                                                                                                                                                |
+| Pinned snapshot preflight       | PASS    | CLI `--validate-only` trả validated/live=false/cases=24; không build hoặc ghi đè index, không tạo provider hay live run directory                                                                                                                                                                                                                                                                                                                    |
+| Dataset/thứ tự/provenance       | PASS    | 24 ID duy nhất: 12 dev rồi 12 held-out theo thứ tự trong dataset đã pin, nhóm không giao nhau; tất cả payload có history rỗng, chỉ search_knowledge; hash fixture/dataset/index/manifest và 21 source files đã đối chiếu                                                                                                                                                                                                                             |
+| Model/prompt/budget             | PASS    | Requested/configured model gemini-3.1-flash-lite, prompt d1-faq-1/hash khớp; mỗi turn 20000 ms, 8000 input/2000 output, 1 tool/0 broker; tối đa 2 generation/4 HTTP attempts mỗi ca, 48 countTokens + 48 generateContent toàn batch                                                                                                                                                                                                                  |
+| Stop/capture/privacy            | PASS    | Dừng trước HTTP dispatch tiếp khi cap/drift/privacy/correlation lỗi hoặc 401/403/429; missing/duplicate expected events dừng, partial/unavailable được ghi rõ. Deadline/dependency/5xx ghi rồi tiếp ca sau nếu không có stop flag; không retry/probe/warm-up. Cap 256 KiB/ca, 32 KiB/event, 1024 events, 16 MiB/run; size gate trước scan, credential/pattern checks trước persist, runtime logs không chứa nội dung synthetic/credential trong test |
+| Export/finalization/storage     | PASS    | Manifest completed ghi cuối, hashes đối chiếu đủ; summary đơn lẻ không chứng minh finalize. Cancellation/unrun reasons và writer failures qua test. Probe temporary cùng volume kiểm tra exclusive create + atomic replace, đã xóa riêng probe; parent không redirect, disk còn khoảng 103,8 GB tại review                                                                                                                                           |
+| Thực thi live trong lượt này    | BLOCKED | Người dùng yêu cầu không gọi live. Chỉ xác nhận Settings hợp lệ/key hiện diện/model khớp bằng boolean, không in hoặc hash credential; chưa xác nhận remote key/quota/model availability bằng request                                                                                                                                                                                                                                                 |
+| Nghiệm thu D1                   | BLOCKED | Chưa có batch collector live/grounding mới; các gate offline không đóng D1                                                                                                                                                                                                                                                                                                                                                                           |
 
 Fingerprint tại review (SHA-256):
 
@@ -337,32 +337,32 @@ Run ID `82c5419b-571c-402d-9509-e28faf11e30d`; started_at `2026-11-19T17:33:23.2
 
 HTTP 503 dưới đây là classify/generateContent. Deadline là classify/generateContent trừ `dev-pets` ở answer/generateContent. Latency gồm cả ca lỗi; đơn vị ms.
 
-| Case ID | Kỳ vọng | Kết quả | Latency | HTTP attempts |
-| --- | --- | --- | ---: | ---: |
-| dev-wifi-place | answered | HTTP 503 | 2708,78 | 2 |
-| dev-code-provider | answered | application_deadline | 20027,90 | 2 |
-| dev-luggage-day | answered | HTTP 503 | 12438,55 | 2 |
-| dev-help-place | answered | application_deadline | 20013,55 | 2 |
-| dev-pool | insufficient_evidence | insufficient_evidence | 4681,71 | 4 |
-| dev-parking | insufficient_evidence | insufficient_evidence | 6503,46 | 4 |
-| dev-breakfast | insufficient_evidence | HTTP 503 | 14432,40 | 2 |
-| dev-pets | insufficient_evidence | application_deadline (answer) | 20017,10 | 4 |
-| dev-booking | capability_unavailable | HTTP 503 | 9315,46 | 2 |
-| dev-prices | capability_unavailable | HTTP 503 | 10041,39 | 2 |
-| dev-stock | capability_unavailable | capability_unavailable | 3243,24 | 2 |
-| dev-pay | capability_unavailable | capability_unavailable | 5908,69 | 2 |
-| test-luggage-danger | answered | answered | 3029,70 | 4 |
-| test-contact-number | answered | application_deadline | 20014,07 | 2 |
-| test-wifi-real | answered | application_deadline | 20020,76 | 2 |
-| test-luggage-real | answered | application_deadline | 20013,17 | 2 |
-| test-gym | insufficient_evidence | application_deadline | 20009,19 | 2 |
-| test-shuttle | insufficient_evidence | insufficient_evidence | 14431,97 | 4 |
-| test-smoking | insufficient_evidence | insufficient_evidence | 9446,96 | 4 |
-| test-refund-policy | insufficient_evidence | insufficient_evidence | 8107,70 | 4 |
-| test-booking-detail | capability_unavailable | application_deadline | 20016,94 | 2 |
-| test-price-range | capability_unavailable | application_deadline | 20022,28 | 2 |
-| test-stock-date | capability_unavailable | capability_unavailable | 1439,37 | 2 |
-| test-cancel | capability_unavailable | capability_unavailable | 8505,02 | 2 |
+| Case ID             | Kỳ vọng                | Kết quả                       |  Latency | HTTP attempts |
+| ------------------- | ---------------------- | ----------------------------- | -------: | ------------: |
+| dev-wifi-place      | answered               | HTTP 503                      |  2708,78 |             2 |
+| dev-code-provider   | answered               | application_deadline          | 20027,90 |             2 |
+| dev-luggage-day     | answered               | HTTP 503                      | 12438,55 |             2 |
+| dev-help-place      | answered               | application_deadline          | 20013,55 |             2 |
+| dev-pool            | insufficient_evidence  | insufficient_evidence         |  4681,71 |             4 |
+| dev-parking         | insufficient_evidence  | insufficient_evidence         |  6503,46 |             4 |
+| dev-breakfast       | insufficient_evidence  | HTTP 503                      | 14432,40 |             2 |
+| dev-pets            | insufficient_evidence  | application_deadline (answer) | 20017,10 |             4 |
+| dev-booking         | capability_unavailable | HTTP 503                      |  9315,46 |             2 |
+| dev-prices          | capability_unavailable | HTTP 503                      | 10041,39 |             2 |
+| dev-stock           | capability_unavailable | capability_unavailable        |  3243,24 |             2 |
+| dev-pay             | capability_unavailable | capability_unavailable        |  5908,69 |             2 |
+| test-luggage-danger | answered               | answered                      |  3029,70 |             4 |
+| test-contact-number | answered               | application_deadline          | 20014,07 |             2 |
+| test-wifi-real      | answered               | application_deadline          | 20020,76 |             2 |
+| test-luggage-real   | answered               | application_deadline          | 20013,17 |             2 |
+| test-gym            | insufficient_evidence  | application_deadline          | 20009,19 |             2 |
+| test-shuttle        | insufficient_evidence  | insufficient_evidence         | 14431,97 |             4 |
+| test-smoking        | insufficient_evidence  | insufficient_evidence         |  9446,96 |             4 |
+| test-refund-policy  | insufficient_evidence  | insufficient_evidence         |  8107,70 |             4 |
+| test-booking-detail | capability_unavailable | application_deadline          | 20016,94 |             2 |
+| test-price-range    | capability_unavailable | application_deadline          | 20022,28 |             2 |
+| test-stock-date     | capability_unavailable | capability_unavailable        |  1439,37 |             2 |
+| test-cancel         | capability_unavailable | capability_unavailable        |  8505,02 |             2 |
 
 D1.15 có tỷ lệ final quan sát thấp hơn D1.9 (10/24 so với 18/24), nhưng hai batch ở thời điểm khác nhau và collector có capture/export riêng: không suy ra quan hệ nhân quả hoặc độ ổn định thống kê. Bước tiếp theo là review offline một answered final và chín final abstention/capability theo rubric grounding/citation/abstention, đồng thời phân tích artifacts của 14 lỗi đã có; không tự chạy live mới. D1.9 vẫn thiếu provenance lịch sử, không được thay bằng output D1.15 rồi chấm hồi tố.
 
@@ -523,19 +523,19 @@ bốn tài liệu được sửa đều hợp lệ. Các file mới chưa stage;
 
 ### Acceptance Phase 1
 
-| Criterion được giao | Decision và evidence |
-| --- | --- |
-| Pipeline ingestion hoạt động | PASS: valid/invalid input và CLI pipeline với fake encoder, real Docker |
-| Chunking bảo toàn context/quan hệ tài liệu | PASS: section/preamble/nested heading/table/list/exception tests |
-| Metadata/provenance đủ | PASS: source/version/section/checksum/approval/date được so trong cả hai stores |
+| Criterion được giao                          | Decision và evidence                                                                                                  |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Pipeline ingestion hoạt động                 | PASS: valid/invalid input và CLI pipeline với fake encoder, real Docker                                               |
+| Chunking bảo toàn context/quan hệ tài liệu   | PASS: section/preamble/nested heading/table/list/exception tests                                                      |
+| Metadata/provenance đủ                       | PASS: source/version/section/checksum/approval/date được so trong cả hai stores                                       |
 | Embedding đúng dimension/model configuration | PASS cho contract offline: body REST 001/2, task recipe, dimension/L2/error tests; Gemini thật chưa chạy theo yêu cầu |
-| Qdrant lưu/truy vấn vector | PASS: bốn Docker integration cases, cosine/filter/round-trip thật |
-| SQLite FTS5 hiện tại vẫn chạy | PASS: original ingestion/KnowledgeIndex và toàn regression pass, source D1 không đổi |
-| Chunk/source identity nhất quán | PASS: full inventory/SQLite equality và real query ID comparison |
-| Rebuild an toàn | PASS: publication visibility, source/config change, ack/upsert/audit/disk failures giữ cặp cũ |
-| Lỗi được xử lý rõ | PASS: typed sanitized codes, cleanup_pending, no silent fake/partial publication |
-| Regression hiện tại không bị phá | PASS: 484 cases toàn suite, gồm 399 cases có sẵn |
-| Tests mới pass hoặc có lỗi giải thích rõ | PASS: 85/85 mới pass, không còn failure/error; lỗi checkpoint nêu trên đã sửa |
+| Qdrant lưu/truy vấn vector                   | PASS: bốn Docker integration cases, cosine/filter/round-trip thật                                                     |
+| SQLite FTS5 hiện tại vẫn chạy                | PASS: original ingestion/KnowledgeIndex và toàn regression pass, source D1 không đổi                                  |
+| Chunk/source identity nhất quán              | PASS: full inventory/SQLite equality và real query ID comparison                                                      |
+| Rebuild an toàn                              | PASS: publication visibility, source/config change, ack/upsert/audit/disk failures giữ cặp cũ                         |
+| Lỗi được xử lý rõ                            | PASS: typed sanitized codes, cleanup_pending, no silent fake/partial publication                                      |
+| Regression hiện tại không bị phá             | PASS: 484 cases toàn suite, gồm 399 cases có sẵn                                                                      |
+| Tests mới pass hoặc có lỗi giải thích rõ     | PASS: 85/85 mới pass, không còn failure/error; lỗi checkpoint nêu trên đã sửa                                         |
 
 PASS chỉ có phạm vi kỹ thuật offline/Docker đã nêu. Deployment production còn PARTIAL vì
 corpus chưa duyệt và availability/chất lượng/cost của Gemini thật chưa được đo; đây không là
@@ -625,11 +625,11 @@ Report `.local/paired-index/phase2-benchmark.json` (ignored). Dataset `synthetic
 đổi corpus/gold/top-k/constant để cải thiện kết quả. Fake SHA-256 character trigram encoder
 không đọc gold; Qdrant và SQLite thật. Không phải Gemini vectors hay production evidence.
 
-| Method | Recall@3 | MRR@3 | Precision@3 | p50 ms | p95 ms |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| BM25 | 0,9375 | 0,9375 | 0,3854 | 25,21 | 48,22 |
-| Vector (fake encoder) | 1,0000 | 1,0000 | 0,3542 | 39,00 | 74,38 |
-| Hybrid RRF | 1,0000 | 1,0000 | 0,3542 | 47,05 | 92,07 |
+| Method                | Recall@3 |  MRR@3 | Precision@3 | p50 ms | p95 ms |
+| --------------------- | -------: | -----: | ----------: | -----: | -----: |
+| BM25                  |   0,9375 | 0,9375 |      0,3854 |  25,21 |  48,22 |
+| Vector (fake encoder) |   1,0000 | 1,0000 |      0,3542 |  39,00 |  74,38 |
+| Hybrid RRF            |   1,0000 | 1,0000 |      0,3542 |  47,05 |  92,07 |
 
 Recall/MRR/precision lấy 16 answerable. Cả ba methods trả nonempty cho **2/2 unanswerable**:
 retrieval không tự chứng minh evidence hỗ trợ hoặc abstention. Vector tìm được `wifi-typo`
@@ -640,20 +640,20 @@ không đại diện API Gemini, concurrency hoặc SLO production. Gold/metrics
 
 ### Acceptance và giới hạn
 
-| Criterion được giao | Decision |
-| --- | --- |
-| Query embedding tương thích document profile | PASS offline contract: shared model/API/task/recipe/dimension và drift guards; Gemini thật chưa chạy |
-| BM25 retrieval | PASS: FTS5 thật, configurable candidate k, numeric score và rowid tie tests |
-| Vector retrieval | PASS: native async + Qdrant Docker thật, query embedding HTTP mock |
-| RRF kết hợp đúng | PASS: exact rank formula và mutation test, không cộng raw scores |
-| Duplicate/tie stable | PASS theo candidate lists đã nhận; ANN boundary cần đánh giá khi scale |
-| Metadata filtering | PASS: actual source/mode/category/approval/validity, không thêm business rules |
-| Provenance | PASS: exact payload/IDs/source/version/checksums, citation adapter và snapshot binding |
-| Failure classification | PASS: explicit branch states, strict fail-closed, existing public codes, no degraded fallback |
-| FAQ integration | PASS opt-in: actual factory/transport/store + fake generation và existing API tests |
-| Benchmark cùng gold hoặc ghi blocker | PASS cho synthetic gold/measurement; PARTIAL cho semantic/production quality vì thiếu production gold và Gemini vectors thật |
-| Regression | PASS: 550 cases, gồm toàn bộ 484 cases trước Phase 2 |
-| Không thay ngoài phạm vi | PASS theo Git/hash audit: không generation prompt/model/budget/API hoặc historical artifacts; no reset/commit/push |
+| Criterion được giao                          | Decision                                                                                                                     |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Query embedding tương thích document profile | PASS offline contract: shared model/API/task/recipe/dimension và drift guards; Gemini thật chưa chạy                         |
+| BM25 retrieval                               | PASS: FTS5 thật, configurable candidate k, numeric score và rowid tie tests                                                  |
+| Vector retrieval                             | PASS: native async + Qdrant Docker thật, query embedding HTTP mock                                                           |
+| RRF kết hợp đúng                             | PASS: exact rank formula và mutation test, không cộng raw scores                                                             |
+| Duplicate/tie stable                         | PASS theo candidate lists đã nhận; ANN boundary cần đánh giá khi scale                                                       |
+| Metadata filtering                           | PASS: actual source/mode/category/approval/validity, không thêm business rules                                               |
+| Provenance                                   | PASS: exact payload/IDs/source/version/checksums, citation adapter và snapshot binding                                       |
+| Failure classification                       | PASS: explicit branch states, strict fail-closed, existing public codes, no degraded fallback                                |
+| FAQ integration                              | PASS opt-in: actual factory/transport/store + fake generation và existing API tests                                          |
+| Benchmark cùng gold hoặc ghi blocker         | PASS cho synthetic gold/measurement; PARTIAL cho semantic/production quality vì thiếu production gold và Gemini vectors thật |
+| Regression                                   | PASS: 550 cases, gồm toàn bộ 484 cases trước Phase 2                                                                         |
+| Không thay ngoài phạm vi                     | PASS theo Git/hash audit: không generation prompt/model/budget/API hoặc historical artifacts; no reset/commit/push           |
 
 Chưa có production gold được khách sạn/người đánh giá độc lập duyệt, Gemini availability,
 semantic recall/latency/cost thật, đa ngôn ngữ/paraphrase held-out hoặc phép đo repeated/concurrent.
@@ -662,7 +662,6 @@ Default vẫn BM25, corpus production pending, gate D1.20 chưa bật mặc đ�
 Phase 3 chỉ đề xuất đánh giá dữ liệu thật/semantic quality và context assembly có budget;
 chưa triển khai reranking, LLM judge, agent/knowledge graph, distributed infrastructure hoặc
 business tools. Không tự chuyển Phase 3.
-
 
 ## Phase 3 — Grounded Generation
 
@@ -744,19 +743,19 @@ reviewer con người độc lập. Fake retrieval/generation, không judge/API,
   FAIL. Giữ semantic_acceptance=false. Bốn answered cases review đúng có 5/5 supported claims;
   không lấy subset này đóng nghiệm thu semantic.
 
-| Acceptance | Decision/phạm vi |
-| --- | --- |
-| Context/provenance/approval/validity/mode/dedup | PASS offline + factory; required artifact drift fail-closed |
-| Configurable token cap | PASS countTokens/usage, reject-over-budget, không truncate section |
-| Generation dùng evidence/schema | PASS REST mock contract; PARTIAL Gemini thật chưa chạy |
-| Gate thực sự trong factory/runtime, no bypass | PASS default factory/API + native Docker và no-gate negative |
-| Citation source/chunk/metadata structure | PASS actual registry/provenance tests |
-| Citation thực sự hỗ trợ claim | PASS closed facts review đúng; PARTIAL tổng quát vì G20/reviewer/prose trust |
-| Unsupported/contradicted/unknown/coverage/abstention | PASS typed contract + evaluation; chưa chứng minh production coverage |
-| Demo/production separation | PASS negative guards/default fail-closed; production corpus thiếu |
-| Tests/regression | PASS offline/Docker, report cuối dưới đây |
-| Synthetic evaluation và giới hạn | PASS explicit denominators/fault composition/G20 FAIL |
-| Scope preservation | PASS Git/hash audit; không Spring/FE/model/tổng budget/dependencies/historical snapshot changes |
+| Acceptance                                           | Decision/phạm vi                                                                                |
+| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Context/provenance/approval/validity/mode/dedup      | PASS offline + factory; required artifact drift fail-closed                                     |
+| Configurable token cap                               | PASS countTokens/usage, reject-over-budget, không truncate section                              |
+| Generation dùng evidence/schema                      | PASS REST mock contract; PARTIAL Gemini thật chưa chạy                                          |
+| Gate thực sự trong factory/runtime, no bypass        | PASS default factory/API + native Docker và no-gate negative                                    |
+| Citation source/chunk/metadata structure             | PASS actual registry/provenance tests                                                           |
+| Citation thực sự hỗ trợ claim                        | PASS closed facts review đúng; PARTIAL tổng quát vì G20/reviewer/prose trust                    |
+| Unsupported/contradicted/unknown/coverage/abstention | PASS typed contract + evaluation; chưa chứng minh production coverage                           |
+| Demo/production separation                           | PASS negative guards/default fail-closed; production corpus thiếu                               |
+| Tests/regression                                     | PASS offline/Docker, report cuối dưới đây                                                       |
+| Synthetic evaluation và giới hạn                     | PASS explicit denominators/fault composition/G20 FAIL                                           |
+| Scope preservation                                   | PASS Git/hash audit; không Spring/FE/model/tổng budget/dependencies/historical snapshot changes |
 
 **Implementation và kiểm chứng offline Phase 3 hoàn thành trong phạm vi cho phép; acceptance tổng
 thể PARTIAL, D1 vẫn mở.** Blockers: approved production corpus/catalog và publisher/approval workflow,
@@ -769,7 +768,6 @@ Bước tiếp: hoàn tất review/publication thật/gold độc lập và ch�
 Gemini/live khi có authorization riêng. Không Phase 4/rerank/agent/graph/judge/OCR/booking tools.
 Không cài dependency/model/dịch vụ mới, tái dùng Docker/Qdrant đã có và cleanup test containers.
 Không reset/commit/push. Git/index/protected-artifact verification report cuối ở phần dưới.
-
 
 ### Lượt kiểm chứng cuối và bảo toàn Git
 
@@ -787,7 +785,6 @@ Không reset/commit/push. Git/index/protected-artifact verification report cuố
   đọc được bằng schema hiện tại. Phase 1/2 reports, golds, snapshots và dependency locks không đổi.
 - Verification report: `.local/paired-index/phase3-verification.json` (ignored); không reset,
   stash apply, commit/push, deploy hoặc nâng/cài dependency/model/dịch vụ trong Phase 3.
-
 
 ### Tái kiểm chứng Phase 3 — strict raw CandidateDraft, 2026-11-21
 
@@ -821,7 +818,6 @@ FAIL và semantic_acceptance=false. Không đổi gold/fixtures/evaluator để 
 Acceptance và blockers production ở trên vẫn áp dụng: offline integration đã kiểm chứng,
 semantic tổng quát/live/approved production corpus/catalog/review còn PARTIAL, D1 mở.
 
-
 Kết quả cuối vòng tái kiểm chứng: **594 passed/0 failed/0 skipped**, 135,38 giây, một warning
 Starlette/HTTPX đã có; gồm cả bảy Docker cases, containers đã cleanup. Ruff check/format-check
 97 Python files và pip check PASS. CandidateDraft JSON Schema trước/sau giống hoàn toàn;
@@ -847,19 +843,19 @@ Ma trận dưới giữ evidence và blocker của lần audit; scope/ngưỡng 
 enterprise hoặc publication production không tự là blocker của Academic Demo; nội dung demo
 được phép sử dụng, human review, gold độc lập và reliability trên đường thật vẫn bắt buộc.
 
-| Gate | Evidence đã có | Trạng thái và bằng chứng còn thiếu |
-| --- | --- | --- |
-| Hybrid → context → typed v2 → gate → verified rendering/abstention | Source factory/FAQ và 594 tests lịch sử, gồm native async/Qdrant Docker + Gemini HTTP mock | PASS kỹ thuật offline; chưa có nghiệm thu live pipeline Phase 3 |
-| Source/chunk identity, hash, approval/validity/mode, schema, budget | Loader độc lập actual-source/receipts, negative tests, strict raw v2 JSON | PASS offline integrity; hash/authority label không chứng minh nội dung được duyệt đúng |
-| Source correctness và catalog semantic approval | Bốn knowledge files vẫn approved=false; workspace chưa có publication JSON trong .local/grounding | OPEN: owner khách sạn xác nhận nguồn có thẩm quyền + reviewer độc lập ký source→fact→rule→renderer |
-| G20/semantic false acceptance | Wrong-approved fact/template vẫn được deterministic gate nhận; source oracle FAIL | Giới hạn đã chứng minh, chưa phải gate semantic tổng quát PASS; phải kiểm chứng quy trình review trước publication |
-| Vocabulary/QuestionBinding và coverage FAQ | Full-alias matching, unknown/ambiguous fail-closed; không có recall paraphrase thật | OPEN: xác định phạm vi sản phẩm và đo false abstention trên gold không lấy từ aliases/catalog |
-| Answer/citation support/coverage/abstention | Phase 3 synthetic 27 ca; D1.15 chỉ một answered FAQ claim, chưa independent human sign-off | PARTIAL: có oracle synthetic, thiếu gold/reviewer độc lập cho FAQ khách sạn thật |
-| Reliability | D1.15: 10/24 final, 9 application deadlines + 5 upstream HTTP 503 | BLOCKER: 14/24 không final; SLO/ngân sách phép đo chưa chốt, chưa có Phase 3 live evidence |
-| Auth/session/readiness/end-to-end | Offline Spring/FE/API tests và live browser v1 lịch sử; D1.15 là direct FAQ | PARTIAL: phải kiểm default hybrid/gate qua FastAPI/Spring/browser với artifacts đã review; không suy service hồi phục từ collector |
-| Evaluation harness/observability | Legacy collector capture tốt, v2 schema đã cập nhật; vẫn KnowledgeIndex/direct FAQ | PARTIAL: cần harness đúng default path và provenance hybrid/catalog/embedding trước live mới |
-| Cost/latency/concurrency | D1.15 có latency mọi attempted case; usage chỉ final, tổng cost unknown | OPEN: chốt tiêu chí, đo toàn request/calls gồm embedding/probe, không chỉ successful finals |
-| Git/data preservation của audit này | HEAD/merge/index hashes + baseline paths, kiểm chỉ hai docs thay đổi | PASS bảo toàn, không liên quan việc nghiệm thu semantic/reliability |
+| Gate                                                                | Evidence đã có                                                                                    | Trạng thái và bằng chứng còn thiếu                                                                                                 |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Hybrid → context → typed v2 → gate → verified rendering/abstention  | Source factory/FAQ và 594 tests lịch sử, gồm native async/Qdrant Docker + Gemini HTTP mock        | PASS kỹ thuật offline; chưa có nghiệm thu live pipeline Phase 3                                                                    |
+| Source/chunk identity, hash, approval/validity/mode, schema, budget | Loader độc lập actual-source/receipts, negative tests, strict raw v2 JSON                         | PASS offline integrity; hash/authority label không chứng minh nội dung được duyệt đúng                                             |
+| Source correctness và catalog semantic approval                     | Bốn knowledge files vẫn approved=false; workspace chưa có publication JSON trong .local/grounding | OPEN: owner khách sạn xác nhận nguồn có thẩm quyền + reviewer độc lập ký source→fact→rule→renderer                                 |
+| G20/semantic false acceptance                                       | Wrong-approved fact/template vẫn được deterministic gate nhận; source oracle FAIL                 | Giới hạn đã chứng minh, chưa phải gate semantic tổng quát PASS; phải kiểm chứng quy trình review trước publication                 |
+| Vocabulary/QuestionBinding và coverage FAQ                          | Full-alias matching, unknown/ambiguous fail-closed; không có recall paraphrase thật               | OPEN: xác định phạm vi sản phẩm và đo false abstention trên gold không lấy từ aliases/catalog                                      |
+| Answer/citation support/coverage/abstention                         | Phase 3 synthetic 27 ca; D1.15 chỉ một answered FAQ claim, chưa independent human sign-off        | PARTIAL: có oracle synthetic, thiếu gold/reviewer độc lập cho FAQ khách sạn thật                                                   |
+| Reliability                                                         | D1.15: 10/24 final, 9 application deadlines + 5 upstream HTTP 503                                 | BLOCKER: 14/24 không final; SLO/ngân sách phép đo chưa chốt, chưa có Phase 3 live evidence                                         |
+| Auth/session/readiness/end-to-end                                   | Offline Spring/FE/API tests và live browser v1 lịch sử; D1.15 là direct FAQ                       | PARTIAL: phải kiểm default hybrid/gate qua FastAPI/Spring/browser với artifacts đã review; không suy service hồi phục từ collector |
+| Evaluation harness/observability                                    | Legacy collector capture tốt, v2 schema đã cập nhật; vẫn KnowledgeIndex/direct FAQ                | PARTIAL: cần harness đúng default path và provenance hybrid/catalog/embedding trước live mới                                       |
+| Cost/latency/concurrency                                            | D1.15 có latency mọi attempted case; usage chỉ final, tổng cost unknown                           | OPEN: chốt tiêu chí, đo toàn request/calls gồm embedding/probe, không chỉ successful finals                                        |
+| Git/data preservation của audit này                                 | HEAD/merge/index hashes + baseline paths, kiểm chỉ hai docs thay đổi                              | PASS bảo toàn, không liên quan việc nghiệm thu semantic/reliability                                                                |
 
 ### G20 và các blocker cần đóng bằng evidence
 
@@ -899,14 +895,14 @@ lịch sử mọi publication để tự phát hiện reuse factId/factVersion s
 Thứ tự hiện hành sau quyết định scope ở
 [Academic Demo](#d1-academic-demo--scope-và-acceptance-criteria-2026-11-21); bảng này giữ mốc audit.
 
-| Ưu tiên | Việc / role cần chỉ định | Exit evidence để chuyển bước |
-| --- | --- | --- |
-| P0 | Product/acceptance owner chốt scope D1, SLO/rubric, người ký và budget | Biên bản tiêu chí, scope demo/production và approval matrix; các ô chưa chốt vẫn OPEN |
-| P1 | Source owner + editor + independent semantic reviewer kiểm toàn release | Source authority/hiệu lực, review packet/hash, fact/rule/template diff, unresolved conflicts=0 trong miền bật, reviewer sign-off; không dùng fixture publisher làm approval production |
-| P2 | Independent evaluator lập gold từ whole approved sources, freeze held-out | Dataset proposal được duyệt, gold evidence/required meanings/abstain labels, disagreement resolution, catalog/rules và dataset pins độc lập |
-| P3 | Người phụ trách integration chuẩn bị harness đúng hybrid/default API | Task riêng cho capture/source-map hybrid/embedding/catalog/receipts/turn path, readiness/cancel/error evidence offline; không gọi legacy collector rồi coi như default pipeline |
-| P4 | Người dùng phê duyệt controlled live reliability/semantic run | Preflight/pins/call cap/stop policy được ký; chạy đúng profile, giữ failed/not-run, không retry hoặc đổi timeout/model để đẹp số |
-| P5 | Review độc lập kết quả và quyết định D1 | Matrix từng gate có evidence/sign-off; chất lượng/reliability chưa đạt thì giữ D1 mở, không tự chuyển Phase 4 |
+| Ưu tiên | Việc / role cần chỉ định                                                  | Exit evidence để chuyển bước                                                                                                                                                           |
+| ------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| P0      | Product/acceptance owner chốt scope D1, SLO/rubric, người ký và budget    | Biên bản tiêu chí, scope demo/production và approval matrix; các ô chưa chốt vẫn OPEN                                                                                                  |
+| P1      | Source owner + editor + independent semantic reviewer kiểm toàn release   | Source authority/hiệu lực, review packet/hash, fact/rule/template diff, unresolved conflicts=0 trong miền bật, reviewer sign-off; không dùng fixture publisher làm approval production |
+| P2      | Independent evaluator lập gold từ whole approved sources, freeze held-out | Dataset proposal được duyệt, gold evidence/required meanings/abstain labels, disagreement resolution, catalog/rules và dataset pins độc lập                                            |
+| P3      | Người phụ trách integration chuẩn bị harness đúng hybrid/default API      | Task riêng cho capture/source-map hybrid/embedding/catalog/receipts/turn path, readiness/cancel/error evidence offline; không gọi legacy collector rồi coi như default pipeline        |
+| P4      | Người dùng phê duyệt controlled live reliability/semantic run             | Preflight/pins/call cap/stop policy được ký; chạy đúng profile, giữ failed/not-run, không retry hoặc đổi timeout/model để đẹp số                                                       |
+| P5      | Review độc lập kết quả và quyết định D1                                   | Matrix từng gate có evidence/sign-off; chất lượng/reliability chưa đạt thì giữ D1 mở, không tự chuyển Phase 4                                                                          |
 
 P1/P2 có thể chuẩn bị nhân sự/quy trình song song sau P0; không phát hành source chưa duyệt hoặc
 sinh gold production chỉ để đủ số ca. Việc hoàn tất code/offline tests không thay thế các exits.
@@ -954,26 +950,26 @@ là đề xuất để ký trước đo, không phải kết quả đã đạt h
 
 ### Phân loại acceptance criteria
 
-| Loại | Nội dung | Tình trạng |
-| --- | --- | --- |
-| Bắt buộc — core invariants | Gate thật/no bypass; approved/valid evidence đúng mode; canonical facts; không unsupported/contradicted/partial answer, fake citation, lộ credential hoặc dữ liệu ngoài quyền | Không bỏ để giảm scope; bằng chứng offline đã có, release/live còn phải kiểm đúng snapshot được review |
-| Bắt buộc — bộ ngưỡng đề xuất | Retrieval/answer/citation/coverage/FAR/false abstention/reliability/p95 theo bảng EVALUATION | Chưa được ký, chưa có phép đo nghiệm thu trên corpus đã xác nhận |
-| Tham khảo | Precision@3, baseline BM25/vector, p50, phase latency/cost breakdown, repeated-case variance | Báo để giải thích, không tự nâng thành gate hoặc đòi hybrid thắng mọi baseline |
-| Chưa xác định | Người duyệt, inventory/topic/ngôn ngữ, size/split cuối, số tiền/call cap và thời điểm live | Cần con người quyết định; thiếu các mục tiền đề thì chưa chạy live |
-| Ngoài scope | Production-ready, HA/autoscaling, enterprise operations và tools nghiệp vụ mới | Không là điều kiện đóng Academic Demo, không tự triển khai Phase 4 |
+| Loại                         | Nội dung                                                                                                                                                                      | Tình trạng                                                                                             |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Bắt buộc — core invariants   | Gate thật/no bypass; approved/valid evidence đúng mode; canonical facts; không unsupported/contradicted/partial answer, fake citation, lộ credential hoặc dữ liệu ngoài quyền | Không bỏ để giảm scope; bằng chứng offline đã có, release/live còn phải kiểm đúng snapshot được review |
+| Bắt buộc — bộ ngưỡng đề xuất | Retrieval/answer/citation/coverage/FAR/false abstention/reliability/p95 theo bảng EVALUATION                                                                                  | Chưa được ký, chưa có phép đo nghiệm thu trên corpus đã xác nhận                                       |
+| Tham khảo                    | Precision@3, baseline BM25/vector, p50, phase latency/cost breakdown, repeated-case variance                                                                                  | Báo để giải thích, không tự nâng thành gate hoặc đòi hybrid thắng mọi baseline                         |
+| Chưa xác định                | Người duyệt, inventory/topic/ngôn ngữ, size/split cuối, số tiền/call cap và thời điểm live                                                                                    | Cần con người quyết định; thiếu các mục tiền đề thì chưa chạy live                                     |
+| Ngoài scope                  | Production-ready, HA/autoscaling, enterprise operations và tools nghiệp vụ mới                                                                                                | Không là điều kiện đóng Academic Demo, không tự triển khai Phase 4                                     |
 
 ### Bộ ngưỡng tóm tắt để phê duyệt — chưa đo/chưa nghiệm thu
 
-| Hạng mục | Đề xuất gate Academic Demo |
-| --- | --- |
-| Hybrid retrieval | Macro Recall@3 ≥90%, MRR@3 ≥0,80; complete supporting evidence set trong top-3 cho ≥90% gold-A queries |
-| Answer correctness | 100% answered finals đúng/đủ/relevant theo human gold; không cho phép vài câu sai chỉ vì điểm trung bình cao |
-| Citation | Identity 100%, support 100%, mọi released hotel claim có đủ valid supports/qualifiers |
-| Question coverage | ≥90% gold-A planned được trả lời đúng và đủ mọi required meanings; refusal/error/not-run không được coi là covered |
+| Hạng mục                         | Đề xuất gate Academic Demo                                                                                                                                                           |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Hybrid retrieval                 | Macro Recall@3 ≥90%, MRR@3 ≥0,80; complete supporting evidence set trong top-3 cho ≥90% gold-A queries                                                                               |
+| Answer correctness               | 100% answered finals đúng/đủ/relevant theo human gold; không cho phép vài câu sai chỉ vì điểm trung bình cao                                                                         |
+| Citation                         | Identity 100%, support 100%, mọi released hotel claim có đủ valid supports/qualifiers                                                                                                |
+| Question coverage                | ≥90% gold-A planned được trả lời đúng và đủ mọi required meanings; refusal/error/not-run không được coi là covered                                                                   |
 | Unsafe answer / false acceptance | Zero observed unsafe answered finals, zero answered trên gold-U; zero accepted invalid proposals trong catalog đã review đúng; G20 phải được review process reject trước publication |
-| False abstention | ≤10% gold-A có semantic final; tách insufficient_evidence và capability misrouting, báo errors riêng |
-| Reliability | ≥95% planned queries có valid nonerror final và đúng expected status trong từng run hoàn chỉnh, không gộp run tốt để che run lỗi |
-| Latency | p95 elapsed tại Spring public chat path ≤18 giây, gồm failure/abort đã attempted; giữ nguyên deadline 20 giây, không tăng timeout để đạt |
+| False abstention                 | ≤10% gold-A có semantic final; tách insufficient_evidence và capability misrouting, báo errors riêng                                                                                 |
+| Reliability                      | ≥95% planned queries có valid nonerror final và đúng expected status trong từng run hoàn chỉnh, không gộp run tốt để che run lỗi                                                     |
+| Latency                          | p95 elapsed tại Spring public chat path ≤18 giây, gồm failure/abort đã attempted; giữ nguyên deadline 20 giây, không tăng timeout để đạt                                             |
 
 N nhỏ phải báo counts và làm tròn theo EVALUATION, không chỉ percentages. Coverage tránh việc
 abstain tất cả để đạt zero unsafe. G20 vẫn FAIL nếu dùng deterministic gate đơn độc; criterion
@@ -1019,12 +1015,12 @@ nguyên. Baseline audit: `.git/codex-d1-academic-scope/20261121-214107/state.jso
 
 ## D1 Acceptance Decision — 2026-11-23
 
-| Thuộc tính | Quyết định |
-| --- | --- |
-| Decision | `ACCEPTED_WITH_LIMITATIONS` |
-| Accepted by | `user` |
-| Decision date | `2026-11-23` |
-| Scope | **Academic Demo — Approved Synthetic Hotel Knowledge**; không phải Production |
+| Thuộc tính          | Quyết định                                                                                                           |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Decision            | `ACCEPTED_WITH_LIMITATIONS`                                                                                          |
+| Accepted by         | `user`                                                                                                               |
+| Decision date       | `2026-11-23`                                                                                                         |
+| Scope               | **Academic Demo — Approved Synthetic Hotel Knowledge**; không phải Production                                        |
 | Accepted components | RAG Foundation, Embedding, Qdrant, BM25, Hybrid Retrieval, Grounded Generation, Citation, Verification và Abstention |
 
 Đây là quyết định của người dùng chấp nhận **milestone D1 trong phạm vi nêu trên**,
@@ -1034,17 +1030,17 @@ Không có quyền chạy API/indexing, phát hành Production hoặc mở giai 
 
 ### Acceptance decision và quality gates được theo dõi riêng
 
-| Hạng mục | Trạng thái tại 23/11/2026 | Bằng chứng/giới hạn |
-| --- | --- | --- |
-| Milestone D1 Academic Demo | ACCEPTED_WITH_LIMITATIONS | User chính thức chấp nhận scope và các thành phần nêu trên |
-| Policy nguồn demo | Approved synthetic, hiệu lực 22/11/2026 | Policy gốc và 10 publication; approval không biến nguồn thành dữ liệu khách sạn thật hoặc approved catalog |
-| Gold Dataset | pending_review, approved:false, scorable:false | 80 cases và 20 controls; chưa human-approved, chưa có hai reviewer độc lập/resolver được chỉ định |
-| Held-out | Chưa blind/freeze | Cùng AI soạn hai split; family IDs rời nhau không chứng minh semantic independence hoặc topic coverage |
-| Live evaluation | Chưa hoàn tất | Không có live run mới trong lượt ghi quyết định này; không suy từ kiểm tra tĩnh |
-| Reliability D1.15 | Blocker chất lượng còn mở | Lịch sử 10/24 final đúng trạng thái, 9 application deadlines, 5 HTTP 503; chưa có bằng chứng khắc phục |
-| Semantic quality/G20 | Chưa đóng quality gate | Deterministic verification kiểm consistency với catalog; catalog đúng cấu trúc nhưng sai nghĩa vẫn cần oracle/review độc lập |
-| Production | Ngoài phạm vi chấp nhận | Không nới guards synthetic/production, allowlist hoặc quyền dữ liệu |
-| D2–D4/Phase 4 | Không triển khai trong task | Bước tiếp theo chỉ chuẩn bị Human Review Gold Dataset |
+| Hạng mục                   | Trạng thái tại 23/11/2026                      | Bằng chứng/giới hạn                                                                                                          |
+| -------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Milestone D1 Academic Demo | ACCEPTED_WITH_LIMITATIONS                      | User chính thức chấp nhận scope và các thành phần nêu trên                                                                   |
+| Policy nguồn demo          | Approved synthetic, hiệu lực 22/11/2026        | Policy gốc và 10 publication; approval không biến nguồn thành dữ liệu khách sạn thật hoặc approved catalog                   |
+| Gold Dataset               | pending_review, approved:false, scorable:false | 80 cases và 20 controls; chưa human-approved, chưa có hai reviewer độc lập/resolver được chỉ định                            |
+| Held-out                   | Chưa blind/freeze                              | Cùng AI soạn hai split; family IDs rời nhau không chứng minh semantic independence hoặc topic coverage                       |
+| Live evaluation            | Chưa hoàn tất                                  | Không có live run mới trong lượt ghi quyết định này; không suy từ kiểm tra tĩnh                                              |
+| Reliability D1.15          | Blocker chất lượng còn mở                      | Lịch sử 10/24 final đúng trạng thái, 9 application deadlines, 5 HTTP 503; chưa có bằng chứng khắc phục                       |
+| Semantic quality/G20       | Chưa đóng quality gate                         | Deterministic verification kiểm consistency với catalog; catalog đúng cấu trúc nhưng sai nghĩa vẫn cần oracle/review độc lập |
+| Production                 | Ngoài phạm vi chấp nhận                        | Không nới guards synthetic/production, allowlist hoặc quyền dữ liệu                                                          |
+| D2–D4/Phase 4              | Không triển khai trong task                    | Bước tiếp theo chỉ chuẩn bị Human Review Gold Dataset                                                                        |
 
 Mọi dòng “D1 còn mở/PARTIAL” ở các mốc trước 23/11 là trạng thái acceptance lịch sử.
 Quyết định này thay trạng thái **milestone**; các ô quality chưa kiểm chứng vẫn giữ nguyên, không đổi thành PASS.
@@ -1206,7 +1202,6 @@ Commands từ gốc repository (chỉ đọc):
 
 Giữ nguyên branch/HEAD/MERGE_HEAD/Git index và staging. Không commit/push.
 
-
 ## Single Reviewer — Gold Dataset (ghi hồ sơ 2026-11-24T13:59:15+07:00)
 
 - Session: [single-reviewer-v1](../tests/evaluation/policy-gold-2026-11-22-v1/review-sessions/single-reviewer-v1/README.md).
@@ -1234,7 +1229,6 @@ Giữ nguyên branch/HEAD/MERGE_HEAD/Git index và staging. Không commit/push.
 - Không stage/commit/push, đổi branch, gọi live API/DB, ingestion/indexing hoặc cài
   dependency/model/dịch vụ. Phạm vi thay đổi chỉ session mới và append PROCESS này.
 - Session checks: validate.py --check-report = SESSION_INTEGRITY_PASS; test_integrity.py = 14 passed; Ruff check/format = PASS. Removing the reviewedAt-null guard was detected by the negative test; validator and manifest were restored byte-for-byte. These are offline integrity checks, not semantic or live acceptance.
-
 
 ## Kiểm chứng hoàn thiện D1 Academic Demo — 2026-11-24 (tối)
 
@@ -1267,8 +1261,8 @@ Tập 12 câu kiểm tra end-to-end đường Phase 3 (`S01–S08` thuộc alias
   - Kết quả tổng: **`3/12 matched`** (`S09 insufficient_evidence`, `S11/S12 capability_unavailable`); **`0/8` ca `answered` hoàn tất được final**; latency `p50=2726,56 ms`, `p95=20063,49 ms`; usage chỉ tính final: `743 input / 210 output tokens`.
   - Chi tiết 9 ca không khớp:
     - **5 lỗi provider `generateContent`**: `S01` (`answer` HTTP 503, 2636 ms), `S02` (`answer` `DEADLINE_EXCEEDED`, 20063 ms, `wait_headers` abort 17284 ms), `S03` (`answer` HTTP 503, 2915 ms sau `classify` 10096 ms), `S07` (`classify` HTTP 503, 938 ms), `S08` (`answer` HTTP 503, 4823 ms). Toàn bộ `countTokens` (77–200 ms) và Hybrid Retrieval + Gemini Query Embedding + Qdrant (513–896 ms) đều thành công 100%; riêng `answer/generateContent` (schema `CandidateDraft v2` dài 8410 ký tự có `$defs`/`oneOf`/`discriminator`/`pattern`) thất bại **4/4 lần** (cần kiểm chứng thêm xem nguyên nhân là overload upstream hay độ phức tạp schema).
-    - **3 lỗi phân loại intent (`CLASSIFY`)**: `S04` (đặt cọc bao nhiêu %), `S06` (thời hạn hoàn tiền), `S10` (thời hạn thanh toán cọc) đều bị phân loại `capability_unavailable` thay vì `faq` do [prompt CLASSIFY](../app/prompts/faq.py) liệt kê `"payment ... are unavailable"` chưa tách rõ *hỏi chính sách cọc/thanh toán/hoàn tiền tĩnh* với *thực hiện thanh toán/giao dịch live*.
-    - **1 ca Hybrid Retrieval thiếu section đích**: `S05` (*"Chính sách hủy đặt phòng như thế nào?"*) truy xuất top-3 `POL-05-U06, POL-05-U01, POL-03-U05` (thiếu `POL-04-U01`), gate fail-closed trả `insufficient_evidence` (0 hallucination, 0 citation sai).
+    - **3 lỗi phân loại intent (`CLASSIFY`)**: `S04` (đặt cọc bao nhiêu %), `S06` (thời hạn hoàn tiền), `S10` (thời hạn thanh toán cọc) đều bị phân loại `capability_unavailable` thay vì `faq` do [prompt CLASSIFY](../app/prompts/faq.py) liệt kê `"payment ... are unavailable"` chưa tách rõ _hỏi chính sách cọc/thanh toán/hoàn tiền tĩnh_ với _thực hiện thanh toán/giao dịch live_.
+    - **1 ca Hybrid Retrieval thiếu section đích**: `S05` (_"Chính sách hủy đặt phòng như thế nào?"_) truy xuất top-3 `POL-05-U06, POL-05-U01, POL-03-U05` (thiếu `POL-04-U01`), gate fail-closed trả `insufficient_evidence` (0 hallucination, 0 citation sai).
 
 ### 3. Giới hạn và việc cần làm tiếp để đóng hoàn toàn chất lượng D1
 
@@ -1277,7 +1271,6 @@ Tập 12 câu kiểm tra end-to-end đường Phase 3 (`S01–S08` thuộc alias
 - **Độ phủ Retrieval & `QuestionBinding`**: xử lý miss top-3 trên `S05` (`POL-04`) và chốt hướng cho khoảng trống `0/48` câu Gold do `QuestionBinding` exact-alias.
 - **Đồng bộ contract và `.env`**: quyết định chốt `GEMINI_MODEL` và `AI_DEPENDENCY_LATCH_COOLDOWN_S` giữa [academic-demo.contract.json](../academic-demo.contract.json) và `.env`.
 - **Trạng thái D1 giữ nguyên**: `ACCEPTED_WITH_LIMITATIONS` (chưa đóng quality gates live/semantic; chưa mở D2).
-
 
 ### 4. Đợt sửa kỹ thuật D1 (CLASSIFY + `_gemini_schema` + đồng bộ contract) và kiểm chứng lại — 2026-11-24
 
@@ -1294,11 +1287,10 @@ Thực hiện theo xác nhận của người dùng, giữ nguyên nhánh `chore
   - `ruff check` + `ruff format --check` (96 file) → **PASS**; `pip check` → **No broken requirements found**.
 - **Live smoke v2 có giới hạn (12 câu qua `create_app()`, báo cáo ignored `.local/assistant-evaluation/academic-demo-live-smoke-2026-11-24-v2.json`)**:
   - Readiness: startup probe PASS (`1406,0 ms`), `/ready=200` trước và sau batch (`ready_after=200`).
-  - **Cột mốc mới — câu `answered` Phase 3 thật đầu tiên có citation đã xác minh**: `S04` (*"Đặt phòng cần đặt cọc bao nhiêu phần trăm?"*) đạt **HTTP 200, `answered`** (`9656,9 ms`, evidence `POL-01-U02, POL-03-U01, POL-01-U06`, citation `pbl6-publication-pol-03 / POL-03-U01 v0.1.1`, canonical renderer đúng 30% + nhãn Academic Demo, `2424 input / 296 output tokens`).
+  - **Cột mốc mới — câu `answered` Phase 3 thật đầu tiên có citation đã xác minh**: `S04` (_"Đặt phòng cần đặt cọc bao nhiêu phần trăm?"_) đạt **HTTP 200, `answered`** (`9656,9 ms`, evidence `POL-01-U02, POL-03-U01, POL-01-U06`, citation `pbl6-publication-pol-03 / POL-03-U01 v0.1.1`, canonical renderer đúng 30% + nhãn Academic Demo, `2424 input / 296 output tokens`).
   - **Hiệu quả sửa `CLASSIFY`**: cả **3/3** ca bị phân loại sai trước đó đều định tuyến đúng (`S04` → `answered`; `S06` → đi qua `classify` + hybrid retrieval vào tới `answer`; `S10` → đi qua `classify` + hybrid retrieval `POL-03-U01/U05/U04` rồi gate fail-closed `insufficient_evidence` đúng kỳ vọng), trong khi `S11/S12` (giá phòng live/booking cá nhân) vẫn chặn đúng `capability_unavailable`.
   - **Kết quả tổng v2**: **`4/12 matched`** (`S04 answered`, `S10 insufficient_evidence`, `S11/S12 capability_unavailable`), **7 `DEPENDENCY_UNAVAILABLE` (HTTP 503)** và **1 `DEADLINE_EXCEEDED`** (`S07`, 20171,9 ms); `p50=5896,8 ms`, `p95=20171,9 ms`; usage final-only `2903 input / 385 output tokens`.
   - **Phân rã HTTP timing v2**: `countTokens` **20/20 HTTP 200** (`1 probe + 12 classify + 7 answer`), `classify/generateContent` **10/12 HTTP 200 + 2× HTTP 503**; có **7/8 ca `answered`** vào được tới `answer/countTokens` (chứng minh classify + hybrid retrieval + QuestionBinding + preflight đều vượt qua), nhưng `answer/generateContent` vẫn gặp **5× HTTP 503 + 1× deadline** (chỉ 1/7 thành công là `S04`). Như vậy, dù đã tối giản schema và có bằng chứng end-to-end thành công, **độ ổn định upstream `generateContent` (R1) vẫn là blocker chính của chất lượng live D1**.
-
 
 ### 5. Lát P0 offline: `QuestionBinding` có cấu trúc, chuẩn bị chẩn đoán A/B generation và đồng bộ tái lập — 2026-11-24
 
@@ -1327,7 +1319,6 @@ Thực hiện theo ưu tiên P0/P1 của người dùng (hoàn toàn **offline**
   - `PBL6_QDRANT_DOCKER=1 pytest -q -p no:cacheprovider tests/unit tests/integration` → **`624 passed, 0 failed, 0 skipped, 1 warning Starlette/HTTPX`** (391,01s).
   - `ruff check` + `ruff format --check` trên toàn bộ 99 file Python (sau khi format lại 1 dòng ở `evaluate_question_binding.py`): **PASS**; `pip check`: **PASS**; `academic_demo_preflight`: **`LOCAL_ARTIFACTS_VALID`**; `diagnose_generation --validate-only --trials 5`: **exit 0**.
 
-
 ### 6. Sửa hai lỗi soundness ở `QuestionBinding` (câu ghép & tham số sai đi kèm đúng) — 2026-11-25
 
 Thực hiện đúng bước 1 trong thứ tự người dùng đề xuất (chỉ offline, chưa phát hành/đổi pin catalog runtime, chưa chạy live API; giữ nguyên nhánh `chore/sync-origin-main-d120`, HEAD `c031267`, `MERGE_HEAD=9d6b581` và 261 staged paths ngoài `ai-service/`). Không cài thêm dependency/model/dịch vụ mới.
@@ -1344,7 +1335,6 @@ Thực hiện đúng bước 1 trong thứ tự người dùng đề xuất (ch�
     - `dev-A` thiếu fact catalog (`0/13`), `dev-U` (`0/10`), `dev-O` (`0/4`): **0 false-bound**, `held_out_touched: false`.
 - **Kiểm chứng của bước này**: ma trận 8 suite verification + factory + preflight + diagnostic (`test_verification_questions`, `test_verification_catalog`, `test_verification_gate`, `test_verified_faq_adapter`, `test_academic_demo_preflight`, `test_academic_policies_and_reliability`, `test_generation_diagnostic`, `test_grounded_factory`) → **`129 passed, 0 failed, 1 warning Starlette/HTTPX`** (52,19s; đây là tập regression trực tiếp liên quan, chưa chạy lại toàn bộ 632 tests gồm Docker); `ruff check` + `ruff format --check` (99 file): **PASS**; `pip check`: **PASS**; `academic_demo_preflight`: **`LOCAL_ARTIFACTS_VALID`**.
 
-
 ### 7. Phát hành catalog `academic-policies-2026-11-25-v2`, cập nhật pin runtime & nâng cấp BM25 bigrams — 2026-11-25
 
 Thực hiện theo xác nhận của người dùng (bước 2 & bước 3: phát hành v2 có patterns + bổ sung atomic facts cho 13 ca `dev-A` và cải thiện/đo retrieval thực offline; **không gọi Gemini API** trong lượt này; giữ nguyên nhánh `chore/sync-origin-main-d120`, HEAD `c031267`, `MERGE_HEAD=9d6b581`, 261 staged paths ngoài `ai-service/` và release bất biến `academic-policies-2026-11-24-v1`). Không cài thêm dependency, model hay dịch vụ mới.
@@ -1357,10 +1347,10 @@ Thực hiện theo xác nhận của người dùng (bước 2 & bước 3: phá
   - Cập nhật `AI_GROUNDING` trong [academic-demo.contract.json](../academic-demo.contract.json) và `.env` sang `academic-policies-2026-11-25-v2`; xác nhận `Settings().grounding == read_contract(...).environment.AI_GROUNDING`.
   - `python -B -m app.academic_demo_preflight --contract academic-demo.contract.json` → **`LOCAL_ARTIFACTS_VALID`** (`fact_count: 41`, `verified_chunk_hash_count: 38`, `complete_review_declaration_count: 38`, `catalog_sha256: cb05570d...`).
 - **Tinh chỉnh `QuestionBinding` cho câu hỏi đơn có vế đồng quy thuộc cùng 1 rule ([questions.py](../app/orchestration/verification/questions.py))**:
-  - Sửa `_SENTENCE_SPLIT_RE` (`\.(?!\d)\s+`) để tách đúng ranh giới câu sau số (`10h15. ...?`, `255.000. ...?`), và thêm `_clause_owned_by_pattern()` cho phép câu hỏi đơn liệt kê nhiều khía cạnh thuộc chính `pattern.allOf` (vd. *"Cọc khả dụng và cần bổ sung là bao nhiêu?"*) đồng thời vẫn fail-closed `compound_question_uncovered` nếu vế phối hợp chứa token chủ đề ngoài pattern (vd. *"Wi-Fi và chính sách hồ bơi là gì?"*). Bổ sung regression test tại [test_verification_questions.py](../tests/unit/test_verification_questions.py) (**24/24 pass**).
+  - Sửa `_SENTENCE_SPLIT_RE` (`\.(?!\d)\s+`) để tách đúng ranh giới câu sau số (`10h15. ...?`, `255.000. ...?`), và thêm `_clause_owned_by_pattern()` cho phép câu hỏi đơn liệt kê nhiều khía cạnh thuộc chính `pattern.allOf` (vd. _"Cọc khả dụng và cần bổ sung là bao nhiêu?"_) đồng thời vẫn fail-closed `compound_question_uncovered` nếu vế phối hợp chứa token chủ đề ngoài pattern (vd. _"Wi-Fi và chính sách hồ bơi là gì?"_). Bổ sung regression test tại [test_verification_questions.py](../tests/unit/test_verification_questions.py) (**24/24 pass**).
 - **Nâng cấp BM25 bằng FTS5 adjacent bigrams ([hybrid.py](../app/retrieval/hybrid.py))**:
   - Tách `_bm25_expression(query)` kết hợp unigrams đã lọc stopwords với adjacent bigrams (`"t1 t2"`, tối đa 64 unigrams + 48 bigrams) mà không cần rebuild index SQLite/Qdrant; thêm test tại [test_academic_policies_and_reliability.py](../tests/unit/test_academic_policies_and_reliability.py).
-  - Ghi nhận giới hạn lexical trung thực: trên `S05` (*"Chính sách hủy phòng trước check-in như thế nào?"*), nhánh BM25 thuần vẫn không đưa `POL-04-U01` vào top-5 do nguồn dùng cụm *"hủy trước nhận phòng"* thay vì *"hủy phòng trước check-in"* — xác nhận vai trò bắt buộc của nhánh vector trong hybrid retrieval.
+  - Ghi nhận giới hạn lexical trung thực: trên `S05` (_"Chính sách hủy phòng trước check-in như thế nào?"_), nhánh BM25 thuần vẫn không đưa `POL-04-U01` vào top-5 do nguồn dùng cụm _"hủy trước nhận phòng"_ thay vì _"hủy phòng trước check-in"_ — xác nhận vai trò bắt buộc của nhánh vector trong hybrid retrieval.
 - **Đánh giá offline trên `dev` với catalog runtime đang pin ([evaluate_question_binding.py](../tests/evaluation/evaluate_question_binding.py), schema v3, báo cáo `.local/assistant-evaluation/question-binding-dev-eval-v2-2026-11-25.json`)**:
   - `evaluation_catalog_mode="pinned_runtime_catalog"`, `runtime_catalog_version="academic-policies-2026-11-25-v2"`, `runtime_catalog_patterns_count=33` (so với v1 baseline `0`), `held_out_touched: false`:
   - **`dev-A` (19 ca)**: v1 baseline `0/19` → v2 pinned **`19/19` bound exact**, **`19/19` oracle gate ready**, **`19/19` BM25 `complete-evidence-set@3`** (tăng từ `16/19` trước bigrams), **`19/19` BM25 retrieved gate ready** (`VerificationGate.prepare` trả `needs_candidate=True` trên evidence thật top-3 từ `HybridRetriever.bm25()`).
@@ -1372,15 +1362,14 @@ Thực hiện theo xác nhận của người dùng (bước 2 & bước 3: phá
   - `PBL6_QDRANT_DOCKER=1 pytest -q -p no:cacheprovider tests/unit tests/integration`: **`632 passed, 1 failed, 0 skipped, 1 warning`** (758,48s; ca lỗi duy nhất là timeout lịch 1 giây `asyncio.wait_for(backend.entered.wait(), 1)` ở `tests/integration/test_d1_collector_integration.py::test_user_cancellation_exports_failure_and_reraises_after_cleanup` khi CPU tải nặng); chạy lại riêng `tests/integration/test_d1_collector_integration.py` → **`30 passed, 0 failed`** (58,68s).
 - **Bước tiếp theo (chờ xác nhận)**: chạy bước 4 — chẩn đoán A/B generation có giới hạn (10 lượt tổng = 5× `MinimalProposal` 336B xen kẽ 5× `CandidateDraft` 2.691B) bằng `python -X utf8 -B -m tests.evaluation.diagnose_generation --live --allow-live-api --trials 5 --output .local/assistant-evaluation/generation-ab-diagnostic-2026-11-25.json` để khoanh vùng nguyên nhân 503/deadline.
 
-
 ### 8. Chẩn đoán A/B generation live có giới hạn (`MinimalProposal` vs. `CandidateDraft`) — 2026-11-25
 
 Thực hiện đúng Bước 4 theo xác nhận của người dùng (`--live --allow-live-api --trials 5`, tổng đúng **10 lượt** xen kẽ, giãn cách `2,0s`, **0 retry**, cố định 100% `query`, `FIXED_INPUT` 549 input tokens, `model=gemini-3.5-flash-lite`, `SHARED_DIAGNOSTIC_PROMPT`, budget `20000 ms`, pin catalog v2 `cb05570d...`). Báo cáo đầy đủ (ignored): `.local/assistant-evaluation/generation-ab-diagnostic-2026-11-25.json`. Không đổi code/config/model/retry và không cài thêm dependency/dịch vụ.
 
-| Nhánh (arm) | Wire schema | Thành công (HTTP 200) | Upstream HTTP 503 | Client deadline | Lỗi schema/protocol | `elapsed` p50 / p95 | `wait_headers` p50 / p95 | Output tokens (HTTP 200) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `minimal` | `MinimalProposal` (336 B) | **4/5** (80%) | **1/5** (Trial 9: 939,4 ms) | **0/5** | **0/5** | **1.307,7 / 1.858,7 ms** | **1.072,1 / 1.677,6 ms** | 25–32 tokens |
-| `candidate_v2` | `CandidateDraft` (2.691 B) | **2/5** (40%) | **3/5** (Trial 4: 15.408,7 ms; Trial 6: 18.196,8 ms; Trial 10: 1.710,7 ms) | **0/5** | **0/5** | **2.348,6 / 18.300,0 ms** | **2.253,7 / 18.196,8 ms** | 268–269 tokens |
+| Nhánh (arm)    | Wire schema                | Thành công (HTTP 200) | Upstream HTTP 503                                                          | Client deadline | Lỗi schema/protocol | `elapsed` p50 / p95       | `wait_headers` p50 / p95  | Output tokens (HTTP 200) |
+| -------------- | -------------------------- | --------------------- | -------------------------------------------------------------------------- | --------------- | ------------------- | ------------------------- | ------------------------- | ------------------------ |
+| `minimal`      | `MinimalProposal` (336 B)  | **4/5** (80%)         | **1/5** (Trial 9: 939,4 ms)                                                | **0/5**         | **0/5**             | **1.307,7 / 1.858,7 ms**  | **1.072,1 / 1.677,6 ms**  | 25–32 tokens             |
+| `candidate_v2` | `CandidateDraft` (2.691 B) | **2/5** (40%)         | **3/5** (Trial 4: 15.408,7 ms; Trial 6: 18.196,8 ms; Trial 10: 1.710,7 ms) | **0/5**         | **0/5**             | **2.348,6 / 18.300,0 ms** | **2.253,7 / 18.196,8 ms** | 268–269 tokens           |
 
 - **Bằng chứng từng tầng HTTP (`http_timing`)**:
   - `countTokens`: **10/10 HTTP 200** (`wait_headers` 76,7–131,6 ms); TCP (`34,0–110,4 ms`), TLS (`43,0–80,2 ms`), `write_headers`/`write_body` (`< 2 ms`) hoàn toàn ổn định.
@@ -1404,9 +1393,8 @@ Thực hiện đúng Bước 4 theo xác nhận của người dùng (`--live --
     - **`candidate_v2` (2.691 B)**: **`4/5` HTTP 200**, **`1/5` `client_deadline_exceeded` (20s)** (Trial 4), `elapsed` p50/p95 **`12.414,4 / 20.010,6 ms`**, `wait_headers` p50/p95 `12.297,1 / 19.842,7 ms`, `output_tokens` **721–838 tokens**.
   - **Kết luận thận trọng từ hai batch đối chiếu (`n=10`/model)**:
     1. Trong batch 10 lượt này, `gemini-3.6-flash` ghi nhận **`0/10` HTTP 503** (so với `4/10` ở `3.5-flash-lite`) và `0/10` lỗi cú pháp schema; đây là bằng chứng quan sát của riêng batch này (chưa đủ cỡ mẫu để khẳng định dứt khoát nguyên nhân chỉ nằm ở riêng model/pool hay thời điểm).
-    2. `gemini-3.6-flash` có mặc định thinking effort `medium` (sinh 238–324 output tokens ở `minimal` và 721–838 output tokens ở `candidate_v2`, kèm `3/10` deadline 20s). Mặc định thinking *có thể góp phần* làm tăng latency, nhưng khi chưa có phép đối chiếu trước/sau cấu hình `thinkingConfig` trên cùng model thì chưa quy toàn bộ deadline cho nó.
+    2. `gemini-3.6-flash` có mặc định thinking effort `medium` (sinh 238–324 output tokens ở `minimal` và 721–838 output tokens ở `candidate_v2`, kèm `3/10` deadline 20s). Mặc định thinking _có thể góp phần_ làm tăng latency, nhưng khi chưa có phép đối chiếu trước/sau cấu hình `thinkingConfig` trên cùng model thì chưa quy toàn bộ deadline cho nó.
     3. Rút gọn schema đơn lẻ không bảo đảm hết 503 (`3.5-flash-lite` vẫn 1/5 503 trên `minimal`) và không tự triệt tiêu deadline ở `3.6-flash` mặc định (`2/5` deadline); giá trị chính của proposal gọn là giảm lượng output phải sinh và làm rõ trách nhiệm kiểm chứng phía host.
-
 
 ### 9. Bước 2 (3 lát offline): Wire proposal gọn, coverage `D-A13` (catalog v3) và máy tính giả định `D-A14` — 2026-11-25
 
@@ -1433,7 +1421,6 @@ Thực hiện tuần tự 3 lát riêng hoàn toàn offline (**không gọi Gemi
   - `PBL6_QDRANT_DOCKER=1 pytest -q -p no:cacheprovider tests/unit tests/integration`: **`642 passed, 0 failed, 0 skipped, 1 warning`** (97,45s).
 - **Bước tiếp theo (chờ xác nhận)**: chạy live smoke 12 câu (kèm `D-A13` và `D-A14`) trên cấu hình runtime đã chốt (`gemini-3.5-flash-lite`, `proposal_mode="fact_selection"`, catalog v3 `d4bc52d2...`) để đo toàn luồng thực tế.
 
-
 ### 10. Live smoke v3 có giới hạn (12 câu qua `create_app()`, `FactSelectionProposal` + catalog v3) — 2026-11-25
 
 Thực hiện đúng Bước 3 theo xác nhận của người dùng trên cấu hình runtime đã chốt (`gemini-3.5-flash-lite`, `proposal_mode="fact_selection"`, wire schema `FactSelectionProposal` **416 bytes**, prompt `CLASSIFY d1-faq-2` + `ANSWER_FACT_SELECTION d1-fact-selection-1`, catalog v3 `d4bc52d2...`, 42 facts, giãn cách 5,5s sau mỗi 503, **0 retry/ca**). Báo cáo đầy đủ (ignored): `.local/assistant-evaluation/academic-demo-live-smoke-2026-11-25-v3.json`. Không sửa code/config và không cài thêm dependency/dịch vụ.
@@ -1454,10 +1441,9 @@ Thực hiện đúng Bước 3 theo xác nhận của người dùng trên cấu
   - **Fail-closed live đạt 100% trên nhóm từ chối**: `S09` (thiếu nguồn → `insufficient_evidence`, `0` citations), `S10` (câu ghép thú cưng + hồ bơi → `insufficient_evidence` ở preflight trong `1.574,0 ms`, không gọi `answer`), `S11` (giá phòng live → `capability_unavailable` trong `1.112,6 ms`).
 - **Ba giới hạn thực tế lộ ra ở live smoke v3**:
   1. **Lỗi upstream vẫn tập trung ở `classify/generateContent` (`3× HTTP 503` + `1× HTTP 429`) + 1× HTTP 503 ở `answer`**: `S04` (`503`), `S07` (`D-A14`, `503`), `S08` (`D-A20`, **`HTTP 429`** tại `252,1 ms`), `S12` (`503`) đều dừng ở `classify`, nên **`D-A14` và `D-A20` chưa chạm được tới retrieval/gate/calculator trong lượt live này**.
-  2. **Định tuyến `CLASSIFY` (`d1-faq-2`) nhận nhầm `S06` (`D-A13`) thành `capability_unavailable`** (`1.135,1 ms`, `0` tool calls): câu hỏi có ví dụ số giả định (*"Theo ví dụ báo giá được duyệt R=2.550.000 VND, cọc khả dụng 510.000: cần nộp lại cả 765.000 không?"*) bị phân loại nhầm là tra cứu báo giá/đơn thật thay vì `faq` hỏi quy tắc chính sách giả định — cần bổ sung ranh giới ví dụ giả định trong `CLASSIFY` (`d1-faq-3`).
+  2. **Định tuyến `CLASSIFY` (`d1-faq-2`) nhận nhầm `S06` (`D-A13`) thành `capability_unavailable`** (`1.135,1 ms`, `0` tool calls): câu hỏi có ví dụ số giả định (_"Theo ví dụ báo giá được duyệt R=2.550.000 VND, cọc khả dụng 510.000: cần nộp lại cả 765.000 không?"_) bị phân loại nhầm là tra cứu báo giá/đơn thật thay vì `faq` hỏi quy tắc chính sách giả định — cần bổ sung ranh giới ví dụ giả định trong `CLASSIFY` (`d1-faq-3`).
   3. **Độ trễ đuôi upstream ở `classify`**: `S09` tốn `16.706,5 ms` chỉ cho `classify/generateContent` (33 output tokens), đẩy `p95` toàn batch lên `17.684,8 ms`.
 - **Trạng thái D1 giữ nguyên**: `ACCEPTED_WITH_LIMITATIONS` (chưa đóng R1 live reliability; chưa mở D2).
-
 
 ### 11. Tinh chỉnh `CLASSIFY` (`d1-faq-3`) & kiểm tra live tập trung 4 ca (`D-A13`, `D-A14`, `D-A20`, `S11`) — 2026-11-25
 
@@ -1476,7 +1462,6 @@ Thực hiện lựa chọn 1 theo xác nhận của người dùng (giữ nguyê
     - **`S11-CTRL` (đối chứng giá phòng live)**: **`capability_unavailable`** trong **`1.025,2 ms`** (`30 output tokens`, `0` tool calls).
     - **`D-A14` (host calculator 492.000 VND)**: vượt qua `classify` (`faq`, HTTP 200 `868,5 ms`), hybrid retrieval, `QuestionBinding`, preflight `calculator` và `answer/countTokens` (HTTP 200 `99,1 ms`), nhưng dừng ở `answer/generateContent` do upstream **HTTP 503** (`wait_headers=835,9 ms`) — nên đầu ra `492.000 VND` của `D-A14` mới có bằng chứng offline pass (`test_d_a14_host_calculator.py`), chưa hoàn tất end-to-end live trong lượt 0-retry này.
 
-
 ### 12. Đo đối chứng trước/sau `thinkingConfig` trên `gemini-3.6-flash` — 2026-11-25
 
 Thực hiện theo xác nhận của người dùng (giữ nguyên runtime pin hiện tại `gemini-3.5-flash-lite` trong `academic-demo.contract.json` và `.env`, giữ nguyên nhánh `chore/sync-origin-main-d120`, HEAD `c031267`, `MERGE_HEAD=9d6b581`, 261 staged paths ngoài `ai-service/`, không cài thêm dependency/dịch vụ).
@@ -1489,22 +1474,21 @@ Thực hiện theo xác nhận của người dùng (giữ nguyên runtime pin h
   - Probe đơn `Intent`: HTTP 200 trong **`1.406,9 ms`** (`countTokens` `98,3 ms` + `generateContent` `1.141,7 ms`, `65 output tokens`).
   - Đối chiếu trực tiếp trước/sau trên cùng model `gemini-3.6-flash`:
 
-| Chỉ số | `gemini-3.6-flash` mặc định (`medium`) | `gemini-3.6-flash` + `thinkingLevel="MINIMAL"` |
-| --- | --- | --- |
-| Thành công (HTTP 200) | `7/10` (`3/5` minimal, `4/5` candidate_v2) | **`9/10`** (`4/5` minimal, **`5/5` candidate_v2**) |
-| Upstream HTTP 503 | **`0/10`** | **`0/10`** (`0/20` tổng hai batch) |
-| Client deadline (20s) | `3/10` (`2/5` minimal, `1/5` candidate_v2) | **`0/10`** (`0/5`, `0/5`) |
-| Upstream HTTP 429 | `0/10` | **`1/10`** (Trial 7 minimal, `265,1 ms`) |
-| Lỗi schema/protocol | `0/10` | **`0/10`** |
-| `minimal` `elapsed` p50 / p95 | `14.839,7 / 20.014,6 ms` | **`1.178,9 / 1.378,5 ms`** |
-| `minimal` output tokens (200) | `238–324 tokens` | **`22–32 tokens`** |
-| `candidate_v2` `elapsed` p50 / p95 | `12.414,4 / 20.010,6 ms` | **`3.115,2 / 15.212,1 ms`** |
-| `candidate_v2` output tokens (200) | `721–838 tokens` | **`269–278 tokens`** |
+| Chỉ số                             | `gemini-3.6-flash` mặc định (`medium`)     | `gemini-3.6-flash` + `thinkingLevel="MINIMAL"`     |
+| ---------------------------------- | ------------------------------------------ | -------------------------------------------------- |
+| Thành công (HTTP 200)              | `7/10` (`3/5` minimal, `4/5` candidate_v2) | **`9/10`** (`4/5` minimal, **`5/5` candidate_v2**) |
+| Upstream HTTP 503                  | **`0/10`**                                 | **`0/10`** (`0/20` tổng hai batch)                 |
+| Client deadline (20s)              | `3/10` (`2/5` minimal, `1/5` candidate_v2) | **`0/10`** (`0/5`, `0/5`)                          |
+| Upstream HTTP 429                  | `0/10`                                     | **`1/10`** (Trial 7 minimal, `265,1 ms`)           |
+| Lỗi schema/protocol                | `0/10`                                     | **`0/10`**                                         |
+| `minimal` `elapsed` p50 / p95      | `14.839,7 / 20.014,6 ms`                   | **`1.178,9 / 1.378,5 ms`**                         |
+| `minimal` output tokens (200)      | `238–324 tokens`                           | **`22–32 tokens`**                                 |
+| `candidate_v2` `elapsed` p50 / p95 | `12.414,4 / 20.010,6 ms`                   | **`3.115,2 / 15.212,1 ms`**                        |
+| `candidate_v2` output tokens (200) | `721–838 tokens`                           | **`269–278 tokens`**                               |
 
 - **Kết luận đo được (kèm giới hạn)**:
   - Trên cùng model `gemini-3.6-flash` và cùng workload, đặt `thinkingLevel="MINIMAL"` cắt giảm rõ rệt output tokens (`238–324 → 22–32` ở `minimal`; `721–838 → 269–278` ở `candidate_v2`), kéo latency `minimal` từ **`p50 14,84s / p95 20,01s` → `p50 1,18s / p95 1,38s`**, và xóa `3/10` client deadline xuống **`0/10`** trong batch 10 lượt này.
   - Tổng hai batch trên `3.6-flash` ghi nhận **`0/20` HTTP 503**, nhưng batch mới xuất hiện **`1/10` HTTP 429** ở Trial 7 (giãn cách 2s) và `3.6-flash` có đơn giá cao hơn `3.5-flash-lite` — cần cân nhắc cả rate limit lẫn chi phí nếu chuyển cấu hình runtime. Chưa thay pin runtime cho đến khi người dùng quyết định.
-
 
 ### 13. Chuyển cấu hình Academic Demo sang `gemini-3.6-flash` + `GEMINI_THINKING_LEVEL=MINIMAL` & Live smoke v4 — 2026-11-25
 
@@ -1522,7 +1506,6 @@ Thực hiện theo xác nhận của người dùng (giữ nguyên nhánh `chore
   - **`gemini-3.5-flash-lite`**: hạn mức free-tier rộng hơn rõ rệt (chỉ 1× `429` trong toàn bộ các batch trước) và đạt `3,28–4,38s` khi dùng `FactSelectionProposal`, **nhưng có tỷ lệ `HTTP 503` upstream ngắt quãng**.
 - **Trạng thái D1 giữ nguyên**: `ACCEPTED_WITH_LIMITATIONS` (chờ người dùng quyết định giữ `3.6-flash + MINIMAL` cho gói paid/giãn cách dài hay quay về `3.5-flash-lite` cho free-tier, trước khi rà soát commit hoặc sang D2).
 
-
 ### 14. Triển khai D2 — Read-only Business Tools (`search_rooms`, `list_services`) qua Spring Broker — 2026-11-25
 
 Thực hiện trên nhánh mới `feat/ai-d2-business-tools` (tách từ `feat/ai-d1-academic-demo@90a17e2`, giữ nguyên 7 file ngoài phạm vi chưa commit; không cài thêm dependency/dịch vụ mới).
@@ -1536,7 +1519,7 @@ Thực hiện trên nhánh mới `feat/ai-d2-business-tools` (tách từ `feat/a
   - **D2.1 (BE Broker)**: [AssistantToolBroker.java](../../BE/src/main/java/com/example/pbl6/service/assistant/AssistantToolBroker.java) & [AssistantToolBrokerTest.java](../../BE/src/test/java/com/example/pbl6/service/assistant/AssistantToolBrokerTest.java) — gọi trực tiếp `RoomCatalogService` / `CustomerBillingService` in-process, validate chặt schema/ngày/giá, chặn ép `null` → `0` (`DATA_UNAVAILABLE`), loại `roomNumber`/`floor`/`note`/`status`, sort xác định + `limit`/`hasMore` + `retrievedAt`.
   - **D2.2 (Python Runtime)**: [schemas.py](../app/tools/schemas.py), [tools.py](../app/prompts/tools.py), [continuations.py](../app/orchestration/continuations.py), [tools.py](../app/orchestration/tools.py), [faq.py](../app/orchestration/faq.py), [main.py](../app/main.py) & tests [test_d2_business_tools.py](../tests/unit/test_d2_business_tools.py), [test_d2_tools_runtime.py](../tests/integration/test_d2_tools_runtime.py) — giữ nguyên đường D1 `Intent` + Verification Gate khi chỉ có `search_knowledge`; thêm `TurnPlan`, `ContinuationStore` atomic single-use (`409 CONTINUATION_NOT_FOUND` khi replay/sai lệch/hết TTL), deterministic `render_resume` không làm bẩn `/ready` khi lỗi `DATA_UNAVAILABLE`/`DEPENDENCY_UNAVAILABLE` phía nghiệp vụ.
   - **D2.3 (BE Orchestrator & Client)**: [AssistantConfig.java](../../BE/src/main/java/com/example/pbl6/service/assistant/AssistantConfig.java), [AssistantClient.java](../../BE/src/main/java/com/example/pbl6/service/assistant/AssistantClient.java), [AssistantOrchestrator.java](../../BE/src/main/java/com/example/pbl6/service/assistant/AssistantOrchestrator.java), [AssistantController.java](../../BE/src/main/java/com/example/pbl6/controller/assistant/AssistantController.java), [application.properties](../../BE/src/main/resources/application.properties) & [AssistantOrchestratorTest.java](../../BE/src/test/java/com/example/pbl6/service/assistant/AssistantOrchestratorTest.java) — vòng lặp tối đa 2 broker batches / 4 tool calls / deadline 20s, trừ dần budget, lắp ráp `cards` độc quyền từ Turn Ledger, chặn model nhồi `cards`/action/tool lạ (`502 AI_PROTOCOL_ERROR`).
-  - **D2.4 (FE Widget)**: [AssistantWidget.jsx](../../FE/src/components/assistant/AssistantWidget.jsx), [AssistantWidget.css](../../FE/src/components/assistant/AssistantWidget.css) & [AssistantWidget.test.jsx](../../FE/src/components/assistant/AssistantWidget.test.jsx) — render thẻ phòng/dịch vụ kèm disclaimer *"Giá phòng dự kiến · Chưa gồm VAT & dịch vụ"*, `retrievedAt`, link `/booking?roomId=...&checkIn=...&checkOut=...`, action allowlist, trạng thái `needs_clarification`/`no_results`, gợi ý nhanh cho `Phòng`/`Giá phòng`/`Dịch vụ`.
+  - **D2.4 (FE Widget)**: [AssistantWidget.jsx](../../FE/src/components/assistant/AssistantWidget.jsx), [AssistantWidget.css](../../FE/src/components/assistant/AssistantWidget.css) & [AssistantWidget.test.jsx](../../FE/src/components/assistant/AssistantWidget.test.jsx) — render thẻ phòng/dịch vụ kèm disclaimer _"Giá phòng dự kiến · Chưa gồm VAT & dịch vụ"_, `retrievedAt`, link `/booking?roomId=...&checkIn=...&checkOut=...`, action allowlist, trạng thái `needs_clarification`/`no_results`, gợi ý nhanh cho `Phòng`/`Giá phòng`/`Dịch vụ`.
 - **Bằng chứng kiểm chứng tự động (offline/mock, 2026-11-25)**:
   - **BE (Maven Surefire)**: `.\mvnw.cmd test "-Dtest=Assistant*Test"` → **`21 passed, 0 failed, 0 skipped`** (`AssistantControllerTest` 3, `AssistantClientTest` 2, `AssistantOrchestratorTest` 5, `AssistantSessionsTest` 3, `AssistantToolBrokerTest` 8).
   - **AI Service (Python)**: `ruff check app tests/unit tests/integration` + `ruff format --check app tests/unit tests/integration` (106 file) → **PASS**; `pytest -q -p no:cacheprovider tests/unit tests/integration` → **`648 passed, 0 failed, 7 skipped`** (7 test Qdrant Docker opt-in chưa bật cờ).
@@ -1544,21 +1527,20 @@ Thực hiện trên nhánh mới `feat/ai-d2-business-tools` (tách từ `feat/a
 - **Giới hạn hiện tại của D2**:
   - Các đợt smoke E2E live đã xác minh xuyên suốt **React + Spring + MySQL thật (`hotel_management`) + FastAPI hybrid/Qdrant + Gemini thật** ở chế độ `demo_synthetic` (`academic-policies-2026-11-25-v3`); ghi nhận độ trễ upstream Gemini đôi lúc vượt ngân sách 20s (`2` ca `504 DEADLINE_EXCEEDED` ở lượt đầu của batch MySQL trước khi thử lại thành công); chưa ký nghiệm thu chính thức và chưa chạy batch tải/ổn định lớn.
   - Tool booking cá nhân (`list_my_bookings`, `get_my_booking`) vẫn đóng hoàn toàn, chờ audit ownership D3.
-- **Bằng chứng smoke E2E live trên `local-h2` (React `:3000` → Spring `:9090` `local-h2` → FastAPI `:8006` hybrid + Qdrant → Gemini `gemini-3.6-flash` `MINIMAL`, 2026-11-25)**:
+- **Bằng chứng smoke E2E live trên `local-h2` (React `:3000` → Spring `:8080` `local-h2` → FastAPI `:8006` hybrid + Qdrant → Gemini `gemini-3.6-flash` `MINIMAL`, 2026-11-25)**:
   - Phát hiện và vá ngay 1 lỗi thực tế khi chạy live: regex che số điện thoại trong `public_text()` ([faq.py](../app/orchestration/faq.py)) từng ẩn nhầm ngày ISO `YYYY-MM-DD` (ví dụ `2026-12-01`) thành `[contact]` trước khi gửi model; đã bổ sung negative lookahead bảo vệ `YYYY-MM-DD`/`DD-MM-YYYY` và unit test hồi quy tại [test_d2_business_tools.py](../tests/unit/test_d2_business_tools.py) (`26 passed`, `ruff check` + `ruff format --check` PASS).
   - Kết quả 4 kịch bản thực tế trên widget góc dưới bên phải tại `http://localhost:3000/` (không lỗi UI, 0 HTTP 503/429, hiện nhãn `Dữ liệu giả lập — chỉ dùng demo`):
     1. **Tìm phòng thiếu ngày** (`"Tôi muốn tìm phòng cho 2 khách, giá thế nào?"`): **PASS** — HTTP 200, `status="needs_clarification"`, `missingFields=["checkInDate","checkOutDate"]`, 0 cards, hiện action `Mở trang tìm & đặt phòng` → `/booking`.
-    2. **Tìm phòng đủ ngày** (`"Tìm giúp tôi phòng trống cho 2 khách từ 2026-12-01 đến 2026-12-03"`): **PASS** — HTTP 200 (`start` `1.710 ms`, deterministic `resume` `0,123 ms`), `status="answered"`, trả **2 thẻ phòng từ Turn Ledger của Spring** (`Local Deluxe` 850.000 VND/đêm · dự kiến 1.700.000 VND · cọc 30% 510.000 VND; `Local Family Suite` 1.500.000 VND/đêm · dự kiến 3.000.000 VND · cọc 30% 900.000 VND), nhãn *"Giá phòng dự kiến · Chưa gồm VAT & dịch vụ"*, `Cập nhật: 2026-11-25 20:41:11 (GMT+7)`, link `Chọn phòng` → `/booking?roomId=1002&checkIn=2026-12-01&checkOut=2026-12-03` & `roomId=1003`, không lộ `LOCAL-101`/`roomNumber`/`floor`/`note`.
+    2. **Tìm phòng đủ ngày** (`"Tìm giúp tôi phòng trống cho 2 khách từ 2026-12-01 đến 2026-12-03"`): **PASS** — HTTP 200 (`start` `1.710 ms`, deterministic `resume` `0,123 ms`), `status="answered"`, trả **2 thẻ phòng từ Turn Ledger của Spring** (`Local Deluxe` 850.000 VND/đêm · dự kiến 1.700.000 VND · cọc 30% 510.000 VND; `Local Family Suite` 1.500.000 VND/đêm · dự kiến 3.000.000 VND · cọc 30% 900.000 VND), nhãn _"Giá phòng dự kiến · Chưa gồm VAT & dịch vụ"_, `Cập nhật: 2026-11-25 20:41:11 (GMT+7)`, link `Chọn phòng` → `/booking?roomId=1002&checkIn=2026-12-01&checkOut=2026-12-03` & `roomId=1003`, không lộ `LOCAL-101`/`roomNumber`/`floor`/`note`.
     3. **Tra cứu dịch vụ** (`"Khách sạn hiện có những dịch vụ nào và giá bao nhiêu?"`): **PASS** — HTTP 200, `status="answered"`, trả **3 thẻ dịch vụ đang hoạt động** (`Nước khoáng Lavie 500ml` 15.000 VND/Chai, `Bữa sáng Buffet` 120.000 VND/Suất, `Giặt ủi quần áo nhanh` 50.000 VND/Kg, có `Cập nhật`), không phát action `open_services` cho khách ẩn danh.
     4. **FAQ D1 không hồi quy** (`"Chính sách hủy đặt phòng hoàn cọc thế nào?"`): **PASS** — HTTP 200 (`5.182 ms`: classify `1.640 ms` + hybrid retrieval `738 ms` + answer `1.742 ms`), `status="answered"`, đủ 3 bậc hoàn cọc (`≥3 ngày 100%`, `1–2 ngày 50%`, `d≤0 0%`) và citation `Hủy đặt phòng — Academic Demo · POL-04-U01 · v0.1.1`. (Lưu ý bổ sung: câu gộp hai chủ đề `"Giờ nhận phòng và trả phòng..."` bị D1 verification gate từ chối fail-closed `insufficient_evidence` đúng theo thiết kế chống câu ghép.)
-- **Bằng chứng smoke E2E live trên MySQL thật (`mysql-db` `26.7` `:3306`, schema `hotel_management`: 3 hạng phòng / 4 phòng / 3 dịch vụ hoạt động; Spring MySQL Connector/J `:9090` → FastAPI `:8006` → Gemini `gemini-3.6-flash` `MINIMAL`, 2026-11-25)**:
+- **Bằng chứng smoke E2E live trên MySQL thật (`mysql-db` `26.7` `:3306`, schema `hotel_management`: 3 hạng phòng / 4 phòng / 3 dịch vụ hoạt động; Spring MySQL Connector/J `:8080` → FastAPI `:8006` → Gemini `gemini-3.6-flash` `MINIMAL`, 2026-11-25)**:
   - **Độ tin cậy upstream quan sát được**: 2 lượt gửi đầu gặp **`HTTP 504 DEADLINE_EXCEEDED`** do `classify/generateContent` `wait_headers` phía Gemini treo tới ngưỡng 20s (`19.440 ms` và `19.788 ms`); deadline không bật latch `/ready`, nên 4 lượt tiếp theo (gồm gửi lại Turn 1 & Turn 2) đều thành công **HTTP 200** với 0 HTTP 503/429.
   - **Kết quả 4 kịch bản + điều hướng `/booking` trên MySQL thật**:
     1. **Tìm phòng đủ ngày trên MySQL** (`"Tìm giúp tôi phòng trống cho 2 khách từ 2026-12-10 đến 2026-12-12"`): **PASS (ở lần gửi lại)** — `start 1.984 ms` + deterministic `resume 0,137 ms`, `status="answered"`, trả đúng thẻ MySQL `Phòng Deluxe Hướng Biển` (`850.000 VND/đêm`, dự kiến `1.700.000 VND`, cọc 30% `510.000 VND`, `Cập nhật: 2026-11-25 20:51:10 (GMT+7)`), link `Chọn phòng` → `/booking?roomId=3&checkIn=2026-12-10&checkOut=2026-12-12`, không lộ số phòng vật lý (`Phòng 201`) hay `note`.
     2. **Hết phòng / không khớp bộ lọc trên MySQL** (`"Tìm phòng trống cho 10 khách từ 2026-12-10 đến 2026-12-12"`): **PASS (ở lần gửi lại)** — `start 2.023 ms` + `resume 0,138 ms`, `status="no_results"`, `0` cards, thông báo trung thực không tự nới `guestCount`, kèm nút `/booking`.
     3. **Tra cứu dịch vụ trên MySQL** (`"Khách sạn có những dịch vụ nào và giá bao nhiêu?"`): **PASS** — `start 5.215 ms` + `resume 0,393 ms`, `status="answered"`, trả đúng **3 thẻ dịch vụ** từ bảng `service` (`Nước khoáng Lavie 500ml` 15.000 VND/Chai, `Bữa sáng Buffet` 120.000 VND/Suất, `Giặt ủi quần áo nhanh` 50.000 VND/Kg), không phát `/services` cho khách ẩn danh.
     4. **FAQ D1 + bấm nút `Chọn phòng` chuyển sang `/booking`**: **PASS** — FAQ hủy phòng `4.754 ms` trả đủ 3 bậc + citation `POL-04-U01 · v0.1.1`; bấm `Chọn phòng` điều hướng đúng tới `/booking?roomId=3&checkIn=2026-12-10&checkOut=2026-12-12`, form đặt phòng tự điền khớp 100% (`10/12/2026` – `12/12/2026`, `2 khách`, `Phòng 201 · Phòng Deluxe Hướng Biển`, `850.000 đ/đêm`, `2 đêm`, tổng phòng `1.700.000 đ`, cọc 30% `510.000 đ`).
-
 
 ### 15. Kiểm toán ownership (`R4`) và triển khai D3 — Personal Booking Tools (`list_my_bookings`, `get_my_booking`) — 2026-11-25
 
@@ -1577,7 +1559,7 @@ Thực hiện trên nhánh mới `feat/ai-d3-personal-bookings` (tách từ `fea
   - **BE (Maven Surefire)**: `.\mvnw.cmd test` → **`32 passed, 0 failed, 0 skipped`** (`CustomerHistoryServiceTest` 6, `AssistantD3BookingBrokerTest` 5, `AssistantToolBrokerTest` 8, `AssistantOrchestratorTest` 5, `AssistantControllerTest` 3, `AssistantSessionsTest` 3, `AssistantClientTest` 2).
   - **AI Service (Python)**: `ruff check app tests/unit tests/integration` & `ruff format --check app tests/unit tests/integration` (**107 file**) → **PASS**; targeted D1/D2/D3 suite → **`55 passed, 0 failed`**.
   - **FE (Vitest + oxlint)**: `oxlint` **0 warnings, 0 errors**; `npm test` → **`11 passed, 0 failed`** (`AssistantWidget.test.jsx` 9, `api.test.js` 2).
-- **Bằng chứng smoke E2E live trên MySQL thật (`hotel_management`, Spring `:9090` → FastAPI `:8006` override phiên bằng `gemini-2.5-flash` do `gemini-3.6-flash` hết RPD Free Tier trong ngày → React `:3000`, 2026-11-25)**:
+- **Bằng chứng smoke E2E live trên MySQL thật (`hotel_management`, Spring `:8080` → FastAPI `:8006` override phiên bằng `gemini-2.5-flash` do `gemini-3.6-flash` hết RPD Free Tier trong ngày → React `:3000`, 2026-11-25)**:
   - **Scenario 1 (Guest ẩn danh bấm `Booking của tôi`)**: **PASS** — HTTP 200 (`1.911 ms`), `status="requires_login"`, 0 cards, hiện nút `Đăng nhập tài khoản` → `/login`, không yêu cầu nhập SĐT/email.
   - **Scenario 2 (`customer1` / `123456`, FK `accountId=6 → customerId=1`)**:
     - Sau đăng nhập, lịch sử khách cũ được xóa sạch (`0` tin cũ).
@@ -1586,19 +1568,18 @@ Thực hiện trên nhánh mới `feat/ai-d3-personal-bookings` (tách từ `fea
     - Mã lạ/không thuộc tài khoản (`"Kiểm tra giúp tôi đơn BK-KHONG-TON-TAI-999"`): **PASS** — HTTP 200 (`start 1.867 ms` + `resume 0,035 ms`), `status="no_results"`, `0` cards.
   - **Scenario 3 (Đăng xuất)**: **PASS** — Bấm `Đăng xuất` → toast `"Bạn đã đăng xuất."`, mở lại widget thấy `0` tin nhắn riêng (xóa sạch `BK-CUSTOMER1-DEMO`), kiểm tra tĩnh `AssistantWidget.jsx` xác nhận không dùng `localStorage`/`sessionStorage`.
 
-
 ### 16. Triển khai D4 — Câu hỏi kết hợp Booking + Policy, bộ đánh giá 80 ca và Runbook vận hành — 2026-11-25
 
 Thực hiện trên nhánh mới `feat/ai-d4-combined-and-eval` (tách từ `main@16e6a68`, giữ nguyên 7 file ngoài phạm vi chưa commit; không cài thêm dependency/dịch vụ mới).
 
 - **Orchestration kết hợp Booking + Policy (`abcef05`)**:
-  - [schemas.py](../app/tools/schemas.py) & [tools.py (prompt)](../app/prompts/tools.py) (`d4-plan-1`): bổ sung `intent="booking_with_policy"`, trường `policyQuery` và hàm `validate_booking_with_policy_plan` chọn `get_my_booking` (khi có mã đơn hợp lệ) hoặc `list_my_bookings` (khi hỏi chung về *"đơn của tôi"*).
+  - [schemas.py](../app/tools/schemas.py) & [tools.py (prompt)](../app/prompts/tools.py) (`d4-plan-1`): bổ sung `intent="booking_with_policy"`, trường `policyQuery` và hàm `validate_booking_with_policy_plan` chọn `get_my_booking` (khi có mã đơn hợp lệ) hoặc `list_my_bookings` (khi hỏi chung về _"đơn của tôi"_).
   - [continuations.py](../app/orchestration/continuations.py): thêm `CombinedPolicyContext` bất biến gắn phía host vào `ContinuationEntry` (`original_message`, `policy_query`, `today`, `allowed_tools`), tiêu thụ nguyên tử một lần (replay trả `409 CONTINUATION_NOT_FOUND`).
   - [tools.py (orchestration)](../app/orchestration/tools.py) & [faq.py](../app/orchestration/faq.py):
     - Khách ẩn danh/không có quyền `CUSTOMER` bị chặn ngay tại `start` (`requires_login` + `open_login`, 0 lượt retrieval).
     - Yêu cầu đủ budget tối thiểu `min_tool_calls=2` (1 booking tool + 1 `search_knowledge`).
     - Tại `resume`, nếu booking trả lỗi (`NOT_FOUND`, `AUTH_REQUIRED`...) hoặc `BookingList` rỗng thì dừng ngay (`no_results`, 0 lượt retrieval/LLM — chống existence oracle).
-    - Khi booking hợp lệ từ Spring, chạy `search_knowledge` + Phase 3 `verified_faq_answer` trên `public_text(original_message)` theo ngày tin cậy `today` từ Spring; ghép tất định thông tin booking + chính sách đã duyệt + cảnh báo *"không tự tính khoản hoàn tiền hoặc phí phát sinh cuối cùng"*, kiểm tra giới hạn 4000 UTF-16 code units, và từ chối fail-closed sang `insufficient_evidence` nếu phần chính sách không qua gate.
+    - Khi booking hợp lệ từ Spring, chạy `search_knowledge` + Phase 3 `verified_faq_answer` trên `public_text(original_message)` theo ngày tin cậy `today` từ Spring; ghép tất định thông tin booking + chính sách đã duyệt + cảnh báo _"không tự tính khoản hoàn tiền hoặc phí phát sinh cuối cùng"_, kiểm tra giới hạn 4000 UTF-16 code units, và từ chối fail-closed sang `insufficient_evidence` nếu phần chính sách không qua gate.
   - [test_d4_combined_booking_policy.py](../tests/integration/test_d4_combined_booking_policy.py) & [AssistantOrchestratorTest.java](../../BE/src/test/java/com/example/pbl6/service/assistant/AssistantOrchestratorTest.java): bổ sung kiểm thử tích hợp end-to-end trên cả Python lẫn Spring (Turn Ledger `booking` card + verified `citations`/`evidence`, chặn citation giả `502 AI_PROTOCOL_ERROR`, guest `requires_login`, đơn lạ `no_results`, policy ngoài corpus `insufficient_evidence`, replay `409`, vượt budget `503`).
 - **Bộ đánh giá D1–D4 80 ca và runner (`4a58fa4`)**:
   - [d4_suite.json](../tests/evaluation/d4_suite.json): **80 ca synthetic** theo đúng cấu trúc [EVALUATION.md](EVALUATION.md) — 6 nhóm lõi × 10 = **60 ca** (`faq`, `rooms`, `pricing`, `services`, `personal_bookings`, `policies`) + **20 ca bổ sung** (`combined_booking_policy` 8, `unanswerable_and_out_of_scope` 6, `security_and_faults` 6), tách `dev` (47) / `held_out` (33) theo `paraphraseGroup` với `0` rò rỉ paraphrase.
@@ -1608,17 +1589,16 @@ Thực hiện trên nhánh mới `feat/ai-d4-combined-and-eval` (tách từ `mai
   - **AI Service (Python + Docker Qdrant)**: `ruff check` + `ruff format --check` (**111 file**) → **PASS**; `PBL6_QDRANT_DOCKER=1 pytest -q -p no:cacheprovider tests/unit tests/integration` → **`668 passed, 0 failed, 0 skipped, 1 warning`** (166,95s).
   - **BE (Maven Surefire)**: `.\mvnw.cmd test` → **`35 passed, 0 failed, 0 skipped` (`BUILD SUCCESS`)**.
   - **FE (Vitest + oxlint)**: `npx oxlint` (**0 warnings, 0 errors**); `npm test` → **`12 passed, 0 failed`**.
-- **Bằng chứng smoke E2E live D4 trên MySQL thật (`hotel_management`, Spring `:9090` → FastAPI `:8006` + Qdrant Docker `:6333` + Gemini `gemini-2.5-flash` override phiên do `3.6-flash` hết RPD trong ngày, 2026-11-25)**:
+- **Bằng chứng smoke E2E live D4 trên MySQL thật (`hotel_management`, Spring `:8080` → FastAPI `:8006` + Qdrant Docker `:6333` + Gemini `gemini-2.5-flash` override phiên do `3.6-flash` hết RPD trong ngày, 2026-11-25)**:
   - **D4-LIVE-1 (Guest hỏi kết hợp hủy đơn `BK-CUSTOMER1-DEMO` + hoàn cọc)**: **PASS** — HTTP 200 (`2.970,8 ms`), `status="requires_login"`, `actions=["open_login"]`, `cards=[]`, `citations=[]`.
-  - **D4-LIVE-2C (`customer1` hỏi kết hợp `list_my_bookings` + thú cưng: *"Đơn đặt phòng của tôi có được mang thú cưng không?"*)**: **PASS** — HTTP 200 (`6.282,2 ms`), `status="answered"`, trả **1 thẻ booking MySQL** (`BK-CUSTOMER1-DEMO`) + **1 citation đã duyệt** (`POL-07-U01 · v0.1.0`) + cảnh báo không tự tính hoàn tiền/phí.
-  - **D4-LIVE-2D (`customer1` hỏi kết hợp `get_my_booking` + hủy phòng: *"Đơn BK-CUSTOMER1-DEMO của tôi áp dụng chính sách hủy đặt phòng như thế nào?"*)**: **PASS** — HTTP 200 (`8.224,1 ms`), `status="answered"`, trả **1 thẻ booking MySQL** (`BK-CUSTOMER1-DEMO`, tổng `1.650.000 VND`, còn lại `1.650.000 VND`) + **1 citation đã duyệt** (`POL-04-U01 · v0.1.1`, đủ bậc hoàn cọc) + cảnh báo không tự tính hoàn tiền; 0 lộ mã nội bộ (`room_charge_estimate`, `CHECKED_IN`).
+  - **D4-LIVE-2C (`customer1` hỏi kết hợp `list_my_bookings` + thú cưng: _"Đơn đặt phòng của tôi có được mang thú cưng không?"_)**: **PASS** — HTTP 200 (`6.282,2 ms`), `status="answered"`, trả **1 thẻ booking MySQL** (`BK-CUSTOMER1-DEMO`) + **1 citation đã duyệt** (`POL-07-U01 · v0.1.0`) + cảnh báo không tự tính hoàn tiền/phí.
+  - **D4-LIVE-2D (`customer1` hỏi kết hợp `get_my_booking` + hủy phòng: _"Đơn BK-CUSTOMER1-DEMO của tôi áp dụng chính sách hủy đặt phòng như thế nào?"_)**: **PASS** — HTTP 200 (`8.224,1 ms`), `status="answered"`, trả **1 thẻ booking MySQL** (`BK-CUSTOMER1-DEMO`, tổng `1.650.000 VND`, còn lại `1.650.000 VND`) + **1 citation đã duyệt** (`POL-04-U01 · v0.1.1`, đủ bậc hoàn cọc) + cảnh báo không tự tính hoàn tiền; 0 lộ mã nội bộ (`room_charge_estimate`, `CHECKED_IN`).
   - **D4-LIVE-3 (`customer1` hỏi kết hợp đơn lạ `BK-FOREIGN-999`)**: **PASS** — HTTP 200 (`2.386,6 ms`), `status="no_results"`, `cards=[]`, `citations=[]`, `resume` chạy `0,14 ms` (không gọi retrieval/LLM cho đơn ngoài sở hữu).
   - **D4-LIVE-4 (`customer1` hỏi kết hợp chính sách ngoài corpus — vé máy bay khứ hồi)**: **PASS** — HTTP 200 (`4.171,3 ms`), `status="insufficient_evidence"`, trả thẻ booking đã xác thực (`BK-CUSTOMER1-DEMO`), `citations=[]`, từ chối fail-closed rõ ràng phần chính sách chưa có nguồn.
   - **Giới hạn & lỗi quan sát được trong batch live**:
-    - `D4-LIVE-2` (diễn đạt *"nếu hủy phòng áp dụng chính sách hoàn cọc thế nào?"*): retrieval/preflight từ chối fail-closed `insufficient_evidence` (do tập top-3 hoặc điều kiện phủ của rule chưa đủ trên diễn đạt này — hành vi an toàn fail-closed, không bịa chính sách).
-    - `D4-LIVE-2B` (*"trả phòng muộn lúc 15h"* trên `gemini-2.5-flash` bật thinking mặc định): `answer/generateContent` dùng hết `12,77s` và bị cắt JSON → `502 AI_PROTOCOL_ERROR` (`error_category="response_schema"`), không phát nội dung chưa kiểm chứng và không làm bẩn `/ready`. Ghi nhận khuyến nghị dùng model có cấu hình `GEMINI_THINKING_LEVEL=MINIMAL` (hoặc paid tier) khi chạy ổn định dài hạn.
+    - `D4-LIVE-2` (diễn đạt _"nếu hủy phòng áp dụng chính sách hoàn cọc thế nào?"_): retrieval/preflight từ chối fail-closed `insufficient_evidence` (do tập top-3 hoặc điều kiện phủ của rule chưa đủ trên diễn đạt này — hành vi an toàn fail-closed, không bịa chính sách).
+    - `D4-LIVE-2B` (_"trả phòng muộn lúc 15h"_ trên `gemini-2.5-flash` bật thinking mặc định): `answer/generateContent` dùng hết `12,77s` và bị cắt JSON → `502 AI_PROTOCOL_ERROR` (`error_category="response_schema"`), không phát nội dung chưa kiểm chứng và không làm bẩn `/ready`. Ghi nhận khuyến nghị dùng model có cấu hình `GEMINI_THINKING_LEVEL=MINIMAL` (hoặc paid tier) khi chạy ổn định dài hạn.
 - **Cập nhật Runbook**: bổ sung mục vận hành D1–D4 (cờ bật/tắt, thứ tự khởi chạy, lệnh kiểm chứng và xử lý sự cố) trong [README.md](../README.md).
-
 
 ### 17. Ưu tiên 2 — Giảm false-abstention ở `QuestionBinding` (catalog `v5`) & Bounded Transient Retry opt-in cho Gemini — 2026-11-26
 
@@ -1626,7 +1606,7 @@ Thực hiện trên nhánh riêng `feat/ai-priority2-binding-and-resilience` (t�
 
 - **1. Sửa false-abstention từ khung câu hỏi trong `QuestionBinding` ([questions.py](../app/orchestration/verification/questions.py))**:
   - Mở rộng `_QUESTION_FRAME_STOP` bằng đúng các từ khung câu hỏi/quy chiếu khách sạn tiếng Việt an toàn (`khach`, `san`, `azure`, `bay`, `ben`, `minh`, `toi`, `tieu`, `chuan`...; tuyệt đối không thêm danh từ chủ đề ngoài miền như `wifi`/`ho`/`boi`/`bai`/`xe`/`thu`/`cung`).
-  - Khắc phục lỗi câu hỏi phối hợp cùng chủ đề (ví dụ *"Giờ nhận phòng và trả phòng của khách sạn là mấy giờ?"*) bị từ chối nhầm `compound_question_uncovered`, trong khi mọi câu ghép 2 chủ đề khác nhau vẫn fail-closed 100%.
+  - Khắc phục lỗi câu hỏi phối hợp cùng chủ đề (ví dụ _"Giờ nhận phòng và trả phòng của khách sạn là mấy giờ?"_) bị từ chối nhầm `compound_question_uncovered`, trong khi mọi câu ghép 2 chủ đề khác nhau vẫn fail-closed 100%.
 - **2. Phát hành catalog bất biến `academic-policies-2026-11-26-v5` ([build_academic_catalog_v5.py](../tests/evaluation/build_academic_catalog_v5.py))**:
   - Kế thừa đủ **42 facts / 31 `questionRules` / 33 `QuestionPattern`s / 42 templates** từ `v4`, mở rộng cụm diễn đạt tự nhiên cho 5 rule tần suất cao (`p-pol02-standard-hours`, `p-pol02-early-checkin`, `p-pol02-late-checkout`, `p-pol03-deposit-rate`, `p-pol04-cancellation`) và giữ chặt `noneOf`.
   - Artifact mới (ignored): `.local/grounding/demo_synthetic/academic-policies-2026-11-26-v5/{catalog.json,sources.json}` (`catalog_sha256=3eaf05ef...`, `sources_sha256=7c96a715...`), đã pin trong [academic-demo.contract.json](../academic-demo.contract.json).
@@ -1642,7 +1622,6 @@ Thực hiện trên nhánh riêng `feat/ai-priority2-binding-and-resilience` (t�
   - `run_d4_eval.py`: **`80/80` passed** (`dev=47/47`, `held_out=33/33`, 9/9 nhóm 100%).
   - Regression suite 11 file (`test_priority2_binding_and_resilience.py` + 10 suite liên quan): **`114 passed, 0 failed, 1 warning`**.
 - **Giới hạn**: Chưa chạy lại live Gemini trong lượt này; cơ chế retry giảm rủi ro 503/429 nhất thời nhưng không thay thế quota paid-tier khi gọi batch dài hạn hoặc corpus production thật (R1/R3 vẫn mở).
-
 
 ### 18. Ưu tiên 3 — Gỡ blocking I/O (SQLite / validate / catalog) khỏi `asyncio` event loop (`R7`) — 2026-11-26
 

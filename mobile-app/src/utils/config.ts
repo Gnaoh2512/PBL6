@@ -1,11 +1,11 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
-const BACKEND_PORT = '9090';
+const BACKEND_PORT = '8080';
 
-// Ép địa chỉ thủ công nếu cần (vd: 'http://192.168.1.11:9090'). Đặt thành null để dùng tự động.
+// Ép địa chỉ thủ công nếu cần (vd: 'http://192.168.1.11:8080'). Đặt thành null để dùng tự động.
 // Cách dùng qua biến môi trường (PowerShell):
-// $env:EXPO_PUBLIC_API_URL="http://192.168.x.x:9090"; npx expo start -c
+// $env:EXPO_PUBLIC_API_URL="http://192.168.x.x:8080"; npx expo start -c
 const MANUAL_OVERRIDE: string | null = null;
 
 const getApiBaseUrl = (): string => {
