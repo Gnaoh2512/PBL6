@@ -42,6 +42,7 @@ export default function RoleTabBar({ state, navigation }: any) {
   const insets = useSafeAreaInsets();
   const user = useAuthStore((st) => st.user);
   const unreadCount = useNotificationStore((st) => st.unreadCount);
+  const openInbox = useNotificationStore((st) => st.openInbox);
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const activeRoute: string = state.routes[state.index]?.name;
@@ -67,9 +68,11 @@ export default function RoleTabBar({ state, navigation }: any) {
     : [];
   const tabs: PortalLink[] = user ? links.slice(0, 4) : VISITOR_TABS;
   const moreLinks = user ? links.slice(4) : [];
-  const moreActive = moreLinks.some((l) => l.route === activeRoute) || activeRoute === 'Notifications' || sheetOpen;
+  const moreActive = moreLinks.some((l) => l.route === activeRoute) || sheetOpen;
 
   const go = (route: string) => { setSheetOpen(false); navigation.navigate(route); };
+  // wait for the sheet to finish dismissing before presenting the inbox modal (iOS can't stack two)
+  const showInbox = () => { setSheetOpen(false); setTimeout(openInbox, 300); };
 
   const switchTarget =
     type === 'admin' ? { label: 'Mở cổng nhân viên', route: PORTAL_HOME.staff, icon: 'people-outline' }
@@ -123,7 +126,7 @@ export default function RoleTabBar({ state, navigation }: any) {
                 {[...moreLinks, { route: 'Notifications', label: 'Thông báo', icon: 'notifications-outline' }].map((l) => {
                   const active = activeRoute === l.route;
                   return (
-                    <TouchableOpacity key={l.route} style={[s.item, active && { backgroundColor: 'rgba(41,108,122,0.08)' }]} onPress={() => go(l.route)} activeOpacity={0.7}>
+                    <TouchableOpacity key={l.route} style={[s.item, active && { backgroundColor: 'rgba(41,108,122,0.08)' }]} onPress={() => (l.route === 'Notifications' ? showInbox() : go(l.route))} activeOpacity={0.7}>
                       <View style={[s.itemIcon, active && { backgroundColor: OCEAN }]}>
                         <Ionicons name={l.icon as any} size={20} color={active ? '#fff' : OCEAN} />
                         {l.route === 'Notifications' && unreadCount > 0 && <View style={s.badge}><AppText style={s.badgeText}>{unreadCount > 99 ? '99+' : unreadCount}</AppText></View>}

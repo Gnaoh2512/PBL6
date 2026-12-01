@@ -774,7 +774,7 @@ export default function ProfileScreen() {
               activeOpacity={0.8}
             >
               <Ionicons name="log-out-outline" size={18} color={COLORS.error} style={{ marginRight: 6 }} />
-              <AppText style={styles.logoutButtonText}>Đăng xuất</AppText>
+              <AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.logoutButtonText}>Đăng xuất</AppText>
             </TouchableOpacity>
           </View>
         </ScrollView>

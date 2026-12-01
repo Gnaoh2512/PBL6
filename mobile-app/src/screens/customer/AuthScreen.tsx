@@ -76,7 +76,7 @@ export default function AuthScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: 84 + insets.top - 20, paddingHorizontal: 24, paddingBottom: 44 + insets.bottom }} keyboardShouldPersistTaps="handled">
           <TouchableOpacity onPress={goHome} style={[s.back, { top: 24 + insets.top }]} accessibilityLabel="Trang chủ">
-            <Ionicons name="arrow-back" size={14} color={MUTED} /><AppText style={s.backText}>Trang chủ</AppText>
+            <Ionicons name="arrow-back" size={14} color={MUTED} /><AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={s.backText}>Trang chủ</AppText>
           </TouchableOpacity>
 
           <View style={{ width: '100%', maxWidth: isLogin ? 420 : 470, alignSelf: 'center' }}>

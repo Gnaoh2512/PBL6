@@ -32,7 +32,7 @@ export function WButton({
       {loading ? <ActivityIndicator size="small" color={fg} /> : (
         <>
           {icon ? <Ionicons name={icon} size={size === 'sm' ? 14 : 16} color={fg} /> : null}
-          <AppText style={[{ color: fg, fontFamily: FONTS.family.bodySemiBold, fontSize: size === 'lg' ? FONTS.sizes.md : size === 'sm' ? FONTS.sizes.xs : FONTS.sizes.sm }, textStyle]}>{title}</AppText>
+          <AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[{ flexShrink: 1, color: fg, fontFamily: FONTS.family.bodySemiBold, fontSize: size === 'lg' ? FONTS.sizes.md : size === 'sm' ? FONTS.sizes.xs : FONTS.sizes.sm }, textStyle]}>{title}</AppText>
           {iconRight ? <Ionicons name={iconRight} size={size === 'sm' ? 14 : 16} color={fg} /> : null}
         </>
       )}

@@ -197,7 +197,7 @@ export default function InvoiceScreen({ navigation, route }: Props) {
       >
         <TouchableOpacity style={styles.shareBtn} onPress={handleShare} activeOpacity={0.8}>
           <Ionicons name="share-outline" size={20} color={COLORS.primary} style={{ marginRight: 6 }} />
-          <AppText style={styles.shareBtnText}>Chia sẻ hóa đơn</AppText>
+          <AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.shareBtnText}>Chia sẻ hóa đơn</AppText>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

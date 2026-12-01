@@ -31,13 +31,11 @@ import GuestBookingsScreen from '../screens/guest/GuestBookingsScreen';
 import GuestProfileScreen from '../screens/guest/GuestProfileScreen';
 import GuestServicesScreen from '../screens/guest/GuestServicesScreen';
 import PortalPlaceholderScreen from '../screens/portal/PortalPlaceholderScreen';
-import NotificationsScreen from '../screens/portal/NotificationsScreen';
 
 export type CustomerTabParamList = {
   Home: { section?: string; ts?: number } | undefined;
   Rooms: { checkIn?: string; checkOut?: string; guests?: string; roomTypeId?: string; roomId?: string; ts?: number } | undefined;
   MyBookings: { targetId?: string; notificationType?: string } | undefined;
-  Notifications: { targetId?: string; notificationType?: string } | undefined;
   Contact: undefined;
   Profile: undefined;
   [portalRoute: string]: object | undefined;
@@ -52,7 +50,6 @@ const GuestServicesTab = GuestServicesScreen;
 
 const IMPLEMENTED: Record<string, React.ComponentType<any>> = {
   MyBookings: MyBookingsTab,
-  Notifications: NotificationsScreen,
   Profile: ProfileTab,
   GuestServices: GuestServicesTab,
   GuestOverview: GuestOverviewScreen,
@@ -96,7 +93,6 @@ export default function CustomerTabNavigator() {
       <Tab.Screen name="Contact" component={ContactScreen} />
       {/* portal pages (guest / staff / admin) — same bar for every role */}
       <Tab.Screen name="MyBookings" component={MyBookingsTab} />
-      <Tab.Screen name="Notifications" component={NotificationsScreen} />
       <Tab.Screen name="Profile" component={ProfileTab} />
       <Tab.Screen name="GuestServices" component={GuestServicesTab} />
       <Tab.Screen name="GuestOverview" component={GuestOverviewScreen} />

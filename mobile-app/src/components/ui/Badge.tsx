@@ -34,7 +34,7 @@ function Pill({ text, bg, fg, border, icon }: { text: string; bg: string; fg: st
   return (
     <View style={[s.pill, { backgroundColor: bg, borderColor: border || 'transparent', borderWidth: border ? 1 : 0 }]}>
       {icon ? <Ionicons name={icon as any} size={11} color={fg} /> : null}
-      <AppText style={[s.text, { color: fg }]}>{text}</AppText>
+      <AppText numberOfLines={1} style={[s.text, { color: fg }]}>{text}</AppText>
     </View>
   );
 }

@@ -610,7 +610,7 @@ export default function MyBookingsScreen() {
               onPress={handleCloseResultModal}
               activeOpacity={0.8}
             >
-              <AppText style={styles.resultCloseBtnText}>Đóng</AppText>
+              <AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.resultCloseBtnText}>Đóng</AppText>
             </TouchableOpacity>
           </View>
         </View>

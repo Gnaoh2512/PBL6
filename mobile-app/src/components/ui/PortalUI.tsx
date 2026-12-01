@@ -36,7 +36,7 @@ export function PageTitle({ title, subtitle, children, divider = true }: { title
 }
 /** button inside the .hc-title-actions group: equal share of the row */
 export const TitleAction = ({ style, ...p }: React.ComponentProps<typeof WButton>) => (
-  <WButton {...p} fullWidth={false} style={[{ flexGrow: 1, flexBasis: '47%', minWidth: 0 }, style as any]} />
+  <WButton {...p} fullWidth={false} style={[{ flexGrow: 1, flexBasis: '47%', minWidth: 0, paddingHorizontal: 10 }, style as any]} />
 );
 
 export function LoadingCard() {

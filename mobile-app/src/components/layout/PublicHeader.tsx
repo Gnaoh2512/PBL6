@@ -81,7 +81,7 @@ export default function PublicHeader({
               <AppText style={s.bookPillText}>Đặt phòng</AppText>
             </TouchableOpacity>
           )}
-          <TouchableOpacity style={[s.toggle, open && { backgroundColor: TINT_ACTIVE, borderColor: 'transparent' }]} onPress={() => setOpen((v) => !v)} accessibilityLabel="Mở hoặc đóng trình đơn">
+          <TouchableOpacity style={[s.toggle, open && { backgroundColor: TINT_ACTIVE }]} onPress={() => setOpen((v) => !v)} accessibilityLabel="Mở hoặc đóng trình đơn">
             <Ionicons name={open ? 'close' : 'menu'} size={20} color={COLORS.primary} />
           </TouchableOpacity>
         </View>
@@ -176,8 +176,8 @@ const s = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 0 },
   bookPill: { height: 36, paddingHorizontal: 16, borderRadius: 999, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
   bookPillText: { color: '#fff', fontSize: 12.5, fontFamily: FONTS.family.bodySemiBold },
-  toggle: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: COLORS.border, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
-  iconBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: COLORS.border, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  toggle: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 999, backgroundColor: 'rgba(15,38,45,0.42)' },
   menu: { position: 'absolute', left: 10, right: 10, zIndex: 1001, backgroundColor: '#fff', padding: 8, borderWidth: 1, borderColor: LINE, borderRadius: RADIUS.lg, shadowColor: 'rgb(15,38,45)', shadowOpacity: 0.22, shadowRadius: 25, shadowOffset: { width: 0, height: 22 }, elevation: 16 },
   menuItem: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 50, paddingVertical: 6, paddingHorizontal: 10, borderRadius: RADIUS.lg, marginBottom: 2 },

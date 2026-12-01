@@ -178,7 +178,7 @@ export default function HomeScreen() {
                 </View>
                 <TouchableOpacity style={s.searchBtn} onPress={searchRooms} activeOpacity={0.85}>
                   <Ionicons name="search" size={14} color="#fff" />
-                  <AppText style={s.searchBtnText}>Kiểm tra phòng trống</AppText>
+                  <AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={s.searchBtnText}>Kiểm tra phòng trống</AppText>
                 </TouchableOpacity>
               </View>
             </View>
@@ -226,7 +226,7 @@ export default function HomeScreen() {
             ) : rooms.length === 0 ? (
               <View style={s.stateCard}>
                 <AppText style={s.stateText}>{roomsError || 'Hiện chưa có hạng phòng khả dụng để hiển thị.'}</AppText>
-                <TouchableOpacity style={[s.outlineBtn, { marginTop: 14 }]} onPress={loadRooms}><AppText style={s.outlineBtnText}>Thử lại</AppText></TouchableOpacity>
+                <TouchableOpacity style={[s.outlineBtn, { marginTop: 14 }]} onPress={loadRooms}><AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={s.outlineBtnText}>Thử lại</AppText></TouchableOpacity>
               </View>
             ) : (
               <Zone style={{ gap: 23 }}>

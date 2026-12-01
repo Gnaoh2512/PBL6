@@ -3,7 +3,6 @@
 // so the badge is right before the inbox is ever opened.
 import React, { useEffect } from 'react';
 import { AppState, TouchableOpacity, View, StyleSheet } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../common/AppText';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -24,7 +23,7 @@ export function useUnreadCountSync() {
 }
 
 export default function NotificationBell({ size = 36 }: { size?: number }) {
-  const nav = useNavigation<any>();
+  const openInbox = useNotificationStore((st) => st.openInbox);
   const unread = useNotificationStore((st) => st.unreadCount);
   useUnreadCountSync();
 
@@ -32,7 +31,7 @@ export default function NotificationBell({ size = 36 }: { size?: number }) {
   return (
     <TouchableOpacity
       style={[s.btn, { width: size, height: size, borderRadius: size / 2 }]}
-      onPress={() => nav.navigate('CustomerTabs', { screen: 'Notifications' })}
+      onPress={openInbox}
       activeOpacity={0.7}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -48,7 +47,7 @@ export default function NotificationBell({ size = 36 }: { size?: number }) {
 }
 
 const s = StyleSheet.create({
-  btn: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: COLORS.border, backgroundColor: '#fff' },
+  btn: { alignItems: 'center', justifyContent: 'center' },
   count: { position: 'absolute', top: -6, right: -8, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: COLORS.error, alignItems: 'center', justifyContent: 'center' },
   countText: { color: '#fff', fontSize: 9, lineHeight: 12, fontFamily: FONTS.family.bodySemiBold },
 });

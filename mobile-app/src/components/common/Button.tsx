@@ -55,7 +55,7 @@ export default function Button({
           size="small"
         />
       ) : (
-        <AppText style={labelStyle}>{title}</AppText>
+        <AppText style={[{ flexShrink: 1 }, labelStyle]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{title}</AppText>
       )}
     </TouchableOpacity>
   );

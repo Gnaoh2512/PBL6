@@ -74,7 +74,7 @@ export default function ContactScreen() {
           <AppText style={styles.mapBannerAddr}>{HOTEL_INFO.address}</AppText>
           <TouchableOpacity style={styles.mapBtn} onPress={openMaps}>
             <Ionicons name="navigate" size={16} color={COLORS.surface} />
-            <AppText style={styles.mapBtnText}>Mở bản đồ</AppText>
+            <AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={styles.mapBtnText}>Mở bản đồ</AppText>
           </TouchableOpacity>
         </View>
 
