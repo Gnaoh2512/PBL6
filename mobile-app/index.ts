@@ -1,4 +1,5 @@
 import { registerRootComponent } from 'expo';
+import './src/services/notifications/backgroundHandler';
 
 import App from './App';
 

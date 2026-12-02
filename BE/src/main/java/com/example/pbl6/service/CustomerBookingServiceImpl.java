@@ -59,6 +59,7 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
     @org.springframework.context.annotation.Lazy
     private final VoucherService voucherService;
     private final AuditLogService auditLogService;
+    private final NotificationService notificationService;
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -438,6 +439,7 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
             canceledByAccount = accountRepository.findByUsername(canceledByUsername).orElse(null);
         }
 
+        boolean wasCanceled = BookingStatus.CANCELED.name().equalsIgnoreCase(booking.getStatus());
         booking.setStatus(BookingStatus.CANCELED.name());
         booking.setCancelReason(cancelReason);
         booking.setCanceledBy(canceledByAccount);
@@ -466,6 +468,12 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
                 inv.setCanceledAt(LocalDateTime.now());
                 invoiceRepository.save(inv);
             }
+        }
+        Customer customer = booking.getCustomer();
+        Account guestAccount = customer != null ? customer.getAccount() : null;
+        if (!wasCanceled && guestAccount != null) {
+            notificationService.notify(guestAccount.getAccountId(), "Booking canceled",
+                    "Booking " + booking.getBookingCode() + " was canceled", "BOOKING", Long.valueOf(booking.getBookingId()));
         }
     }
 
@@ -654,6 +662,7 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
                 .build();
         paymentRepository.save(payment);
 
+        boolean wasConfirmed = BookingStatus.CONFIRMED.name().equalsIgnoreCase(booking.getStatus());
         // Chỉ cập nhật booking.status = 'CONFIRMED' khi tổng tiền đã chuyển >= tiền cọc yêu cầu (khớp số tiền)
         if (cumulativeDepositPaid.compareTo(depositRequired) >= 0) {
             booking.setStatus(BookingStatus.CONFIRMED.name());
@@ -663,6 +672,12 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
             for (BookingRoom br : bookingRooms) {
                 br.setStatus(BookingStatus.CONFIRMED.name());
                 bookingRoomRepository.save(br);
+            }
+            Customer customer = booking.getCustomer();
+            Account guestAccount = customer != null ? customer.getAccount() : null;
+            if (!wasConfirmed && guestAccount != null) {
+                notificationService.notify(guestAccount.getAccountId(), "Booking confirmed",
+                        "Booking " + booking.getBookingCode() + " is confirmed", "BOOKING", Long.valueOf(booking.getBookingId()));
             }
             log.info("Xác nhận tiền cọc thành công cho đơn {}: Tổng cọc đã nhận {} >= Yêu cầu {}. Đã chuyển trạng thái CONFIRMED.",
                     booking.getBookingCode(), cumulativeDepositPaid, depositRequired);

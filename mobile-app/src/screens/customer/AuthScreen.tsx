@@ -1,457 +1,151 @@
+// Port of web LoginPage.jsx / RegisterPage.jsx (mobile view: visual panel hidden, brand on top of the card).
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View, ScrollView, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
+import { AppText } from '../../components/common/AppText';
+import { addToast } from '../../components/common/Toast';
 import { useAuthStore } from '../../store/useAuthStore';
 import { authService } from '../../services/authService';
-import Button from '../../components/common/Button';
-import { validateEmail, validatePhone } from '../../utils/validationUtils';
-import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/constants';
+import { PORTAL_HOME } from '../../navigation/portalConfig';
+import { portalTypeForRole } from '../../utils/roles';
+import { COLORS, FONTS, RADIUS } from '../../utils/constants';
+
+const BORDER = '#d3e1e4';
+const MUTED = '#6b7c80';
+const ACCENT = '#8fd3dd';
+
+function Field({ label, icon, required, children }: { label: string; icon: string; required?: boolean; children: (p: { style: any }) => React.ReactNode }) {
+  return (
+    <View style={{ marginBottom: 18 }}>
+      <AppText style={s.label}>{label.toUpperCase()}{required ? <AppText style={{ color: COLORS.error }}> *</AppText> : null}</AppText>
+      <View>
+        <Ionicons name={icon as any} size={15} color="#8a999c" style={s.leftIcon} />
+        {children({ style: s.input })}
+      </View>
+    </View>
+  );
+}
 
 export default function AuthScreen() {
   const insets = useSafeAreaInsets();
-  const [mode, setMode] = useState<'login' | 'register'>('login');
-
-  // Form fields
+  const nav = useNavigation<any>();
+  const route = useRoute<any>();
+  const setUser = useAuthStore((st) => st.setUser);
+  const [mode, setMode] = useState<'login' | 'register'>(route.params?.mode === 'register' ? 'register' : 'login');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-
+  const [email, setEmail] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [errorMessage, setErrorMessage] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const isLogin = mode === 'login';
 
-  const setUser = useAuthStore((s) => s.setUser);
+  const goHome = () => nav.navigate('CustomerTabs', { screen: 'Home' });
+  const switchMode = (m: 'login' | 'register') => { setMode(m); setShowPassword(false); };
 
-  const clearFieldError = (field: string) => {
-    if (fieldErrors[field]) {
-      setFieldErrors((prev) => {
-        const next = { ...prev };
-        delete next[field];
-        return next;
-      });
-    }
-  };
-
-  const handleLogin = async () => {
-    setErrorMessage('');
-    setSuccessMessage('');
-    const errors: Record<string, string> = {};
-
-    if (!username.trim()) {
-      errors.username = 'Vui lòng nhập tên đăng nhập hoặc email';
-    }
-    if (!password) {
-      errors.password = 'Vui lòng nhập mật khẩu';
-    }
-
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
-      return;
-    }
-    setFieldErrors({});
-
+  const submitLogin = async () => {
+    if (!username.trim() || !password) { addToast('Vui lòng nhập tên đăng nhập và mật khẩu', 'warning'); return; }
     setLoading(true);
     try {
       const user = await authService.login(username.trim(), password);
       setUser(user);
-    } catch (e: any) {
-      const msg =
-        e.response?.data?.message || e.message || 'Lỗi đăng nhập. Vui lòng kiểm tra lại.';
-      setErrorMessage(msg);
-    } finally {
-      setLoading(false);
-    }
+      addToast('Đăng nhập thành công! Đang chuyển hướng...', 'success');
+      nav.navigate('CustomerTabs', { screen: PORTAL_HOME[portalTypeForRole(user?.role)] });
+    } catch (e: any) { addToast(e?.response?.data?.message || e.message || 'Đăng nhập không thành công', 'error'); }
+    finally { setLoading(false); }
   };
-
-  const handleRegister = async () => {
-    setErrorMessage('');
-    setSuccessMessage('');
-    const errors: Record<string, string> = {};
-
-    if (!username.trim()) {
-      errors.username = 'Vui lòng nhập tên đăng nhập';
-    }
-    if (!fullName.trim()) {
-      errors.fullName = 'Vui lòng nhập họ và tên';
-    }
-    if (!email.trim()) {
-      errors.email = 'Vui lòng nhập email';
-    } else if (!validateEmail(email.trim())) {
-      errors.email = 'Email không đúng định dạng (VD: example@email.com)';
-    }
-    if (!phone.trim()) {
-      errors.phone = 'Vui lòng nhập số điện thoại';
-    } else if (!validatePhone(phone.trim())) {
-      errors.phone = 'Số điện thoại không hợp lệ (10 số, bắt đầu bằng 0)';
-    }
-    if (!password) {
-      errors.password = 'Vui lòng nhập mật khẩu';
-    } else if (password.length < 6) {
-      errors.password = 'Mật khẩu phải có ít nhất 6 ký tự';
-    }
-
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
-      return;
-    }
-    setFieldErrors({});
-
+  const submitRegister = async () => {
+    if (!username.trim() || !password || !fullName.trim()) { addToast('Vui lòng điền đầy đủ các thông tin bắt buộc (*)', 'warning'); return; }
     setLoading(true);
     try {
-      await authService.register(
-        username.trim(),
-        password,
-        fullName.trim(),
-        email.trim(),
-        phone.trim()
-      );
-      setSuccessMessage('Đăng ký thành công! Đang tự động đăng nhập...');
-
-      // Tự động đăng nhập
-      const loggedInUser = await authService.login(username.trim(), password);
-      setUser(loggedInUser);
-    } catch (e: any) {
-      const msg =
-        e.response?.data?.message || e.message || 'Lỗi đăng ký. Vui lòng thử lại.';
-      setErrorMessage(msg);
-    } finally {
-      setLoading(false);
-    }
+      await authService.register(username.trim(), password, fullName.trim(), email.trim(), phone.trim());
+      addToast('Đăng ký tài khoản thành công! Vui lòng đăng nhập.', 'success');
+      setPassword(''); switchMode('login');
+    } catch (e: any) { addToast(e?.response?.data?.message || e.message || 'Lỗi đăng ký tài khoản', 'error'); }
+    finally { setLoading(false); }
   };
-
-  const switchMode = (newMode: 'login' | 'register') => {
-    setMode(newMode);
-    setErrorMessage('');
-    setSuccessMessage('');
-    setFieldErrors({});
-  };
+  const submit = isLogin ? submitLogin : submitRegister;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={{ flex: 1, backgroundColor: '#f1f8fa' }}>
       <StatusBar style="dark" />
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={{ flex: 1 }}
-      >
-        <ScrollView
-          contentContainerStyle={[styles.scroll, { paddingBottom: SPACING.xl + insets.bottom }]}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.header}>
-            <View style={styles.logoBox}>
-              <Ionicons name="business" size={40} color={COLORS.surface} />
-            </View>
-            <Text style={styles.title}>Azure Bay Hotel</Text>
-            <Text style={styles.subtitle}>Where Luxury Meets the Sea</Text>
-          </View>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: 84 + insets.top - 20, paddingHorizontal: 24, paddingBottom: 44 + insets.bottom }} keyboardShouldPersistTaps="handled">
+          <TouchableOpacity onPress={goHome} style={[s.back, { top: 24 + insets.top }]} accessibilityLabel="Trang chủ">
+            <Ionicons name="arrow-back" size={14} color={MUTED} /><AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={s.backText}>Trang chủ</AppText>
+          </TouchableOpacity>
 
-          <View style={styles.formCard}>
-            <View style={styles.tabContainer}>
-              <TouchableOpacity
-                style={[styles.tab, mode === 'login' && styles.activeTab]}
-                onPress={() => switchMode('login')}
-              >
-                <Text style={[styles.tabText, mode === 'login' && styles.activeTabText]}>
-                  Đăng nhập
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.tab, mode === 'register' && styles.activeTab]}
-                onPress={() => switchMode('register')}
-              >
-                <Text style={[styles.tabText, mode === 'register' && styles.activeTabText]}>
-                  Đăng ký
-                </Text>
-              </TouchableOpacity>
+          <View style={{ width: '100%', maxWidth: isLogin ? 420 : 470, alignSelf: 'center' }}>
+            <TouchableOpacity onPress={goHome} style={s.brand} activeOpacity={0.8}>
+              <View style={s.mark}><Ionicons name="water" size={22} color={COLORS.primary} /></View>
+              <AppText style={s.brandText}>AZURE BAY</AppText>
+            </TouchableOpacity>
+
+            <View style={{ marginBottom: 30 }}>
+              <AppText style={s.h1}>{isLogin ? 'Đăng nhập' : 'Tạo tài khoản'}</AppText>
+              <View style={s.rule} />
+              <AppText style={s.sub}>{isLogin ? 'Truy cập hệ thống quản lý lưu trú Azure Bay' : 'Tích điểm và nhận ưu đãi độc quyền cho mỗi kỳ nghỉ tại Azure Bay'}</AppText>
             </View>
 
-            {errorMessage ? (
-              <View style={styles.errorBox}>
-                <Ionicons name="alert-circle" size={20} color={COLORS.error} />
-                <Text style={styles.errorText}>{errorMessage}</Text>
-              </View>
-            ) : null}
-
-            {successMessage ? (
-              <View style={styles.successBox}>
-                <Ionicons name="checkmark-circle" size={20} color={COLORS.success} />
-                <Text style={styles.successText}>{successMessage}</Text>
-              </View>
-            ) : null}
-
-            {/* Username */}
-            <View style={[styles.inputContainer, fieldErrors.username && styles.inputError]}>
-              <Ionicons
-                name="person-outline"
-                size={20}
-                color={fieldErrors.username ? COLORS.error : COLORS.textLight}
-                style={styles.inputIcon}
-              />
-              <TextInput
-                style={styles.input}
-                placeholder={mode === 'login' ? 'Tên đăng nhập hoặc email' : 'Tên đăng nhập'}
-                value={username}
-                onChangeText={(t) => {
-                  setUsername(t);
-                  clearFieldError('username');
-                }}
-                autoCapitalize="none"
-              />
-            </View>
-            {fieldErrors.username ? (
-              <Text style={styles.fieldErrorText}>{fieldErrors.username}</Text>
-            ) : null}
-
-            {mode === 'register' && (
+            <Field label={isLogin ? 'Tên đăng nhập' : 'Tên tài khoản (Username)'} icon="person-outline" required={!isLogin}>
+              {({ style }) => <TextInput style={style} placeholder={isLogin ? 'Nhập username' : 'ví dụ: nguyenvana'} placeholderTextColor="#a3b1b4" value={username} onChangeText={setUsername} autoCapitalize="none" autoComplete="username" />}
+            </Field>
+            <Field label="Mật khẩu" icon="lock-closed-outline" required={!isLogin}>
+              {({ style }) => (
+                <>
+                  <TextInput style={style} placeholder={isLogin ? '••••••••' : 'Tối thiểu 6 ký tự'} placeholderTextColor="#a3b1b4" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoCapitalize="none" autoComplete={isLogin ? 'current-password' : 'new-password'} />
+                  <TouchableOpacity onPress={() => setShowPassword((v) => !v)} accessibilityLabel={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} style={s.eye}><Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={17} color="#8a999c" /></TouchableOpacity>
+                </>
+              )}
+            </Field>
+            {!isLogin && (
               <>
-                {/* Full name */}
-                <View style={[styles.inputContainer, fieldErrors.fullName && styles.inputError]}>
-                  <Ionicons
-                    name="text-outline"
-                    size={20}
-                    color={fieldErrors.fullName ? COLORS.error : COLORS.textLight}
-                    style={styles.inputIcon}
-                  />
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Họ và tên"
-                    value={fullName}
-                    onChangeText={(t) => {
-                      setFullName(t);
-                      clearFieldError('fullName');
-                    }}
-                  />
-                </View>
-                {fieldErrors.fullName ? (
-                  <Text style={styles.fieldErrorText}>{fieldErrors.fullName}</Text>
-                ) : null}
-
-                {/* Email */}
-                <View style={[styles.inputContainer, fieldErrors.email && styles.inputError]}>
-                  <Ionicons
-                    name="mail-outline"
-                    size={20}
-                    color={fieldErrors.email ? COLORS.error : COLORS.textLight}
-                    style={styles.inputIcon}
-                  />
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Email"
-                    value={email}
-                    onChangeText={(t) => {
-                      setEmail(t);
-                      clearFieldError('email');
-                    }}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                  />
-                </View>
-                {fieldErrors.email ? (
-                  <Text style={styles.fieldErrorText}>{fieldErrors.email}</Text>
-                ) : null}
-
-                {/* Phone */}
-                <View style={[styles.inputContainer, fieldErrors.phone && styles.inputError]}>
-                  <Ionicons
-                    name="call-outline"
-                    size={20}
-                    color={fieldErrors.phone ? COLORS.error : COLORS.textLight}
-                    style={styles.inputIcon}
-                  />
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Số điện thoại"
-                    value={phone}
-                    onChangeText={(t) => {
-                      setPhone(t);
-                      clearFieldError('phone');
-                    }}
-                    keyboardType="phone-pad"
-                  />
-                </View>
-                {fieldErrors.phone ? (
-                  <Text style={styles.fieldErrorText}>{fieldErrors.phone}</Text>
-                ) : null}
+                <Field label="Họ và tên đầy đủ" icon="id-card-outline" required>
+                  {({ style }) => <TextInput style={style} placeholder="Nguyễn Văn A" placeholderTextColor="#a3b1b4" value={fullName} onChangeText={setFullName} autoComplete="name" />}
+                </Field>
+                <Field label="Số điện thoại" icon="call-outline">
+                  {({ style }) => <TextInput style={style} placeholder="0912345678" placeholderTextColor="#a3b1b4" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />}
+                </Field>
+                <Field label="Email" icon="mail-outline">
+                  {({ style }) => <TextInput style={style} placeholder="email@example.com" placeholderTextColor="#a3b1b4" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />}
+                </Field>
               </>
             )}
 
-            {/* Password */}
-            <View style={[styles.inputContainer, fieldErrors.password && styles.inputError]}>
-              <Ionicons
-                name="lock-closed-outline"
-                size={20}
-                color={fieldErrors.password ? COLORS.error : COLORS.textLight}
-                style={styles.inputIcon}
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="Mật khẩu"
-                value={password}
-                onChangeText={(t) => {
-                  setPassword(t);
-                  clearFieldError('password');
-                }}
-                secureTextEntry
-              />
+            <TouchableOpacity onPress={submit} disabled={loading} activeOpacity={0.85} style={[s.submit, loading && { opacity: 0.75 }]}>
+              {loading ? (<><ActivityIndicator size="small" color="#fff" /><AppText style={s.submitText}>{isLogin ? 'ĐANG XÁC THỰC...' : 'ĐANG XỬ LÝ...'}</AppText></>) : (<><AppText style={s.submitText}>{isLogin ? 'ĐĂNG NHẬP' : 'TẠO TÀI KHOẢN NGAY'}</AppText><Ionicons name="arrow-forward" size={15} color="#fff" /></>)}
+            </TouchableOpacity>
+
+            <View style={s.foot}>
+              <AppText style={{ color: MUTED, fontSize: 13 }}>{isLogin ? 'Chưa có tài khoản? ' : 'Đã có tài khoản? '}
+                <AppText onPress={() => switchMode(isLogin ? 'register' : 'login')} style={{ color: COLORS.primary, fontFamily: FONTS.family.bodySemiBold }}>{isLogin ? 'Đăng ký ngay' : 'Đăng nhập ngay'}</AppText>
+              </AppText>
             </View>
-            {fieldErrors.password ? (
-              <Text style={styles.fieldErrorText}>{fieldErrors.password}</Text>
-            ) : null}
-
-            {mode === 'login' && (
-              <TouchableOpacity style={styles.forgotPassword}>
-                <Text style={styles.forgotPasswordText}>Quên mật khẩu?</Text>
-              </TouchableOpacity>
-            )}
-
-            <Button
-              title={mode === 'login' ? 'Đăng Nhập' : 'Đăng Ký'}
-              onPress={mode === 'login' ? handleLogin : handleRegister}
-              loading={loading}
-              fullWidth
-              size="lg"
-              style={styles.submitBtn}
-            />
-
-            {mode === 'login' && (
-              <View style={styles.receptionHintBox}>
-                <Ionicons
-                  name="information-circle-outline"
-                  size={16}
-                  color="#B45309"
-                  style={{ marginRight: 6, marginTop: 1 }}
-                />
-                <Text style={styles.receptionHintText}>
-                  Khách đã đăng ký tại quầy lễ tân: dùng email làm tên đăng nhập, số điện thoại làm mật khẩu (nhập đúng như đã đăng ký).
-                </Text>
-              </View>
-            )}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: COLORS.background },
-  scroll: { padding: SPACING.lg, flexGrow: 1 },
-  header: { alignItems: 'center', marginTop: SPACING.xl, marginBottom: SPACING.xl },
-  logoBox: {
-    width: 80,
-    height: 80,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: SPACING.md,
-  },
-  title: { fontSize: 28, fontWeight: 'bold', color: COLORS.primary, marginBottom: 4 },
-  subtitle: { fontSize: FONTS.sizes.sm, color: COLORS.textLight, fontStyle: 'italic' },
-  formCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.xl,
-    padding: SPACING.lg,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 5,
-  },
-  tabContainer: {
-    flexDirection: 'row',
-    marginBottom: SPACING.xl,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.divider,
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: SPACING.md,
-    alignItems: 'center',
-  },
-  activeTab: { borderBottomWidth: 2, borderBottomColor: COLORS.primary },
-  tabText: { fontSize: FONTS.sizes.md, color: COLORS.textLight, fontWeight: '500' },
-  activeTabText: { color: COLORS.primary, fontWeight: 'bold' },
-  errorBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FEF2F2',
-    padding: SPACING.md,
-    borderRadius: RADIUS.md,
-    marginBottom: SPACING.md,
-    gap: SPACING.sm,
-  },
-  errorText: { color: COLORS.error, flex: 1, fontSize: FONTS.sizes.sm },
-  successBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ECFDF5',
-    padding: SPACING.md,
-    borderRadius: RADIUS.md,
-    marginBottom: SPACING.md,
-    gap: SPACING.sm,
-  },
-  successText: { color: COLORS.success, flex: 1, fontSize: FONTS.sizes.sm },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: RADIUS.md,
-    marginTop: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-    backgroundColor: COLORS.background,
-  },
-  inputError: {
-    borderColor: COLORS.error,
-    backgroundColor: '#FEF2F2',
-  },
-  fieldErrorText: {
-    color: COLORS.error,
-    fontSize: FONTS.sizes.xs,
-    marginTop: 4,
-    marginLeft: SPACING.xs,
-    marginBottom: SPACING.xs,
-  },
-  inputIcon: { marginRight: SPACING.sm },
-  input: {
-    flex: 1,
-    paddingVertical: SPACING.md,
-    fontSize: FONTS.sizes.md,
-    color: COLORS.text,
-    outlineStyle: 'none',
-  } as any,
-  forgotPassword: { alignSelf: 'flex-end', marginTop: SPACING.xs, marginBottom: SPACING.lg },
-  forgotPasswordText: { color: COLORS.primary, fontSize: FONTS.sizes.sm, fontWeight: '500' },
-  submitBtn: { marginTop: SPACING.md },
-  receptionHintBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: '#FEF3C7',
-    borderWidth: 1,
-    borderColor: '#FDE68A',
-    borderRadius: RADIUS.md,
-    padding: SPACING.sm + 2,
-    marginTop: SPACING.md,
-  },
-  receptionHintText: {
-    fontSize: FONTS.sizes.xs,
-    color: '#92400E',
-    flex: 1,
-    lineHeight: 18,
-  },
+const s = StyleSheet.create({
+  back: { position: 'absolute', right: 24, zIndex: 5, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  backText: { color: MUTED, fontSize: 12, fontFamily: FONTS.family.bodySemiBold, letterSpacing: 0.72 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 26 },
+  mark: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', shadowColor: COLORS.primaryDark, shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
+  brandText: { fontSize: 13, letterSpacing: 2.86, fontFamily: FONTS.family.bodyBold, color: COLORS.primaryDark },
+  h1: { color: COLORS.primaryDark, fontFamily: FONTS.family.heading, fontSize: 32, lineHeight: 35, letterSpacing: -0.64 },
+  rule: { width: '100%', maxWidth: 56, height: 2, marginTop: 16, marginBottom: 14, backgroundColor: COLORS.primary },
+  sub: { color: MUTED, fontSize: 14, lineHeight: 23 },
+  label: { marginBottom: 8, color: '#51646a', fontSize: 11, fontFamily: FONTS.family.bodyBold, letterSpacing: 1.32 },
+  leftIcon: { position: 'absolute', left: 15, top: 17, zIndex: 1 },
+  input: { height: 50, paddingLeft: 43, paddingRight: 46, color: COLORS.text, backgroundColor: '#fff', borderWidth: 1, borderColor: BORDER, borderRadius: RADIUS.sm, fontSize: 14, fontFamily: FONTS.family.body },
+  eye: { position: 'absolute', right: 6, top: 6, width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  submit: { height: 52, marginTop: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, backgroundColor: COLORS.primary, borderRadius: RADIUS.sm, shadowColor: '#19525f', shadowOpacity: 0.28, shadowRadius: 24, shadowOffset: { width: 0, height: 10 }, elevation: 6 },
+  submitText: { color: '#fff', fontSize: 13, fontFamily: FONTS.family.bodySemiBold, letterSpacing: 1.3 },
+  foot: { marginTop: 26, paddingTop: 22, borderTopWidth: 1, borderTopColor: 'rgba(25,82,95,0.12)', alignItems: 'center' },
 });

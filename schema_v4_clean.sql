@@ -627,3 +627,29 @@ BEGIN
 END$$
 
 DELIMITER ;
+
+CREATE TABLE IF NOT EXISTS device_token (
+    device_token_id INT AUTO_INCREMENT PRIMARY KEY,
+    account_id INT NOT NULL,
+    fcm_token VARCHAR(512) NOT NULL,
+    platform VARCHAR(20) NOT NULL DEFAULT 'android' COMMENT 'android',
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (account_id) REFERENCES account(account_id) ON DELETE CASCADE,
+    CONSTRAINT uq_device_token UNIQUE (fcm_token(255)),
+    INDEX idx_dt_account (account_id, is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS notification (
+    notification_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    account_id INT NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    body TEXT,
+    type VARCHAR(50) COMMENT 'MAINTENANCE | CLEANING | SERVICE_REQUEST | BOOKING',
+    target_id BIGINT NULL COMMENT 'id of the related request/booking',
+    is_read BOOLEAN DEFAULT FALSE,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (account_id) REFERENCES account(account_id) ON DELETE CASCADE,
+    INDEX idx_notif_account (account_id, is_read, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

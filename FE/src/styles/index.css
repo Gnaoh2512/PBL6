@@ -1,7 +1,7 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;1,400&display=swap");
 
 /* ============================================
-   Hotel California — Design System Tokens & Base
+   Azure Bay — Design System Tokens & Base
    ============================================ */
 
 :root {
@@ -67,11 +67,12 @@
   --hc-space-12: 48px;
   --hc-space-16: 64px;
 
-  /* ── Radius ── */
-  --hc-radius-sm: 6px;
-  --hc-radius-md: 10px;
-  --hc-radius-lg: 16px;
-  --hc-radius-xl: 24px;
+  /* ── Radius (Azure Bay architectural sharp-corner system — single source of truth) ── */
+  --hc-radius-none: 0px;
+  --hc-radius-sm: 2px;
+  --hc-radius-md: 2px;
+  --hc-radius-lg: 2px;
+  --hc-radius-xl: 2px;
   --hc-radius-full: 9999px;
 
   /* ── Shadows (elevation) ── */
@@ -374,38 +375,47 @@ a:hover {
 }
 
 /* Primary */
-.hc-btn-primary {
+.hc-btn-primary,
+a.hc-btn-primary {
   background: var(--hc-primary);
   color: var(--hc-text-on-primary);
   border-color: var(--hc-primary);
 }
-.hc-btn-primary:hover:not(:disabled) {
+.hc-btn-primary:hover:not(:disabled),
+a.hc-btn-primary:hover {
   background: var(--hc-primary-dark);
   border-color: var(--hc-primary-dark);
+  color: var(--hc-text-on-primary);
 }
 
 /* Secondary */
 
 /* Outline */
-.hc-btn-outline {
+.hc-btn-outline,
+a.hc-btn-outline {
   background: transparent;
   color: var(--hc-primary);
   border-color: var(--hc-border);
 }
-.hc-btn-outline:hover:not(:disabled) {
+.hc-btn-outline:hover:not(:disabled),
+a.hc-btn-outline:hover {
   background: var(--hc-primary-subtle);
   border-color: var(--hc-primary);
+  color: var(--hc-primary);
 }
 
 /* Destructive */
-.hc-btn-danger {
+.hc-btn-danger,
+a.hc-btn-danger {
   background: var(--hc-error);
   color: #fff;
   border-color: var(--hc-error);
 }
-.hc-btn-danger:hover:not(:disabled) {
+.hc-btn-danger:hover:not(:disabled),
+a.hc-btn-danger:hover {
   background: #a93226;
   border-color: #a93226;
+  color: #fff;
 }
 
 /* Ghost / text */
@@ -818,7 +828,7 @@ a:hover {
   color: var(--hc-text-muted);
 }
 
-.hc-empty-state i {
+.hc-empty-state > i {
   font-size: 3rem;
   margin-bottom: var(--hc-space-4);
   display: block;
@@ -1452,7 +1462,7 @@ a:hover {
 .u-notice-warn {
   align-items: flex-start !important;
   background: #fffbeb !important;
-  border-radius: 8px !important;
+  border-radius: var(--hc-radius-sm) !important;
   border: 1px solid #fef3c7 !important;
   color: #92400e !important;
   display: flex !important;

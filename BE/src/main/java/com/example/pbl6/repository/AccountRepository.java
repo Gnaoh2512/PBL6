@@ -14,6 +14,7 @@ public interface AccountRepository extends JpaRepository<Account, Integer> {
     boolean existsByUsername(String username);
     Optional<Account> findByEmail(String email);
     boolean existsByEmail(String email);
+    List<Account> findByRole_RoleCode(String roleCode);
 
     /** Active non-customer accounts that can be put on the work schedule. */
     @Query("""

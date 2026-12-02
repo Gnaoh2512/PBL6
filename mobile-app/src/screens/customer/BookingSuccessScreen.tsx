@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, Animated, Easing } from 'react-native';
+import { AppText, AppTextInput } from '../../components/common/AppText';
+import { View, StyleSheet } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
@@ -18,47 +19,36 @@ export default function BookingSuccessScreen() {
   const route = useRoute<Route>();
   const { bookingId } = route.params;
 
-  const scaleAnim = new Animated.Value(0);
-
-  useEffect(() => {
-    Animated.spring(scaleAnim, {
-      toValue: 1,
-      friction: 5,
-      tension: 80,
-      useNativeDriver: true,
-    }).start();
-  }, []);
-
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="dark" />
       <View style={[styles.container, { paddingBottom: SPACING.xl + insets.bottom }]}>
-        <Animated.View style={[styles.iconCircle, { transform: [{ scale: scaleAnim }] }]}>
+        <View style={styles.iconCircle}>
           <Ionicons name="checkmark" size={64} color={COLORS.surface} />
-        </Animated.View>
+        </View>
 
-        <Text style={styles.title}>Đặt phòng thành công!</Text>
-        <Text style={styles.subtitle}>
+        <AppText style={styles.title}>Đặt phòng thành công!</AppText>
+        <AppText style={styles.subtitle}>
           Yêu cầu đặt phòng của bạn đã được ghi nhận và đang chờ xác nhận từ khách sạn.
-        </Text>
+        </AppText>
 
         <View style={styles.bookingIdBox}>
-          <Text style={styles.bookingIdLabel}>Mã đặt phòng</Text>
-          <Text style={styles.bookingId}>{bookingId.toUpperCase()}</Text>
+          <AppText style={styles.bookingIdLabel}>Mã đặt phòng</AppText>
+          <AppText style={styles.bookingId}>{bookingId.toUpperCase()}</AppText>
         </View>
 
         <View style={styles.infoBox}>
           <View style={styles.infoRow}>
             <Ionicons name="mail-outline" size={16} color={COLORS.primary} />
-            <Text style={styles.infoText}>
+            <AppText style={styles.infoText}>
               Xác nhận sẽ được gửi qua email trong vòng 2 giờ.
-            </Text>
+            </AppText>
           </View>
           <View style={styles.infoRow}>
             <Ionicons name="call-outline" size={16} color={COLORS.primary} />
-            <Text style={styles.infoText}>
+            <AppText style={styles.infoText}>
               Khách sạn có thể liên hệ để xác nhận thêm thông tin.
-            </Text>
+            </AppText>
           </View>
         </View>
 
@@ -155,7 +145,7 @@ const styles = StyleSheet.create({
   bookingId: {
     fontSize: FONTS.sizes.xxl,
     fontWeight: FONTS.weights.bold,
-    color: COLORS.secondary,
+    color: COLORS.primary,
     letterSpacing: 2,
   },
   infoBox: {

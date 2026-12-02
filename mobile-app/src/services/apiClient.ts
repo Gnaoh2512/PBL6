@@ -2,6 +2,7 @@ import axios from 'axios';
 import { Alert, Platform } from 'react-native';
 import { API_BASE_URL } from '../utils/config';
 import { useAuthStore } from '../store/useAuthStore';
+import { clearPushTokenLocally } from './notifications/push';
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
@@ -18,7 +19,10 @@ export interface ApiResponse<T = any> {
   timestamp: string;
 }
 
-apiClient.interceptors.request.use((config) => {
+apiClient.interceptors.request.use(async (config) => {
+  if (!useAuthStore.persist.hasHydrated()) {
+    await useAuthStore.persist.rehydrate();
+  }
   const token = useAuthStore.getState().token;
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -51,7 +55,10 @@ apiClient.interceptors.response.use(
       }
 
       // Chỉ tự động đăng xuất nếu nhận 401 VÀ request đó có đính kèm token
-      if (status === 401 && hasToken) {
+      const skipLogout = error.config?.headers?.get?.('X-Skip-Auth-Logout') === 'true'
+        || error.config?.headers?.['X-Skip-Auth-Logout'] === 'true';
+      if (status === 401 && hasToken && !skipLogout) {
+        void clearPushTokenLocally();
         useAuthStore.getState().logout();
         if (Platform.OS === 'web') {
           window.alert('Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
