@@ -52,7 +52,10 @@ const CLEANING_STATUS_META = {
   CANCELED: { label: "Đã hủy", badge: "hc-badge-muted" },
 };
 
+const OPEN_CLEANING_STATUSES = ["PENDING", "IN_PROGRESS", "AWAITING_INSPECTION"];
+
 const CLEANING_STATUS_OPTIONS = [
+  { value: "OPEN", label: "Cần xử lý" },
   { value: "ALL", label: "Tất cả trạng thái dọn" },
   { value: "PENDING", label: "Chờ dọn" },
   { value: "IN_PROGRESS", label: "Đang dọn" },
@@ -160,7 +163,7 @@ export default function StaffRoomsPage() {
   const [searchQuery, setSearchQuery] = useState("");
 
   // Filters for cleaning requests
-  const [cleaningStatusFilter, setCleaningStatusFilter] = useState("ALL");
+  const [cleaningStatusFilter, setCleaningStatusFilter] = useState("OPEN"); // default: việc dọn phòng chưa hoàn tất
 
   // Strict Assignment Modal State
   const [assignModalOpen, setAssignModalOpen] = useState(false);
@@ -385,6 +388,7 @@ export default function StaffRoomsPage() {
 
   const filteredCleaning = cleaningRequests.filter((c) => {
     if (cleaningStatusFilter === "ALL") return true;
+    if (cleaningStatusFilter === "OPEN") return OPEN_CLEANING_STATUSES.includes(c.status);
     return c.status === cleaningStatusFilter;
   });
 

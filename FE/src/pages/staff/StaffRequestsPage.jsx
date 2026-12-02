@@ -54,7 +54,7 @@ const sortRequestsNewestFirst = (items) =>
 export default function StaffRequestsPage() {
   const { addToast } = useToast();
   const [requests, setRequests] = useState([]);
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState("PENDING"); // default: yêu cầu đang chờ tiếp nhận
   const [loading, setLoading] = useState(true);
   const [workingId, setWorkingId] = useState(null);
   const { hasRole } = useAuth();

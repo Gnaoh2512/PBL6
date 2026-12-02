@@ -59,6 +59,7 @@ public class WorkScheduleServiceImpl implements WorkScheduleService {
     private final ShiftRepository shiftRepository;
     private final CashierShiftRepository cashierShiftRepository;
     private final AuditLogService auditLogService;
+    private final NotificationService notificationService;
 
     // ------------------------------------------------------------------ reads
 
@@ -226,6 +227,8 @@ public class WorkScheduleServiceImpl implements WorkScheduleService {
         auditLogService.log(MODULE, "ASSIGN", TABLE, Long.valueOf(saved.getScheduleId()),
                 "Phân ca " + shiftLabel(shift) + " cho nhân viên " + staffLabel(account)
                         + " vào ngày " + request.getWorkDate());
+        notificationService.notifyCircle("New work shift", shiftLabel(shift) + " on " + request.getWorkDate(),
+                "SCHEDULE", Long.valueOf(saved.getScheduleId()), account);
 
         return WorkScheduleResponse.fromEntity(saved);
     }
@@ -267,6 +270,7 @@ public class WorkScheduleServiceImpl implements WorkScheduleService {
             }
         }
 
+        Account previousAccount = ws.getAccount();
         ws.setAccount(newAccount);
         ws.setShift(newShift);
         ws.setWorkDate(newDate);
@@ -283,6 +287,8 @@ public class WorkScheduleServiceImpl implements WorkScheduleService {
         }
 
         auditLogService.log(MODULE, "UPDATE", TABLE, Long.valueOf(id), before, describe(saved));
+        notificationService.notifyCircle("Work shift updated", shiftLabel(newShift) + " on " + newDate,
+                "SCHEDULE", Long.valueOf(id), newAccount, previousAccount);
         return WorkScheduleResponse.fromEntity(saved);
     }
 
@@ -329,6 +335,9 @@ public class WorkScheduleServiceImpl implements WorkScheduleService {
         auditLogService.log(MODULE, "BULK_ASSIGN", TABLE, (Long) null,
                 "Phân ca hàng loạt / lặp lại: " + shiftLabel(shift) + " cho " + accounts.size() + " nhân viên từ "
                         + startDate + " đến " + resolvedEndDate + " — " + summary(response));
+        notificationService.notifyCircle("Work schedule updated",
+                shiftLabel(shift) + " from " + startDate + " to " + resolvedEndDate,
+                "SCHEDULE", (Long) null, accounts.toArray(new Account[0]));
         return response;
     }
 
@@ -343,9 +352,12 @@ public class WorkScheduleServiceImpl implements WorkScheduleService {
         String desc = "Hủy phân ca trực ID #" + id + " của " +
                 (ws.getAccount() != null ? ws.getAccount().getFullName() : "nhân viên") +
                 " (ngày " + ws.getWorkDate() + ")";
+        Account scheduledAccount = ws.getAccount();
         workScheduleRepository.deleteById(id);
 
         auditLogService.log(MODULE, "DELETE", TABLE, Long.valueOf(id), desc);
+        notificationService.notifyCircle("Work shift canceled", "Your shift on " + ws.getWorkDate() + " was canceled",
+                "SCHEDULE", Long.valueOf(id), scheduledAccount);
     }
 
     // ---------------------------------------------------------------- helpers

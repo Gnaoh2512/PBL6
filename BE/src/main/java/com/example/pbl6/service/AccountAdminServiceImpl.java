@@ -26,6 +26,7 @@ public class AccountAdminServiceImpl implements AccountAdminService {
     private final ServiceUsageRepository serviceUsageRepository;
     private final ServiceRequestRepository serviceRequestRepository;
     private final BookingRoomRepository bookingRoomRepository;
+    private final NotificationService notificationService;
 
     @Override
     public List<Account> getAllAccounts() {
@@ -63,6 +64,9 @@ public class AccountAdminServiceImpl implements AccountAdminService {
 
         auditLogService.log("QUẢN TRỊ TÀI KHOẢN", "CREATE", "account", Long.valueOf(saved.getAccountId()),
                 "Tạo tài khoản mới: " + saved.getUsername() + " (Họ tên: " + saved.getFullName() + ", Vai trò: " + (role != null ? role.getRoleName() : roleCode) + ")");
+
+        notificationService.notifyCircle("Account created", "Account " + saved.getUsername() + " (" + saved.getFullName() + ") was created",
+                "ACCOUNT", Long.valueOf(saved.getAccountId()), saved);
 
         return saved;
     }
@@ -112,6 +116,8 @@ public class AccountAdminServiceImpl implements AccountAdminService {
                 "Cập nhật tài khoản: " + saved.getUsername() + " (Họ tên: " + saved.getFullName()
                         + ", Vai trò: " + (saved.getRole() != null ? saved.getRole().getRoleCode() : "—")
                         + ", Trạng thái: " + saved.getStatus() + ")");
+        notificationService.notifyCircle("Account updated", "Account " + saved.getUsername() + " was updated",
+                "ACCOUNT", Long.valueOf(saved.getAccountId()), saved);
         return saved;
     }
 
@@ -128,6 +134,8 @@ public class AccountAdminServiceImpl implements AccountAdminService {
         Account saved = accountRepository.save(account);
         auditLogService.log("QUẢN TRỊ TÀI KHOẢN", "DEACTIVATE", "account", Long.valueOf(saved.getAccountId()),
                 "Vô hiệu hóa tài khoản: " + saved.getUsername());
+        notificationService.notifyCircle("Account deactivated", "Account " + saved.getUsername() + " was deactivated",
+                "ACCOUNT", Long.valueOf(saved.getAccountId()), saved);
         return saved;
     }
 

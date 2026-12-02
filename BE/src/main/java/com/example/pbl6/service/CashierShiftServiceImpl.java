@@ -42,6 +42,7 @@ public class CashierShiftServiceImpl implements CashierShiftService {
     private final AuditLogService auditLogService;
     private final PaymentRepository paymentRepository;
     private final BookingRoomRepository bookingRoomRepository;
+    private final NotificationService notificationService;
 
     @Override
     @Transactional
@@ -82,6 +83,8 @@ public class CashierShiftServiceImpl implements CashierShiftService {
 
         auditLogService.log(account, "THU NGÂN", "OPEN_SHIFT", "cashier_shift", Long.valueOf(saved.getCashierShiftId()),
                 "Mở ca thu ngân chung #" + saved.getCashierShiftId() + " - Tiền mặt đầu ca: " + request.getOpeningCash() + " VNĐ");
+        notificationService.notifyCircle("Cashier shift opened", "Shift #" + saved.getCashierShiftId() + " opened by " + account.getFullName(),
+                "CASHIER", Long.valueOf(saved.getCashierShiftId()));
 
         return buildDetailedResponse(saved);
     }
@@ -113,6 +116,8 @@ public class CashierShiftServiceImpl implements CashierShiftService {
         auditLogService.log(userDetails.getAccount(), "THU NGÂN", "CLOSE_SHIFT", "cashier_shift", Long.valueOf(saved.getCashierShiftId()),
                 "Đóng ca thu ngân #" + saved.getCashierShiftId() + " - Tiền mặt thực tế kiểm đếm: " + request.getClosingCashActual() + " VNĐ" +
                         (receivedBy != null ? " (Bàn giao cho: " + receivedBy.getFullName() + ")" : ""));
+        notificationService.notifyCircle("Cashier shift closed", "Shift #" + saved.getCashierShiftId() + " closed",
+                "CASHIER", Long.valueOf(saved.getCashierShiftId()), receivedBy);
 
         return buildDetailedResponse(saved);
     }

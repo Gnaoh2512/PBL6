@@ -130,10 +130,8 @@ public class RoomCleaningServiceImpl implements RoomCleaningService {
         auditLogService.log(requester, "BUỒNG PHÒNG", "CREATE_CLEANING", "roomcleaning_request", Long.valueOf(saved.getCleaningId()),
                 "Tạo yêu cầu dọn phòng " + room.getRoomNumber() + " (Mức độ: " + priority + ")");
 
-        if (saved.getAssignedTo() != null) {
-            notificationService.notify(saved.getAssignedTo().getAccountId(), "New cleaning task",
-                    "Room " + room.getRoomNumber() + " needs cleaning", "CLEANING", Long.valueOf(saved.getCleaningId()));
-        }
+        notificationService.notifyCircle("New cleaning request", "Room " + room.getRoomNumber() + " needs cleaning",
+                "CLEANING", Long.valueOf(saved.getCleaningId()), saved.getAssignedTo(), saved.getRequestedBy());
         return RoomCleaningResponse.fromEntity(saved);
     }
 
@@ -171,9 +169,8 @@ public class RoomCleaningServiceImpl implements RoomCleaningService {
                 "Phân công nhân viên " + staff.getFullName() + " dọn phòng " + (req.getRoom() != null ? req.getRoom().getRoomNumber() : "")
                         + " (" + oldStatus + " → IN_PROGRESS)");
 
-        notificationService.notify(staff.getAccountId(), "New cleaning task",
-                "Room " + (saved.getRoom() != null ? saved.getRoom().getRoomNumber() : "") + " needs cleaning",
-                "CLEANING", Long.valueOf(saved.getCleaningId()));
+        notificationService.notifyCircle("Cleaning task assigned", describeRoom(saved) + " → " + staff.getFullName(),
+                "CLEANING", Long.valueOf(saved.getCleaningId()), staff, saved.getRequestedBy());
         return RoomCleaningResponse.fromEntity(saved);
     }
 
@@ -222,6 +219,9 @@ public class RoomCleaningServiceImpl implements RoomCleaningService {
 
         RoomCleaningRequest saved = cleaningRepository.save(req);
         auditLogService.log("BUỒNG PHÒNG", action, "roomcleaning_request", Long.valueOf(saved.getCleaningId()), details);
+        notificationService.notifyCircle(ownOnly ? "Cleaning awaiting inspection" : "Cleaning completed",
+                describeRoom(saved), "CLEANING", Long.valueOf(saved.getCleaningId()),
+                saved.getAssignedTo(), saved.getRequestedBy());
         return RoomCleaningResponse.fromEntity(saved);
     }
 
@@ -241,6 +241,8 @@ public class RoomCleaningServiceImpl implements RoomCleaningService {
         auditLogService.log("BUỒNG PHÒNG", "APPROVE_CLEANING", "roomcleaning_request", Long.valueOf(saved.getCleaningId()),
                 "Duyệt phòng " + (req.getRoom() != null ? req.getRoom().getRoomNumber() : "#" + id)
                         + " đạt chuẩn, phòng sẵn sàng đón khách (AWAITING_INSPECTION → COMPLETED) bởi " + actorUsername);
+        notificationService.notifyCircle("Cleaning approved", describeRoom(saved),
+                "CLEANING", Long.valueOf(saved.getCleaningId()), saved.getAssignedTo(), saved.getRequestedBy());
         return RoomCleaningResponse.fromEntity(saved);
     }
 
@@ -262,6 +264,8 @@ public class RoomCleaningServiceImpl implements RoomCleaningService {
         auditLogService.log("BUỒNG PHÒNG", "REJECT_CLEANING", "roomcleaning_request", Long.valueOf(saved.getCleaningId()),
                 "Trả lại phòng " + (req.getRoom() != null ? req.getRoom().getRoomNumber() : "#" + id)
                         + " để dọn lại (AWAITING_INSPECTION → IN_PROGRESS) bởi " + actorUsername + " — " + remark);
+        notificationService.notifyCircle("Cleaning rejected", describeRoom(saved) + " — " + remark,
+                "CLEANING", Long.valueOf(saved.getCleaningId()), saved.getAssignedTo(), saved.getRequestedBy());
         return RoomCleaningResponse.fromEntity(saved);
     }
 
@@ -273,6 +277,12 @@ public class RoomCleaningServiceImpl implements RoomCleaningService {
         cleaningRepository.delete(req);
         auditLogService.log("BUỒNG PHÒNG", "DELETE_CLEANING", "roomcleaning_request", Long.valueOf(id),
                 "Xóa yêu cầu dọn phòng #" + id + " bởi " + actorUsername);
+        notificationService.notifyCircle("Cleaning request deleted", describeRoom(req),
+                "CLEANING", Long.valueOf(id), req.getAssignedTo(), req.getRequestedBy());
+    }
+
+    private String describeRoom(RoomCleaningRequest req) {
+        return "Room " + (req.getRoom() != null ? req.getRoom().getRoomNumber() : "#" + req.getCleaningId());
     }
 
     private void releaseRoomAfterCleaning(Room room) {

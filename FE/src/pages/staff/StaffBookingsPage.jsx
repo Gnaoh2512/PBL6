@@ -22,7 +22,7 @@ export default function StaffBookingsPage() {
   const { addToast } = useToast();
   const [bookings, setBookings] = useState([]);
   const [keyword, setKeyword] = useState("");
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState("PENDING_DEPOSIT"); // default: đặt phòng đang chờ xử lý cọc
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState("");
 

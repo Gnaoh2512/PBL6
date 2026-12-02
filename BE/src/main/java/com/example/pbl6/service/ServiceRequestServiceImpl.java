@@ -110,11 +110,8 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         auditLogService.log(account, "YÊU CẦU DỊCH VỤ", "ORDER", "service_request", Long.valueOf(saved.getServiceRequestId()),
                 "Đặt dịch vụ: " + service.getServiceName() + " x" + qty + " cho phòng " + room.getRoomNumber() + " (Đơn đặt: " + booking.getBookingCode() + ")");
 
-        if (saved.getAssignedTo() != null) {
-            notificationService.notify(saved.getAssignedTo().getAccountId(), "New service request",
-                    service.getServiceName() + " for room " + room.getRoomNumber(), "SERVICE_REQUEST",
-                    Long.valueOf(saved.getServiceRequestId()));
-        }
+        notificationService.notifyCircle("New service request", serviceRequestSummary(saved), "SERVICE_REQUEST",
+                Long.valueOf(saved.getServiceRequestId()), saved.getAssignedTo(), guestAccountOf(saved));
         return loyaltyBenefitSupport.toResponse(saved);
     }
 
@@ -218,7 +215,7 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         auditLogService.log("YÊU CẦU DỊCH VỤ", "COMPLETE", "service_request", Long.valueOf(saved.getServiceRequestId()),
                 "Hoàn thành phục vụ yêu cầu dịch vụ #" + requestId + " (Đang giao → Hoàn tất) bởi nhân viên " + staffUsername);
 
-        notifyServiceRequestCustomer(saved);
+        notifyServiceRequestCircle(saved);
         return loyaltyBenefitSupport.toResponse(saved);
     }
 
@@ -257,8 +254,9 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
 
         auditLogService.log(staff, "YÊU CẦU DỊCH VỤ", "CLAIM", "service_request", Long.valueOf(saved.getServiceRequestId()),
                 "Nhân viên " + staff.getFullName() + " (" + staff.getUsername() + ") nhận yêu cầu dịch vụ #" + requestId + " (Chờ xử lý → Đang giao)");
-        notificationService.notify(staff.getAccountId(), "New service request",
-                serviceRequestSummary(saved), "SERVICE_REQUEST", Long.valueOf(saved.getServiceRequestId()));
+        notificationService.notifyCircle("Service request claimed",
+                serviceRequestSummary(saved) + " — " + staff.getFullName(), "SERVICE_REQUEST",
+                Long.valueOf(saved.getServiceRequestId()), staff, guestAccountOf(saved));
         return loyaltyBenefitSupport.toResponse(saved);
     }
 
@@ -288,8 +286,8 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
 
         auditLogService.log("YÊU CẦU DỊCH VỤ", "ASSIGN", "service_request", Long.valueOf(saved.getServiceRequestId()),
                 "Phân công nhân viên " + staff.getFullName() + " phục vụ yêu cầu dịch vụ #" + requestId + " (" + oldStatus + " → DELIVERING, bởi " + actorUsername + ")");
-        notificationService.notify(staff.getAccountId(), "New service request",
-                serviceRequestSummary(saved), "SERVICE_REQUEST", Long.valueOf(saved.getServiceRequestId()));
+        notificationService.notifyCircle("New service request", serviceRequestSummary(saved), "SERVICE_REQUEST",
+                Long.valueOf(saved.getServiceRequestId()), staff, guestAccountOf(saved));
         return loyaltyBenefitSupport.toResponse(saved);
     }
 
@@ -314,18 +312,23 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
 
         auditLogService.log("YÊU CẦU DỊCH VỤ", "CANCEL", "service_request", Long.valueOf(saved.getServiceRequestId()),
                 "Hủy yêu cầu dịch vụ #" + requestId + " (" + oldStatus + " → CANCELED) bởi " + username);
-        notifyServiceRequestCustomer(saved);
+        notifyServiceRequestCircle(saved);
         return loyaltyBenefitSupport.toResponse(saved);
     }
 
-    private void notifyServiceRequestCustomer(ServiceRequest request) {
+    private Account guestAccountOf(ServiceRequest request) {
         Customer customer = request.getCustomer();
-        Account account = customer != null ? customer.getAccount() : null;
-        String status = request.getStatus();
-        if (account != null && account.getAccountId() != null && StringUtils.hasText(status)) {
-            notificationService.notify(account.getAccountId(), "Your service request was updated",
-                    "Your request is " + status, "SERVICE_REQUEST", Long.valueOf(request.getServiceRequestId()));
+        return customer != null ? customer.getAccount() : null;
+    }
+
+    /** Status change: the guest, the assigned staff member and admin/manager - nobody else. */
+    private void notifyServiceRequestCircle(ServiceRequest request) {
+        if (!StringUtils.hasText(request.getStatus())) {
+            return;
         }
+        notificationService.notifyCircle("Service request updated",
+                serviceRequestSummary(request) + " is " + request.getStatus(), "SERVICE_REQUEST",
+                Long.valueOf(request.getServiceRequestId()), request.getAssignedTo(), guestAccountOf(request));
     }
 
     private String serviceRequestSummary(ServiceRequest request) {

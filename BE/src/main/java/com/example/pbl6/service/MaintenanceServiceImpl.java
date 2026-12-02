@@ -67,14 +67,9 @@ public class MaintenanceServiceImpl implements MaintenanceService {
         auditLogService.log(reporter, "BẢO TRÌ", "REPORT", "maintenance_request", Long.valueOf(saved.getRequestId()),
                 "Báo hỏng phòng " + room.getRoomNumber() + ": " + dto.getTitle() + " (Mức độ: " + priority + ")");
 
-        if (saved.getAssignedTo() != null) {
-            notificationService.notify(saved.getAssignedTo().getAccountId(), "New maintenance task", saved.getTitle(),
-                    "MAINTENANCE", Long.valueOf(saved.getRequestId()));
-        } else {
-            accountRepository.findByRole_RoleCode("ROLE_MANAGER").forEach(manager ->
-                    notificationService.notify(manager.getAccountId(), "New maintenance task", saved.getTitle(),
-                            "MAINTENANCE", Long.valueOf(saved.getRequestId())));
-        }
+        notificationService.notifyCircle("New maintenance request",
+                "Room " + room.getRoomNumber() + ": " + saved.getTitle(),
+                "MAINTENANCE", Long.valueOf(saved.getRequestId()), saved.getAssignedTo(), reporter);
         return MaintenanceRequestResponse.fromEntity(saved);
     }
 
@@ -152,8 +147,9 @@ public class MaintenanceServiceImpl implements MaintenanceService {
                 "Phân công kỹ thuật viên " + tech.getFullName() + " (" + tech.getUsername() + ") xử lý yêu cầu bảo trì phòng " +
                         (saved.getRoom() != null ? saved.getRoom().getRoomNumber() : "N/A") + " (" + oldStatus + " → IN_PROGRESS)");
 
-        notificationService.notify(tech.getAccountId(), "New maintenance task", saved.getTitle(),
-                "MAINTENANCE", Long.valueOf(saved.getRequestId()));
+        notificationService.notifyCircle("Maintenance task assigned",
+                saved.getTitle() + " → " + tech.getFullName(),
+                "MAINTENANCE", Long.valueOf(saved.getRequestId()), tech, saved.getReportedBy());
         return MaintenanceRequestResponse.fromEntity(saved);
     }
 
@@ -192,9 +188,9 @@ public class MaintenanceServiceImpl implements MaintenanceService {
                 "Kỹ thuật viên " + technicianUsername + " hoàn tất xử lý bảo trì #" + requestId +
                         (dto != null && dto.getResolutionNote() != null ? ": " + dto.getResolutionNote() : ""));
 
-        Account recipient = saved.getConfirmedBy() != null ? saved.getConfirmedBy() : saved.getReportedBy();
-        notificationService.notify(recipient != null ? recipient.getAccountId() : null, "Maintenance completed",
-                saved.getTitle(), "MAINTENANCE", Long.valueOf(saved.getRequestId()));
+        notificationService.notifyCircle("Maintenance completed", saved.getTitle(),
+                "MAINTENANCE", Long.valueOf(saved.getRequestId()),
+                saved.getAssignedTo(), saved.getReportedBy(), saved.getConfirmedBy());
         return MaintenanceRequestResponse.fromEntity(saved);
     }
 
@@ -237,6 +233,10 @@ public class MaintenanceServiceImpl implements MaintenanceService {
 
         auditLogService.log(confirmer, "BẢO TRÌ", "CONFIRM", "maintenance_request", Long.valueOf(saved.getRequestId()),
                 "Xác nhận nghiệm thu bảo trì #" + requestId + " bởi " + confirmer.getFullName() + " (" + confirmer.getUsername() + ")");
+
+        notificationService.notifyCircle("Maintenance confirmed", saved.getTitle(),
+                "MAINTENANCE", Long.valueOf(saved.getRequestId()),
+                saved.getAssignedTo(), saved.getReportedBy(), confirmer);
 
         return MaintenanceRequestResponse.fromEntity(saved);
     }

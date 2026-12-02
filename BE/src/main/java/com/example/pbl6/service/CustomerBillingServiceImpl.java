@@ -192,6 +192,12 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
         log.info("Khách phòng {} (Đơn {}) đã order {} x {} (Tổng: {}đ)",
                 booking.getBookingCode(), serviceEntity.getServiceName(), quantity, totalPrice);
 
+        Customer orderingGuest = booking.getCustomer();
+        notificationService.notifyCircle("New service order",
+                serviceEntity.getServiceName() + " x" + quantity + " (Booking " + booking.getBookingCode() + ")",
+                "SERVICE_REQUEST", Long.valueOf(booking.getBookingId()),
+                orderingGuest != null ? orderingGuest.getAccount() : null);
+
         return mapToServiceUsageResponse(savedUsage);
     }
 
@@ -359,6 +365,10 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
         log.info("Check-in thành công cho khách đơn {}. Phòng chuyển sang OCCUPIED.", bookingCode);
         auditLogService.log("ĐẶT PHÒNG", "CHECK_IN", "booking", Long.valueOf(booking.getBookingId()),
                 "Lễ tân " + staffUsername + " thực hiện Check-in nhận phòng cho đơn đặt phòng " + bookingCode);
+
+        Customer checkedInGuest = booking.getCustomer();
+        notificationService.notifyCircle("Guest checked in", "Booking " + bookingCode + " checked in", "BOOKING",
+                Long.valueOf(booking.getBookingId()), checkedInGuest != null ? checkedInGuest.getAccount() : null);
     }
 
     @Override
@@ -479,6 +489,11 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
         auditLogService.log(cashierAccount, "ĐẶT PHÒNG", "CHECK_OUT", "booking", Long.valueOf(booking.getBookingId()),
                 "Tất toán hóa đơn & Check-out phòng cho đơn " + bookingCode + " (Thu ngân: " + (cashierAccount != null ? cashierAccount.getUsername() : cashierUsername) +
                         ", Phương thức: " + (request != null ? request.getPaymentMethod() : "CASH") + ", Tổng thanh toán: " + folio.getTotalAmount() + " VNĐ)");
+
+        Customer checkedOutGuest = booking.getCustomer();
+        notificationService.notifyCircle("Guest checked out", "Booking " + bookingCode + " settled and checked out",
+                "BOOKING", Long.valueOf(booking.getBookingId()),
+                checkedOutGuest != null ? checkedOutGuest.getAccount() : null);
 
         // Tự động tích điểm và nâng hạng hội viên Coastal Bay Club
         try {
@@ -750,10 +765,9 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
 
         Customer customer = booking.getCustomer();
         Account guestAccount = customer != null ? customer.getAccount() : null;
-        if (guestAccount != null) {
-            notificationService.notify(guestAccount.getAccountId(), "Booking canceled",
-                    "Booking " + booking.getBookingCode() + " was canceled", "BOOKING", Long.valueOf(booking.getBookingId()));
-        }
+        notificationService.notifyCircle("Booking canceled",
+                "Booking " + booking.getBookingCode() + " was canceled", "BOOKING",
+                Long.valueOf(booking.getBookingId()), guestAccount);
 
         String finalMessage = "Hủy đơn đặt phòng thành công. " + messageDetail;
         log.info("Đơn {}: {}", bookingCode, finalMessage);

@@ -49,6 +49,7 @@ public class StaffBookingServiceImpl implements StaffBookingService {
     private final CustomerBookingService customerBookingService;
     private final VoucherService voucherService;
     private final AuditLogService auditLogService;
+    private final NotificationService notificationService;
 
     @Override
     @Transactional
@@ -247,6 +248,10 @@ public class StaffBookingServiceImpl implements StaffBookingService {
                         " (Phòng " + room.getRoomNumber() + ", " + checkInDate + " ➔ " + checkOutDate +
                         ", Thu tiền: " + amountPaid + " VNĐ, Check-in ngay: " + (checkInImmediately ? "Có" : "Không") +
                         ", Tạo tài khoản: " + (accountCreated ? "Có" : "Không") + ")");
+
+        notificationService.notifyCircle("Walk-in booking created",
+                "Booking " + bookingCode + " for " + customer.getFullName() + " (Room " + room.getRoomNumber() + ")",
+                "BOOKING", Long.valueOf(savedBooking.getBookingId()), guestAccount);
 
         if (accountCreated && guestAccount != null) {
             auditLogService.log(staffAccount, "TÀI KHOẢN", "CREATE_GUEST_ACCOUNT", "account",

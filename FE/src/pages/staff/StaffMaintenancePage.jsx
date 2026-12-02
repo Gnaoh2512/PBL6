@@ -61,13 +61,25 @@ const stepIndexOf = (request) => {
   return 0;
 };
 
+const PRIORITY_RANK = { URGENT: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+const STATUS_RANK = { OPEN: 0, IN_PROGRESS: 1, DONE: 2, CONFIRMED: 3 };
+
+// Việc cần làm trước: chưa xong lên đầu, rồi theo mức ưu tiên, rồi mới nhất
+const sortByUrgency = (items) =>
+  [...items].sort(
+    (a, b) =>
+      (STATUS_RANK[a.status] ?? 9) - (STATUS_RANK[b.status] ?? 9) ||
+      (PRIORITY_RANK[a.priority] ?? 9) - (PRIORITY_RANK[b.priority] ?? 9) ||
+      (Date.parse(b.reportedAt || "") || 0) - (Date.parse(a.reportedAt || "") || 0),
+  );
+
 export default function StaffMaintenancePage() {
   const { hasRole } = useAuth();
   const { addToast } = useToast();
   const [requests, setRequests] = useState([]);
   const [rooms, setRooms] = useState([]);
   const [technicians, setTechnicians] = useState([]);
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState("OPEN"); // default: việc đang chờ xử lý
   const [priority, setPriority] = useState("");
   const [roomFilter, setRoomFilter] = useState("");
   const [loading, setLoading] = useState(true);
@@ -97,7 +109,7 @@ export default function StaffMaintenancePage() {
         apiCall(`/api/staff/maintenance/requests${query}`, { silentError: true }),
         canReport ? apiCall("/api/admin/rooms", { silentError: true }) : Promise.resolve(null),
       ]);
-      setRequests(requestResult.status === "fulfilled" && requestResult.value?.success ? requestResult.value.data || [] : []);
+      setRequests(sortByUrgency(requestResult.status === "fulfilled" && requestResult.value?.success ? requestResult.value.data || [] : []));
       setRooms(roomResult.status === "fulfilled" && roomResult.value?.success ? roomResult.value.data || [] : []);
     } catch (error) {
       addToast(error.message || "Không thể tải yêu cầu bảo trì.", "error");

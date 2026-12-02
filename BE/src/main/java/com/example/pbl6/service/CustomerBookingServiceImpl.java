@@ -163,6 +163,10 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
                 "Đặt phòng trực tuyến: " + bookingCode + " (Phòng " + room.getRoomNumber() + ", " + checkInDate + " ➔ " + checkOutDate +
                         ", Cọc: " + depositRequired + " VNĐ, Tiền phòng: " + discountedCharge + " VNĐ)");
 
+        notificationService.notifyCircle("New booking",
+                "Booking " + bookingCode + " (Room " + room.getRoomNumber() + ")",
+                "BOOKING", Long.valueOf(savedBooking.getBookingId()), customer.getAccount());
+
         return mapToDetailResponse(savedBooking, bookingRoom, qrInfo);
     }
 
@@ -408,9 +412,10 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
         }
         Customer customer = booking.getCustomer();
         Account guestAccount = customer != null ? customer.getAccount() : null;
-        if (!wasCanceled && guestAccount != null) {
-            notificationService.notify(guestAccount.getAccountId(), "Booking canceled",
-                    "Booking " + booking.getBookingCode() + " was canceled", "BOOKING", Long.valueOf(booking.getBookingId()));
+        if (!wasCanceled) {
+            notificationService.notifyCircle("Booking canceled",
+                    "Booking " + booking.getBookingCode() + " was canceled", "BOOKING",
+                    Long.valueOf(booking.getBookingId()), guestAccount);
         }
     }
 
@@ -438,6 +443,11 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
                 br.setStatus(BookingStatus.EXPIRED.name());
                 bookingRoomRepository.save(br);
             }
+
+            Customer expiredCustomer = booking.getCustomer();
+            notificationService.notifyCircle("Booking expired",
+                    "Booking " + booking.getBookingCode() + " expired: deposit not received in time", "BOOKING",
+                    Long.valueOf(booking.getBookingId()), expiredCustomer != null ? expiredCustomer.getAccount() : null);
         }
 
         return overdueBookings.size();
@@ -539,9 +549,10 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
             }
             Customer customer = booking.getCustomer();
             Account guestAccount = customer != null ? customer.getAccount() : null;
-            if (!wasConfirmed && guestAccount != null) {
-                notificationService.notify(guestAccount.getAccountId(), "Booking confirmed",
-                        "Booking " + booking.getBookingCode() + " is confirmed", "BOOKING", Long.valueOf(booking.getBookingId()));
+            if (!wasConfirmed) {
+                notificationService.notifyCircle("Booking confirmed",
+                        "Booking " + booking.getBookingCode() + " is confirmed", "BOOKING",
+                        Long.valueOf(booking.getBookingId()), guestAccount);
             }
             log.info("Xác nhận tiền cọc thành công cho đơn {}: Tổng cọc đã nhận {} >= Yêu cầu {}. Đã chuyển trạng thái CONFIRMED.",
                     booking.getBookingCode(), cumulativeDepositPaid, depositRequired);
