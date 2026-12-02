@@ -24,4 +24,12 @@ public interface AccountRepository extends JpaRepository<Account, Integer> {
             order by r.roleCode asc, a.fullName asc
             """)
     List<Account> findSchedulableStaff();
+
+    @Query("""
+            select count(a) from Account a
+              join a.role r
+            where upper(r.roleCode) = 'ROLE_ADMIN'
+              and (a.status is null or upper(a.status) = 'ACTIVE')
+            """)
+    long countActiveAdmins();
 }

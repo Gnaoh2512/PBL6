@@ -14,6 +14,13 @@ public interface CustomerBookingService {
     BookingDetailResponse createBooking(BookingCreateRequest request, String currentUsername);
 
     /**
+     * Tạo đơn đặt phòng mới có hỗ trợ Idempotency-Key chống bấm đúp / gửi lặp khi mạng lag
+     */
+    default BookingDetailResponse createBooking(BookingCreateRequest request, String currentUsername, String idempotencyKey) {
+        return createBooking(request, currentUsername);
+    }
+
+    /**
      * Xem thông tin chi tiết đơn đặt phòng bằng mã booking
      */
     BookingDetailResponse getBookingByCode(String bookingCode);
@@ -47,5 +54,10 @@ public interface CustomerBookingService {
      * Quét và hủy các đơn quá hạn thanh toán cọc (quá 15 phút)
      */
     int expireOverdueBookings();
+
+    /**
+     * Quét và đánh dấu NO_SHOW các đơn CONFIRMED đã quá ngày check-in mà khách không đến nhận phòng
+     */
+    int markNoShowBookings();
 
 }

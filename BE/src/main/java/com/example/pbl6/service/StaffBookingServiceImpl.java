@@ -6,6 +6,7 @@ import com.example.pbl6.config.BankConfig;
 import com.example.pbl6.dto.booking.BookingDetailResponse;
 import com.example.pbl6.dto.booking.WalkInBookingRequest;
 import com.example.pbl6.entity.*;
+import com.example.pbl6.exception.ConflictException;
 import com.example.pbl6.exception.ResourceNotFoundException;
 import com.example.pbl6.repository.*;
 import com.example.pbl6.service.financial.FinancialCalculator;
@@ -60,12 +61,25 @@ public class StaffBookingServiceImpl implements StaffBookingService {
             throw new IllegalArgumentException("Ngày nhận phòng và trả phòng không được để trống");
         }
 
+        if (checkInDate.isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("Ngày nhận phòng không được ở trong quá khứ");
+        }
+
         if (!checkOutDate.isAfter(checkInDate)) {
             throw new IllegalArgumentException("Ngày trả phòng phải sau ngày nhận phòng");
         }
 
-        Room room = roomRepository.findById(request.getRoomId())
+        // Khóa dòng phòng (PESSIMISTIC_WRITE) để tuần tự hóa các giao dịch đặt cùng 1 phòng đồng thời
+        Room room = roomRepository.findByIdForUpdate(request.getRoomId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phòng với ID: " + request.getRoomId()));
+
+        if (request.getGuestCount() != null && room.getRoomType() != null
+                && room.getRoomType().getCapacity() != null
+                && request.getGuestCount() > room.getRoomType().getCapacity()) {
+            throw new IllegalArgumentException("Số lượng khách (" + request.getGuestCount()
+                    + ") vượt quá sức chứa tối đa của phòng " + room.getRoomNumber()
+                    + " (" + room.getRoomType().getCapacity() + " khách)");
+        }
 
         boolean checkInImmediately = Boolean.TRUE.equals(request.getCheckInImmediately());
         boolean createAccount = Boolean.TRUE.equals(request.getCreateAccount());
@@ -88,18 +102,13 @@ public class StaffBookingServiceImpl implements StaffBookingService {
                     + room.getStatus() + "], không thể nhận phòng ngay lúc này.");
         }
 
-        // Kiểm tra chống trùng lịch đặt phòng (Double booking check)
-        boolean isRoomBusy = bookingRoomRepository.findByRoom_RoomId(room.getRoomId()).stream()
-                .anyMatch(br -> {
-                    Booking b = br.getBooking();
-                    boolean isActive = b != null && (b.getStatus() == null ||
-                            (!b.getStatus().equalsIgnoreCase(BookingStatus.CANCELED.name()) &&
-                             !b.getStatus().equalsIgnoreCase(BookingStatus.EXPIRED.name())));
-                    return isActive && br.getPlannedCheckin().isBefore(checkOutDate) && br.getPlannedCheckout().isAfter(checkInDate);
-                });
+        // Kiểm tra chống trùng lịch đặt phòng (Double booking check + Lazy Expiry sau timeout cọc) sau khi đã giữ khóa phòng
+        LocalDateTime pendingExpiryThreshold = LocalDateTime.now().minusMinutes(bankConfig.getPaymentTimeoutMinutes());
+        boolean isRoomBusy = bookingRoomRepository.existsOverlappingActiveBooking(
+                room.getRoomId(), checkInDate, checkOutDate, pendingExpiryThreshold);
 
         if (isRoomBusy) {
-            throw new IllegalArgumentException("Phòng " + room.getRoomNumber() + " đã có khách đặt trong khoảng thời gian này. Vui lòng chọn phòng khác!");
+            throw new ConflictException("Phòng " + room.getRoomNumber() + " đã có khách đặt trong khoảng thời gian này. Vui lòng chọn phòng khác!");
         }
 
         // Lấy thông tin tài khoản nhân viên lễ tân
@@ -140,13 +149,14 @@ public class StaffBookingServiceImpl implements StaffBookingService {
         BigDecimal totalRoomCharge = financialCalculator.calculateTotalRoomCharge(basePrice, nights);
 
         BigDecimal discountAmount = BigDecimal.ZERO;
+        Voucher appliedVoucher = null;
         String appliedNote = request.getNote();
         if (StringUtils.hasText(request.getVoucherCode())) {
-            Voucher voucher = voucherService.validateAndUseVoucher(request.getVoucherCode(), totalRoomCharge);
-            if (voucher != null) {
-                discountAmount = financialCalculator.calculateVoucherDiscount(voucher, totalRoomCharge);
+            appliedVoucher = voucherService.validateAndUseVoucher(request.getVoucherCode(), totalRoomCharge, customer.getCustomerId());
+            if (appliedVoucher != null) {
+                discountAmount = financialCalculator.calculateVoucherDiscount(appliedVoucher, totalRoomCharge);
                 appliedNote = (StringUtils.hasText(appliedNote) ? appliedNote + " | " : "") +
-                        "Áp dụng voucher " + voucher.getCode() + " (Giảm " + discountAmount.longValue() + "đ)";
+                        "Áp dụng voucher " + appliedVoucher.getCode() + " (Giảm " + discountAmount.longValue() + "đ)";
             }
         }
 
@@ -174,6 +184,7 @@ public class StaffBookingServiceImpl implements StaffBookingService {
                 .bookingCode(bookingCode)
                 .customer(customer)
                 .createdBy(staffAccount)
+                .voucher(appliedVoucher)
                 .checkInDate(checkInDate)
                 .checkOutDate(checkOutDate)
                 .guestCount(request.getGuestCount())

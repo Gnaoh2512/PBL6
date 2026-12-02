@@ -33,6 +33,13 @@ public class Booking {
     @JoinColumn(name = "created_by")
     private Account createdBy;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "voucher_id")
+    private Voucher voucher;
+
+    @Column(name = "idempotency_key", unique = true, length = 100)
+    private String idempotencyKey;
+
     @Column(name = "check_in_date")
     private LocalDate checkInDate;
 

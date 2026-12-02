@@ -2,12 +2,32 @@ package com.example.pbl6.repository;
 
 import com.example.pbl6.entity.BookingRoom;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Repository
 public interface BookingRoomRepository extends JpaRepository<BookingRoom, Integer> {
     List<BookingRoom> findByBooking_BookingId(Integer bookingId);
     List<BookingRoom> findByRoom_RoomId(Integer roomId);
+
+    @Query("SELECT CASE WHEN COUNT(br) > 0 THEN true ELSE false END " +
+            "FROM BookingRoom br JOIN br.booking b " +
+            "WHERE br.room.roomId = :roomId " +
+            "AND (b.status IS NULL OR (" +
+            "    UPPER(b.status) NOT IN ('CANCELED', 'EXPIRED', 'NO_SHOW') " +
+            "    AND NOT (UPPER(b.status) = 'PENDING_DEPOSIT' AND b.createdAt < :pendingExpiryThreshold)" +
+            ")) " +
+            "AND br.plannedCheckin < :checkOutDate " +
+            "AND br.plannedCheckout > :checkInDate")
+    boolean existsOverlappingActiveBooking(
+            @Param("roomId") Integer roomId,
+            @Param("checkInDate") LocalDate checkInDate,
+            @Param("checkOutDate") LocalDate checkOutDate,
+            @Param("pendingExpiryThreshold") LocalDateTime pendingExpiryThreshold
+    );
 }
