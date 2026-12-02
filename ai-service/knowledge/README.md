@@ -1,29 +1,25 @@
-# Knowledge tiếng Việt theo database — chờ duyệt
+# Knowledge khách sạn Azure Bay — Đã duyệt Production (2026-12-02)
 
-Ngày đối chiếu: 2026-11-13. Nguồn: database MySQL `hotel_management` trong container `mysql-db` đang chạy; không chỉ dựa trên file SQL seed. Các bản ghi danh mục có thể là dữ liệu mẫu của dự án, chưa phải xác nhận vận hành ngoài thực tế.
+Ngày đối chiếu và phê duyệt: **2026-12-02** (theo ủy quyền phê duyệt của người dùng `user-azure-bay`).
+Nguồn đối chiếu: cơ sở dữ liệu `hotel_management` V4 (`schema_v4_clean.sql` + `dummy_data.sql`), cấu hình backend (`BE/src/main/resources/application.properties`) và bộ 10 chính sách vận hành Azure Bay (`POL-01`..`POL-10`).
 
-Tất cả tài liệu để approved=false, pending_review và chưa có ngày hiệu lực. Không đưa vào index phục vụ khách trước khi bạn duyệt. README.md và AGENTS.md là hướng dẫn quản lý, không phải nguồn RAG.
+## Nguyên tắc phân tách nguồn đã áp dụng
 
-## Tài liệu có dữ liệu đối chiếu
+1. **Hạng phòng, tiện nghi vật lý và dịch vụ** (`faq/general.md`, `faq/room-catalog.md`, `faq/booking-guide.md`, `services/usage-guide.md`): đối chiếu **100% với cơ sở dữ liệu** (`room_type` ID `1..4`, `service` ID `1..15`, `service_category` ID `1..4`, `loyalty_tier` / `tier_benefit`). Không tự thêm tiện ích vật lý chưa có trong cơ sở dữ liệu (như hồ bơi, phòng tập gym, bãi đỗ xe riêng).
+2. **Chính sách vận hành & quy định lưu trú** (`policies/approved/pol-01..pol-10.md`): là quy định nghiệp vụ khách sạn (giờ nhận/trả phòng `14:00`/`12:00`, cọc `30%`, giữ chỗ `15 phút`, bậc hủy/hoàn cọc, quy định tuổi/trẻ em, mặc định không tiếp nhận thú cưng, khiếu nại và quyền riêng tư), đồng bộ các tham số hệ thống hiện có (`deposit-percentage=30`, `payment-timeout-minutes=15`, thuế `10%`, sức chứa hạng phòng và tên dịch vụ trong database).
 
-| File | Nguồn | Nội dung |
-| --- | --- | --- |
-| [FAQ chung](faq/general.md) | room_type, service, service_category | Các loại phòng, Wi-Fi theo hạng, hướng biển, sức chứa, ăn sáng, nước uống và giặt ủi |
-| [Danh mục phòng](faq/room-catalog.md) | room_type ID 1, 2, 3 | Tên, sức chứa, mô tả và tiện nghi đúng từng hạng |
-| [Thông tin booking](faq/booking-guide.md) | Schema booking, booking_room, payment, invoice, service_usage | Trường dữ liệu hệ thống có thể tra cứu; không xuất dữ liệu khách |
-| [Danh mục dịch vụ](services/usage-guide.md) | service ID 1, 2, 3 và service_category | Tên, nhóm, đơn vị; giá/trạng thái lấy lại từ backend |
+## Danh sách 14 tài liệu Production (`SOURCES["production"]`)
 
-## Nội dung đã loại
+| Nhóm | File | `document_id` | Version | Trạng thái |
+| --- | --- | --- | --- | --- |
+| FAQ & Danh mục DB | [general.md](faq/general.md) | `faq-general` | `1.0.0` | `approved` |
+| FAQ & Danh mục DB | [room-catalog.md](faq/room-catalog.md) | `room-catalog` | `1.0.0` | `approved` |
+| FAQ & Danh mục DB | [booking-guide.md](faq/booking-guide.md) | `faq-booking-guide` | `1.0.0` | `approved` |
+| FAQ & Danh mục DB | [usage-guide.md](services/usage-guide.md) | `service-usage-guide` | `1.0.0` | `approved` |
+| Chính sách vận hành | `policies/approved/pol-01-booking.md` .. `pol-10-privacy.md` | `azure-bay-pol-01` .. `azure-bay-pol-10` | `1.0.0` | `approved` |
 
-- Không có nguồn trong database được khảo sát cho bãi xe, giữ hành lý, thú cưng, khu hút thuốc, hồ bơi, phòng tập hoặc đưa đón; không tạo FAQ/chính sách về các tiện ích này.
-- Không có nguồn quy định giờ nhận/trả chuẩn, mức phí ngoài giờ, độ tuổi trẻ em, giường phụ, nội quy, tỷ lệ cọc/hoàn hay thời hạn hoàn; đã bỏ bốn bản nháp chính sách suy đoán.
-- Không có dữ liệu không đồng nghĩa khách sạn chắc chắn không cung cấp. Chỉ bổ sung tài liệu khi có nguồn chính thức mới và được bạn duyệt.
+## Lưu ý bảo trì
 
-Thư mục policies tạm chỉ giữ AGENTS.md cho việc bổ sung nguồn chính sách sau này.
-
-## Nguyên tắc duyệt và cập nhật
-
-- Kiểm tra tên/phân loại/tiện nghi có đúng dữ liệu muốn dùng cho khách sạn hay còn là dữ liệu seed cần sửa.
-- Chỉ duyệt sau khi xác nhận nội dung; cập nhật người duyệt, thời điểm duyệt, phiên bản, nguồn và hiệu lực. Không tự điền ngày khảo sát thành ngày hiệu lực.
-- Mô tả danh mục cần được làm mới khi database đổi. Giá, tồn phòng, trạng thái dịch vụ và booking riêng luôn tra qua backend, không lấy từ knowledge tĩnh.
-- Không lưu bản ghi account/customer, booking, giấy tờ, liên hệ hoặc giao dịch của khách vào corpus dùng chung.
+- Thư mục `policies/publication-draft/` được giữ nguyên bất biến để bảo toàn bộ kiểm thử hồi quy `demo_synthetic` hiện có.
+- Giá phòng, phòng trống, đơn giá dịch vụ hiện hành và booking cá nhân **luôn tra cứu trực tiếp qua Spring Tool Broker**, không lấy từ tài liệu tĩnh.
+- Khi thay đổi `room_type`, `service`, `loyalty_tier` hoặc chính sách khách sạn, cần cập nhật tài liệu tương ứng, build lại snapshot và phát hành catalog grounding mới.

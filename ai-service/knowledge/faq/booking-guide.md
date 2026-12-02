@@ -1,47 +1,44 @@
 ---
 document_id: faq-booking-guide
-title: "Thông tin đặt phòng được dữ liệu hệ thống hỗ trợ"
+title: "Hướng dẫn đặt phòng và tra cứu booking — Azure Bay"
 category: faq
-version: "0.2.0-draft"
-status: pending_review
-approved: false
-approved_by: null
-approved_at: null
-effective_from: null
+version: "1.0.0"
+status: "approved"
+approved: true
+approved_by: "user-azure-bay"
+approved_at: "2026-12-02"
+effective_from: 2026-12-02
 effective_to: null
+synthetic: false
 source_ref: "schema:hotel_management/booking,booking_room,room,room_type,payment,invoice,service_usage"
-observed_at: "2026-11-13"
-updated_at: "2026-11-13"
+observed_at: "2026-12-02"
+updated_at: "2026-12-02"
 ---
 
-# Thông tin đặt phòng được hệ thống hỗ trợ
+# Hướng dẫn đặt phòng và tra cứu booking — Azure Bay
 
-> Bản nháp chờ duyệt. Nội dung căn cứ cấu trúc dữ liệu; không sao chép bản ghi booking, thanh toán, hóa đơn hoặc thông tin khách thật.
+> Tài liệu đã duyệt. Nội dung căn cứ cấu trúc hệ thống đặt phòng `hotel_management`; dữ liệu booking và hóa đơn cá nhân luôn được tra cứu sau khi xác thực quyền tại backend.
 
-## BG-01 — Cần thông tin gì để tra phòng?
+## BG-01 — Cần thông tin gì để tìm phòng trống?
 
-Ngày nhận phòng, ngày trả phòng và số khách là các thông tin lưu trong booking. Loại phòng lưu sức chứa và mô tả tiện nghi; phòng thực tế liên kết với loại phòng. Backend sử dụng yêu cầu và dữ liệu nghiệp vụ để kiểm tra lựa chọn phù hợp, không thể kết luận khả dụng chỉ từ mô tả hạng phòng.
+Để kiểm tra phòng trống và ước tính tiền phòng, khách cần cung cấp ngày nhận phòng, ngày trả phòng và số khách. Hệ thống backend đối chiếu sức chứa từng hạng phòng và lịch đặt phòng thực tế để trả kết quả khả dụng theo thời điểm tra cứu.
 
-## BG-02 — Booking có thể chứa những thông tin nào?
+## BG-02 — Thông tin hiển thị trong một đơn đặt phòng (Booking)
 
-Cấu trúc booking có mã đơn, ngày nhận/trả dự kiến, số khách, trạng thái và khoản cọc yêu cầu. Bảng booking_room liên kết phòng với booking, giá áp dụng và thời điểm nhận/trả thực tế. Chỉ cung cấp dữ liệu của booking sau khi backend kiểm tra quyền của người đang đăng nhập.
+Mỗi booking ghi nhận mã đơn, ngày nhận/trả dự kiến, số khách, trạng thái đơn, hạng phòng, số đêm và khoản cọc yêu cầu. Khi khách đăng nhập bằng tài khoản khách hàng (`ROLE_CUSTOMER`), hệ thống chỉ hiển thị các đơn thuộc đúng tài khoản đã liên kết.
 
-## BG-03 — Ngày đặt phòng có cho biết giờ nhận phòng chuẩn không?
+## BG-03 — Phân biệt lịch lưu trú của đơn với quy định chung
 
-Ngày nhận/trả dự kiến và thời điểm nhận/trả thực tế là dữ liệu của kỳ lưu trú. Chúng không phải chính sách giờ nhận/trả chuẩn của khách sạn. Database được khảo sát chưa có nguồn chính sách đó, vì vậy tài liệu không đưa ra giờ chuẩn hoặc phí nhận sớm/trả muộn.
+Ngày dự kiến và thời điểm thực tế ghi trên từng đơn (`planned_checkin`, `planned_checkout`, `actual_checkin`, `actual_checkout`) chỉ phản ánh lịch lưu trú của riêng đơn đó, không thay thế quy định chung của khách sạn về khung giờ hoặc điều kiện hủy/hoàn.
 
-## BG-04 — Có thể xem thông tin tiền phòng và thanh toán nào?
+## BG-04 — Thông tin tiền phòng, hóa đơn và thanh toán
 
-Cấu trúc dữ liệu có giá áp dụng của phòng, khoản cọc yêu cầu, khoản thanh toán, tiền phòng, dịch vụ, thuế, giảm giá và tổng hóa đơn. Nội dung và số tiền cụ thể phải lấy từ backend sau xác thực/phân quyền. Không dùng số liệu của booking khác làm ví dụ hoặc suy ra mọi đơn có cùng điều kiện.
+Hệ thống lưu giá phòng áp dụng, khoản cọc yêu cầu, khoản thanh toán, phí dịch vụ, thuế, giảm giá và số dư hóa đơn. Số tiền thực tế của từng đơn được lấy trực tiếp từ backend sau khi xác thực quyền; trợ lý không tự tính khoản hoàn tiền hay phí phát sinh cuối cùng thay cho nhân viên đối soát.
 
-## BG-05 — Dữ liệu có xác định chính sách hủy và hoàn tiền không?
+## BG-05 — Cách xem booking cá nhân an toàn
 
-Booking có trạng thái, lý do và thời điểm hủy; các trường này ghi nhận xử lý của từng đơn. Chúng không quy định điều kiện hủy chung, tỷ lệ hoàn, thời hạn hoàn hoặc phiên bản chính sách áp dụng. Tài liệu không tự xây bảng hoàn tiền từ schema hoặc lịch sử giao dịch.
+Khách đăng nhập tài khoản khách hàng để xem danh sách đơn hoặc chi tiết một mã đơn cụ thể. Mã booking, email hoặc số điện thoại nhập trong hội thoại không thay thế bước đăng nhập và kiểm tra quyền sở hữu tại backend; hệ thống không hiển thị đơn của tài khoản khác.
 
-## BG-06 — Xem booking cá nhân như thế nào?
+## BG-06 — Xem dịch vụ đã sử dụng trong kỳ lưu trú
 
-Truy cập tài khoản đã liên kết và sử dụng luồng tra cứu cá nhân do backend kiểm soát. Mã booking chỉ là khóa tra cứu, không phải bằng chứng quyền sở hữu. Không cung cấp booking của người khác, cũng không dùng thông tin trong hội thoại thay kết quả xác thực.
-
-## BG-07 — Có thể xem dịch vụ đã sử dụng không?
-
-service_usage liên kết dịch vụ với booking, lưu số lượng, giá áp dụng, khoản giảm và tổng tiền. Đây là dữ liệu riêng của kỳ lưu trú, chỉ được tra cứu sau kiểm tra quyền; không đưa lịch sử sử dụng vào knowledge dùng chung.
+Các dịch vụ phát sinh được ghi nhận theo từng booking trong `service_request` và `service_usage` (số lượng, đơn giá áp dụng, giảm giá và tổng tiền). Lịch sử sử dụng dịch vụ là dữ liệu cá nhân của kỳ lưu trú, chỉ tra cứu sau khi xác thực và không đưa vào kho kiến thức dùng chung.

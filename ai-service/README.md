@@ -178,7 +178,22 @@ Adapter Gemini REST và FAQ orchestration đã gắn vào route. GEMINI_API_KEY 
 | Spring (`BE`) | `AI_CORPUS_MODE` (`assistant.corpus-mode`) | `production` | Chế độ corpus (`demo_synthetic` chỉ được Spring chấp nhận ở profile `local`) |
 | React (`FE`) | `VITE_ASSISTANT_ENABLED` | `false` | Bật/tắt hiển thị widget góc dưới bên phải (tự ẩn trên `/admin*`, `/staff*`) |
 
-### 2. Thứ tự khởi chạy local (Real MySQL + Hybrid Qdrant)
+### 2. Thứ tự khởi chạy (Production hoặc Local)
+
+#### Chế độ `production` (14 tài liệu đã duyệt: 4 danh mục DB + 10 chính sách Azure Bay)
+1. **Build snapshot & grounding catalog production** (từ `ai-service/`):
+   - Chế độ `bm25` (không cần Qdrant):
+     ```powershell
+     .\.venv\Scripts\python.exe -X utf8 -B -m tests.evaluation.build_production_catalog --retrieval-mode bm25
+     ```
+   - Chế độ `hybrid` (khi Qdrant local hoặc Qdrant Cloud đã sẵn sàng):
+     ```powershell
+     .\.venv\Scripts\python.exe -B -m app.ingestion.vector_cli rebuild --mode production --allow-embedding-api
+     .\.venv\Scripts\python.exe -X utf8 -B -m tests.evaluation.build_production_catalog --retrieval-mode hybrid --release azure-bay-production-hybrid-v1
+     ```
+2. Cấu hình `AI_CORPUS_MODE=production`, `AI_RETRIEVAL_MODE=bm25` (hoặc `hybrid`), `AI_INDEX_PATH` (cho `bm25`) và `AI_GROUNDING` theo output JSON ở bước 1.
+
+#### Chế độ `demo_synthetic` local (Real MySQL + Hybrid Qdrant)
 
 1. **Hạ tầng Docker**: bật container MySQL (`:3306`, schema `hotel_management`) và Qdrant (`docker compose -f compose.qdrant.yaml up -d` tại `:6333`).
 2. **Kiểm tra preflight artifacts** (từ `ai-service/`):

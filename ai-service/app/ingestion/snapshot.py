@@ -21,6 +21,16 @@ SOURCES = {
         "knowledge/faq/room-catalog.md",
         "knowledge/faq/booking-guide.md",
         "knowledge/services/usage-guide.md",
+        "knowledge/policies/approved/pol-01-booking.md",
+        "knowledge/policies/approved/pol-02-check-in-out.md",
+        "knowledge/policies/approved/pol-03-deposit-payment.md",
+        "knowledge/policies/approved/pol-04-cancellation.md",
+        "knowledge/policies/approved/pol-05-refund.md",
+        "knowledge/policies/approved/pol-06-children-guests.md",
+        "knowledge/policies/approved/pol-07-pets.md",
+        "knowledge/policies/approved/pol-08-services.md",
+        "knowledge/policies/approved/pol-09-complaints.md",
+        "knowledge/policies/approved/pol-10-privacy.md",
     ),
 }
 DEMO_SOURCE_PACKS = {
