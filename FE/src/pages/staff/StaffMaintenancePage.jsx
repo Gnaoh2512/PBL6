@@ -98,6 +98,14 @@ export default function StaffMaintenancePage() {
   const canConfirm = hasRole(["MANAGER", "RECEPTIONIST", "ADMIN"]);
   const canReport = hasRole(["HOUSEKEEPING", "RECEPTIONIST", "MANAGER", "ADMIN"]);
 
+  // Rooms (for the report form) rarely change: fetch once instead of on every filter change
+  useEffect(() => {
+    if (!canReport) return;
+    apiCall("/api/admin/rooms", { silentError: true })
+      .then((res) => setRooms(res?.success ? res.data || [] : []))
+      .catch(() => setRooms([]));
+  }, [canReport]);
+
   const loadData = useCallback(async () => {
     try {
       const params = new URLSearchParams();
@@ -105,18 +113,14 @@ export default function StaffMaintenancePage() {
       if (priority) params.set("priority", priority);
       if (roomFilter) params.set("roomId", roomFilter);
       const query = params.size ? `?${params}` : "";
-      const [requestResult, roomResult] = await Promise.allSettled([
-        apiCall(`/api/staff/maintenance/requests${query}`, { silentError: true }),
-        canReport ? apiCall("/api/admin/rooms", { silentError: true }) : Promise.resolve(null),
-      ]);
-      setRequests(sortByUrgency(requestResult.status === "fulfilled" && requestResult.value?.success ? requestResult.value.data || [] : []));
-      setRooms(roomResult.status === "fulfilled" && roomResult.value?.success ? roomResult.value.data || [] : []);
+      const requestResult = await apiCall(`/api/staff/maintenance/requests${query}`, { silentError: true });
+      setRequests(sortByUrgency(requestResult?.success ? requestResult.data || [] : []));
     } catch (error) {
       addToast(error.message || "Không thể tải yêu cầu bảo trì.", "error");
     } finally {
       setLoading(false);
     }
-  }, [addToast, canReport, priority, roomFilter, status]);
+  }, [addToast, priority, roomFilter, status]);
 
   useEffect(() => {
     loadData();

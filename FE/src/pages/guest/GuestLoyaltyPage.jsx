@@ -5,6 +5,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import "../../styles/GuestPages.css";
 import SelectMenu from "../../components/common/SelectMenu";
+import Modal from "../../components/common/Modal";
 import Paginated from "../../components/common/TablePagination";
 import { loyaltyTxnLabel, benefitTypeLabel } from "../../utils/labels";
 
@@ -21,6 +22,35 @@ export default function GuestLoyaltyPage() {
   // Filters for the points history
   const [txnSearch, setTxnSearch] = useState("");
   const [txnType, setTxnType] = useState("ALL");
+
+  // Benefits of every tier (loaded when the guest opens the comparison modal)
+  const [allTiersOpen, setAllTiersOpen] = useState(false);
+  const [allTierBenefits, setAllTierBenefits] = useState([]);
+  const [allTiersLoading, setAllTiersLoading] = useState(false);
+
+  const openAllTiers = async () => {
+    setAllTiersOpen(true);
+    if (allTierBenefits.length > 0) return;
+    setAllTiersLoading(true);
+    try {
+      const res = await apiCall("/api/customer/loyalty/tiers/benefits", { silentError: true });
+      if (res?.success) setAllTierBenefits(res.data || []);
+      else addToast(res?.message || "Không tải được quyền lợi của các hạng.", "error");
+    } catch (err) {
+      addToast(err.message || "Không tải được quyền lợi của các hạng.", "error");
+    } finally {
+      setAllTiersLoading(false);
+    }
+  };
+
+  const benefitsByTier = Object.values(
+    allTierBenefits.reduce((acc, b) => {
+      const key = b.tierId ?? b.tierCode ?? b.tierName;
+      if (!acc[key]) acc[key] = { tierName: b.tierName, tierLevel: b.tierLevel ?? 0, items: [] };
+      acc[key].items.push(b);
+      return acc;
+    }, {}),
+  ).sort((a, b) => a.tierLevel - b.tierLevel);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -70,9 +100,6 @@ export default function GuestLoyaltyPage() {
           <Link to="/guest/bookings" className="hc-btn hc-btn-outline">
             <i className="bi bi-clock-history"></i> Lịch sử đặt phòng
           </Link>
-          <button type="button" className="hc-btn hc-btn-primary" onClick={loadData} disabled={loading}>
-            <i className="bi bi-arrow-clockwise"></i> Làm mới
-          </button>
         </div>
       </div>
 
@@ -86,7 +113,7 @@ export default function GuestLoyaltyPage() {
         <div className="hc-card">
           <div className="hc-empty-state">
             <i className="bi bi-gem"></i>
-            <p>Chưa thể tải dữ liệu hội viên. Vui lòng bấm "Làm mới" để thử lại.</p>
+            <p>Chưa thể tải dữ liệu hội viên. Vui lòng tải lại trang để thử lại.</p>
             <button type="button" className="hc-btn hc-btn-primary" onClick={loadData} style={{ marginTop: "14px" }}>
               <i className="bi bi-arrow-clockwise"></i> Tải lại
             </button>
@@ -148,10 +175,13 @@ export default function GuestLoyaltyPage() {
           {/* Benefits Table */}
           <div className="hc-card">
             <div className="hc-card-header">
-              <div className="guest-toolbar">
+              <div className="guest-toolbar" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexWrap: "wrap", width: "100%" }}>
                 <div className="guest-toolbar-title">
                   <i className="bi bi-gift text-primary"></i> Quyền lợi theo hạng của bạn
                 </div>
+                <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={openAllTiers}>
+                  <i className="bi bi-stars"></i> Quyền lợi các hạng
+                </button>
               </div>
             </div>
             <div className="hc-card-body flush u-scroll-x">
@@ -294,6 +324,50 @@ export default function GuestLoyaltyPage() {
           </div>
         </div>
       )}
+      <Modal isOpen={allTiersOpen} onClose={() => setAllTiersOpen(false)} title="Quyền lợi của các hạng hội viên" subtitle="So sánh ưu đãi giữa các hạng thành viên" icon="bi-stars" maxWidth="760px">
+        {allTiersLoading ? (
+          <div className="hc-loading-spinner" style={{ padding: "30px 0" }}>
+            <div className="hc-spinner"></div>
+          </div>
+        ) : benefitsByTier.length === 0 ? (
+          <p className="u-hint-muted">Hiện chưa có quyền lợi nào được công bố.</p>
+        ) : (
+          <div className="u-col-16">
+            {benefitsByTier.map((tier) => (
+              <div key={tier.tierName} className="hc-card">
+                <div className="hc-card-header">
+                  <div className="guest-toolbar-title">
+                    <i className="bi bi-award text-primary"></i> Hạng {tier.tierName}
+                    {profile?.tierName === tier.tierName && <span className="hc-badge hc-badge-success" style={{ marginLeft: "8px" }}>Hạng hiện tại</span>}
+                  </div>
+                </div>
+                <div className="hc-card-body flush u-scroll-x">
+                  <table className="hc-table">
+                    <thead>
+                      <tr>
+                        <th>Tên quyền lợi</th>
+                        <th>Chi tiết ưu đãi</th>
+                        <th className="u-text-right">Số lượt</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {tier.items.map((benefit) => (
+                        <tr key={benefit.tierBenefitId}>
+                          <td>
+                            <strong>{benefit.benefitName}</strong>
+                          </td>
+                          <td>{benefit.description || (benefit.discountPercent ? `Giảm ${benefit.discountPercent}% giá phòng` : benefitTypeLabel(benefit.benefitType))}</td>
+                          <td className="u-text-right">{benefit.quota ?? <span className="hc-badge hc-badge-success">Không giới hạn</span>}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

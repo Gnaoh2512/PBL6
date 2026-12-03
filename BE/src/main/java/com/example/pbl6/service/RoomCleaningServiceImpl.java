@@ -45,7 +45,11 @@ public class RoomCleaningServiceImpl implements RoomCleaningService {
     @Override
     @Transactional(readOnly = true)
     public List<RoomCleaningResponse> getAllRequests(String status, String priority, Integer roomId, Integer assignedToId, String assignedToUsername) {
-        List<RoomCleaningRequest> list = cleaningRepository.findAll();
+        // status may be a single value or a comma-separated list (e.g. PENDING,IN_PROGRESS); filter in the DB query
+        List<String> statuses = StringUtils.hasText(status)
+                ? java.util.Arrays.stream(status.split(",")).map(String::trim).filter(x -> !x.isEmpty()).map(String::toUpperCase).collect(Collectors.toList())
+                : java.util.Collections.emptyList();
+        List<RoomCleaningRequest> list = statuses.isEmpty() ? cleaningRepository.findAll() : cleaningRepository.findByStatusIn(statuses);
 
         if (assignedToUsername != null) {
             list = list.stream()
@@ -61,12 +65,6 @@ public class RoomCleaningServiceImpl implements RoomCleaningService {
         if (assignedToId != null) {
             list = list.stream()
                     .filter(r -> r.getAssignedTo() != null && assignedToId.equals(r.getAssignedTo().getAccountId()))
-                    .collect(Collectors.toList());
-        }
-        if (StringUtils.hasText(status)) {
-            String s = status.trim().toUpperCase();
-            list = list.stream()
-                    .filter(r -> s.equalsIgnoreCase(r.getStatus()))
                     .collect(Collectors.toList());
         }
         if (StringUtils.hasText(priority)) {

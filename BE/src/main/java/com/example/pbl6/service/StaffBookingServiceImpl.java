@@ -226,7 +226,7 @@ public class StaffBookingServiceImpl implements StaffBookingService {
             Payment payment = Payment.builder()
                     .booking(savedBooking)
                     .invoice(savedInvoice)
-                    .cashierShift(activeShift)
+                    .cashierShift("CASH".equalsIgnoreCase(paymentMethod) ? activeShift : null)
                     .type(PaymentType.DEPOSIT.name())
                     .method(paymentMethod)
                     .amount(amountPaid)

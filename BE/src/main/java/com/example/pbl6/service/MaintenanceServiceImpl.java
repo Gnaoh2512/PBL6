@@ -87,7 +87,9 @@ public class MaintenanceServiceImpl implements MaintenanceService {
         if (roomId != null) {
             list = maintenanceRequestRepository.findByRoom_RoomId(roomId);
         } else if (status != null && !status.isBlank()) {
-            list = maintenanceRequestRepository.findByStatus(status.toUpperCase());
+            // status may be a single value or a comma-separated list (e.g. OPEN,IN_PROGRESS)
+            list = maintenanceRequestRepository.findByStatusIn(
+                    java.util.Arrays.stream(status.split(",")).map(String::trim).filter(x -> !x.isEmpty()).map(String::toUpperCase).collect(java.util.stream.Collectors.toList()));
         } else if (priority != null && !priority.isBlank()) {
             list = maintenanceRequestRepository.findByPriority(priority.toUpperCase());
         } else {

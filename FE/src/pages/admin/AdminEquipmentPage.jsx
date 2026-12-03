@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { apiCall } from "../../services/api";
 import { useToast } from "../../contexts/ToastContext";
 import { useAuth } from "../../contexts/AuthContext";
+import useConfirm from "../../components/common/useConfirm";
 import Modal from "../../components/common/Modal";
 import SelectMenu from "../../components/common/SelectMenu";
 import SearchInput from "../../components/common/SearchInput";
@@ -69,6 +70,7 @@ const EMPTY_FORM = {
 
 export default function AdminEquipmentPage() {
   const { addToast } = useToast();
+  const [confirm, confirmModal] = useConfirm();
   const { hasRole } = useAuth();
   // Manager/admin own the asset register; maintenance can edit details; receptionist can only read + change status
   const canCreate = hasRole(["ADMIN", "MANAGER"]);
@@ -162,6 +164,7 @@ export default function AdminEquipmentPage() {
   };
 
   const handleStatusChange = async (item, newStatus) => {
+    if (newStatus !== "WORKING" && !(await confirm({ title: "Đổi trạng thái thiết bị", message: `Thiết bị "${item.equipmentName || item.name || ""}" sẽ được chuyển sang "${STATUS_LABELS[newStatus] || newStatus}" và không còn sử dụng được cho đến khi được đánh dấu hoạt động lại.`, confirmLabel: "Xác nhận" }))) return;
     try {
       const res = await apiCall(`/api/admin/equipment/${item.equipmentId}/status?status=${encodeURIComponent(newStatus)}`, { method: "PATCH" });
       if (res?.success) {
@@ -398,6 +401,7 @@ export default function AdminEquipmentPage() {
           </div>
         </form>
       </Modal>
+      {confirmModal}
     </div>
   );
 }

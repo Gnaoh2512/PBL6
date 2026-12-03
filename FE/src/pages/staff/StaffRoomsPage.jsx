@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import useConfirm from "../../components/common/useConfirm";
 import Modal from "../../components/common/Modal";
 import SelectMenu from "../../components/common/SelectMenu";
 import { apiCall, formatDateTime, formatVND, getRoomTypeName, getRoomBasePrice, getRoomTypeId } from "../../services/api";
@@ -72,6 +73,7 @@ const PRIORITY_OPTIONS = [
 
 export default function StaffRoomsPage() {
   const { addToast } = useToast();
+  const [confirm, confirmModal] = useConfirm();
   const { hasRole } = useAuth();
   const canEditRoom = hasRole(["ADMIN", "MANAGER"]);
   // Housekeeping only sees (and completes) the cleaning tasks assigned to them — no room map, no assigning, no deleting
@@ -112,6 +114,11 @@ export default function StaffRoomsPage() {
     if (!editForm.roomNumber.trim() || !editForm.roomTypeId) {
       addToast("Vui lòng điền số phòng và chọn hạng phòng!", "warning");
       return;
+    }
+    // Restrictive action: taking a room out of service needs confirmation
+    const previousStatus = rooms.find((r) => r.roomId === editRoomId)?.status;
+    if (editForm.status === "MAINTENANCE" && previousStatus !== "MAINTENANCE") {
+      if (!(await confirm({ title: "Chuyển phòng sang bảo trì", message: `Phòng ${editForm.roomNumber.trim()} sẽ chuyển sang trạng thái "Bảo trì" và không thể nhận khách cho đến khi được mở lại.`, confirmLabel: "Chuyển sang bảo trì" }))) return;
     }
     setSavingRoom(true);
     try {
@@ -159,7 +166,7 @@ export default function StaffRoomsPage() {
 
   // Filters for rooms
   const [typeFilter, setTypeFilter] = useState("ALL");
-  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState("AVAILABLE"); // default: phòng trống
   const [searchQuery, setSearchQuery] = useState("");
 
   // Filters for cleaning requests
@@ -175,24 +182,36 @@ export default function StaffRoomsPage() {
   const [loadingHousekeepers, setLoadingHousekeepers] = useState(false);
   const [submittingAssign, setSubmittingAssign] = useState(false);
 
+  // Room types are static: fetch once
+  useEffect(() => {
+    if (isFieldStaff) return;
+    apiCall("/api/public/rooms/room-types", { silentError: true })
+      .then((res) => {
+        if (res && res.success) setRoomTypes(res.data || []);
+      })
+      .catch(() => {});
+  }, [isFieldStaff]);
+
+  // Filters are sent to the API so the server only returns the rows that are displayed
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [roomsRes, typesRes, cleanRes] = await Promise.all([
-        isFieldStaff ? Promise.resolve(null) : apiCall("/api/admin/rooms", { silentError: true }),
-        isFieldStaff ? Promise.resolve(null) : apiCall("/api/public/rooms/room-types", { silentError: true }),
-        apiCall("/api/staff/room-cleaning", { silentError: true }),
+      const roomQuery = statusFilter !== "ALL" ? `?status=${encodeURIComponent(statusFilter)}` : "";
+      const cleaningStatus = cleaningStatusFilter === "OPEN" ? OPEN_CLEANING_STATUSES.join(",") : cleaningStatusFilter;
+      const cleaningQuery = cleaningStatus !== "ALL" ? `?status=${encodeURIComponent(cleaningStatus)}` : "";
+      const [roomsRes, cleanRes] = await Promise.all([
+        isFieldStaff ? Promise.resolve(null) : apiCall(`/api/admin/rooms${roomQuery}`, { silentError: true }),
+        apiCall(`/api/staff/room-cleaning${cleaningQuery}`, { silentError: true }),
       ]);
 
       if (roomsRes && roomsRes.success) setRooms(roomsRes.data || []);
-      if (typesRes && typesRes.success) setRoomTypes(typesRes.data || []);
       if (cleanRes && cleanRes.success) setCleaningRequests(cleanRes.data || []);
     } catch (err) {
       addToast(err.message || "Lỗi khi tải danh sách phòng", "error");
     } finally {
       setLoading(false);
     }
-  }, [addToast, isFieldStaff]);
+  }, [addToast, isFieldStaff, statusFilter, cleaningStatusFilter]);
 
   useEffect(() => {
     loadData();
@@ -363,7 +382,7 @@ export default function StaffRoomsPage() {
   };
 
   const handleDeleteCleaning = async (cleaningId) => {
-    if (!window.confirm("Bạn có chắc chắn muốn hủy yêu cầu dọn phòng này?")) return;
+    if (!(await confirm({ title: "Hủy yêu cầu dọn phòng", message: "Bạn có chắc chắn muốn hủy yêu cầu dọn phòng này? Nhân viên được phân công sẽ không còn thấy yêu cầu này.", confirmLabel: "Hủy yêu cầu" }))) return;
     try {
       const res = await apiCall(`/api/staff/room-cleaning/${cleaningId}`, {
         method: "DELETE",
@@ -926,6 +945,7 @@ export default function StaffRoomsPage() {
           </div>
         )}
       </Modal>
+      {confirmModal}
     </div>
   );
 }

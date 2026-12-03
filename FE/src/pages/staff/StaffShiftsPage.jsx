@@ -28,6 +28,7 @@ export default function StaffShiftsPage() {
   const [actualBalance, setActualBalance] = useState("");
   const [closeNotes, setCloseNotes] = useState("");
   const [receivedBy, setReceivedBy] = useState("");
+  const [handoverStaff, setHandoverStaff] = useState([]); // reception / manager / admin only
   const [closing, setClosing] = useState(false);
 
   // Transaction Filters State (for active shift)
@@ -70,6 +71,14 @@ export default function StaffShiftsPage() {
       setLoadingHistory(false);
     }
   }, []);
+
+  // Staff who may take over the shift (loaded when the close dialog opens)
+  useEffect(() => {
+    if (!closeModalOpen) return;
+    apiCall("/api/staff/cashier-shifts/handover-candidates", { silentError: true })
+      .then((res) => setHandoverStaff(res?.success && Array.isArray(res.data) ? res.data : []))
+      .catch(() => setHandoverStaff([]));
+  }, [closeModalOpen]);
 
   useEffect(() => {
     loadCurrentShift();
@@ -129,8 +138,9 @@ export default function StaffShiftsPage() {
         },
       });
       if (res && res.success) {
-        addToast("Đã đóng ca và đối soát doanh thu thành công!", "success");
+        addToast(receivedBy ? "Đã đóng ca và mở ca mới cho nhân viên tiếp nhận." : "Đã đóng ca và đối soát doanh thu thành công!", "success");
         setCloseModalOpen(false);
+        setReceivedBy("");
         loadCurrentShift();
         if (activeTab === "HISTORY") {
           loadHistoryShifts();
@@ -208,9 +218,7 @@ export default function StaffShiftsPage() {
       >
         <div>
           <h2>Quản Lý Ca Làm Việc &amp; Thu Ngân</h2>
-          <p>
-            Hệ thống ca thu ngân dùng chung đồng bộ giữa Lễ tân và Quản lý (Admin). Tự động ghi nhận mọi giao dịch phòng, cọc và dịch vụ.
-          </p>
+          <p className="shift-page-subtitle">Hệ thống ca thu ngân tự động ghi nhận mọi giao dịch phòng, cọc và dịch vụ.</p>
         </div>
       </div>
 
@@ -841,16 +849,18 @@ export default function StaffShiftsPage() {
           </div>
 
           <div className="hc-form-group">
-            <label className="hc-label">ID Nhân viên tiếp nhận (Bàn giao cho)</label>
-            <input
-              type="number"
-              className="hc-input"
-              placeholder="Nhập accountId của nhân viên ca tiếp theo (tùy chọn)"
+            <label className="hc-label">Nhân viên tiếp nhận</label>
+            <SelectMenu
               value={receivedBy}
-              onChange={(e) => setReceivedBy(e.target.value)}
-              min="1"
+              onChange={setReceivedBy}
+              options={[
+                { value: "", label: "Không bàn giao (chỉ lưu vào lịch sử)" },
+                ...handoverStaff.map((a) => ({ value: String(a.accountId), label: `${a.fullName || a.username} — ${roleLabel(a.roleCode, a.roleCode)}` })),
+              ]}
+              ariaLabel="Nhân viên tiếp nhận"
+              icon="bi-person-check"
             />
-            <div className="hc-help-text">Nếu ca sau chưa có mặt, để trống để lưu vào lịch sử.</div>
+            <div className="hc-help-text">Chọn nhân viên để tự động mở ca mới đứng tên họ, tiền đầu ca là số tiền đã kiểm đếm. Để trống nếu ca sau chưa có mặt.</div>
           </div>
         </form>
       </Modal>

@@ -8,6 +8,7 @@ import java.util.List;
 public interface ServiceRequestService {
     ServiceRequestResponse createRequest(CreateServiceRequestDto dto, String username);
     List<ServiceRequestResponse> getMyRequests(String username);
+    List<ServiceRequestResponse> getMyRequests(String username, String status);
     ServiceRequestResponse cancelRequest(Integer requestId, String username);
     List<ServiceRequestResponse> getAllRequests(String status);
     /** ownOnly = true restricts the result to requests assigned to {@code actorUsername}. */

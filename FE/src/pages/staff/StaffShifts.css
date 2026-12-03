@@ -544,3 +544,11 @@
   border: 1px solid rgba(7, 89, 133, 0.2);
 }
 
+
+
+/* Keep the page subtitle on a single line on desktop */
+@media (min-width: 900px) {
+  .shift-page-subtitle {
+    white-space: nowrap;
+  }
+}

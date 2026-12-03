@@ -21,8 +21,10 @@ public class CustomerServiceRequestController {
 
     @GetMapping("/my-requests")
     @PreAuthorize(Roles.CUSTOMER_OR_ADMIN)
-    public ResponseEntity<ApiResponse<List<ServiceRequestResponse>>> getMyRequests(Authentication authentication) {
-        List<ServiceRequestResponse> list = serviceRequestService.getMyRequests(authentication.getName());
+    public ResponseEntity<ApiResponse<List<ServiceRequestResponse>>> getMyRequests(
+            Authentication authentication,
+            @RequestParam(required = false) String status) {
+        List<ServiceRequestResponse> list = serviceRequestService.getMyRequests(authentication.getName(), status);
         return ResponseEntity.ok(ApiResponse.ok(list));
     }
 

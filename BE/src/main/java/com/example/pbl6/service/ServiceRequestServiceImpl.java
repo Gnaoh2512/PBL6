@@ -64,6 +64,11 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         Booking booking = bookingRepository.findById(dto.getBookingId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin đặt phòng: " + dto.getBookingId()));
 
+        String bookingStatus = booking.getStatus();
+        if ("CHECKED_OUT".equalsIgnoreCase(bookingStatus) || "CANCELED".equalsIgnoreCase(bookingStatus) || "EXPIRED".equalsIgnoreCase(bookingStatus)) {
+            throw new IllegalStateException("Không thể gọi dịch vụ cho đơn ở trạng thái: " + bookingStatus);
+        }
+
         Customer customer = booking.getCustomer();
         if (customer == null) {
             customer = customerRepository.findByEmail(account.getEmail())
@@ -118,6 +123,22 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
     @Override
     @Transactional(readOnly = true)
     public List<ServiceRequestResponse> getMyRequests(String username) {
+        return getMyRequests(username, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ServiceRequestResponse> getMyRequests(String username, String status) {
+        // status: optional comma separated list, e.g. PENDING,DELIVERING (DELIVERING also matches IN_PROGRESS)
+        java.util.Set<String> wanted = new java.util.HashSet<>();
+        if (status != null && !status.isBlank()) {
+            for (String part : status.split(",")) {
+                String v = part.trim().toUpperCase();
+                if (v.isEmpty()) continue;
+                wanted.add(v);
+                if ("DELIVERING".equals(v)) wanted.add("IN_PROGRESS");
+            }
+        }
         Account account = accountRepository.findByUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản: " + username));
 
@@ -126,6 +147,7 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
                         (r.getCustomer().getAccount() != null && r.getCustomer().getAccount().getAccountId().equals(account.getAccountId()))
                         || (account.getEmail() != null && account.getEmail().equalsIgnoreCase(r.getCustomer().getEmail()))
                 ))
+                .filter(r -> wanted.isEmpty() || (r.getStatus() != null && wanted.contains(r.getStatus().toUpperCase())))
                 .sorted(Comparator.comparing(ServiceRequest::getServiceRequestId, Comparator.nullsLast(Comparator.reverseOrder())))
                 .collect(Collectors.collectingAndThen(Collectors.toList(), loyaltyBenefitSupport::toResponses));
     }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import useConfirm from "../../components/common/useConfirm";
 import Modal from "../../components/common/Modal";
 import SelectMenu from "../../components/common/SelectMenu";
 import { apiCall, formatVND, getCategoryName, getCategoryTone } from "../../services/api";
@@ -8,6 +9,7 @@ import Paginated from "../../components/common/TablePagination";
 
 export default function AdminServicesPage() {
   const { addToast } = useToast();
+  const [confirm, confirmModal] = useConfirm();
 
   const [services, setServices] = useState([]);
   const [categoriesList, setCategoriesList] = useState([]);
@@ -101,6 +103,7 @@ export default function AdminServicesPage() {
   const handleToggleStatus = async (service) => {
     const sId = service.serviceId;
     const currentStatus = isServiceActive(service);
+    if (currentStatus && !(await confirm({ title: "Ngừng cung cấp dịch vụ", message: `Dịch vụ "${service.serviceName || service.name || ""}" sẽ bị ẩn và khách không thể đặt dịch vụ này nữa cho đến khi được bật lại.`, confirmLabel: "Ngừng dịch vụ" }))) return;
     setTogglingId(sId);
     try {
       const res = await apiCall(`/api/admin/services/${sId}/toggle`, {
@@ -393,6 +396,7 @@ export default function AdminServicesPage() {
 
         </form>
       </Modal>
+      {confirmModal}
     </div>
   );
 }

@@ -44,6 +44,16 @@ public class CustomerLoyaltyController {
         return ResponseEntity.ok(ApiResponse.ok(list));
     }
 
+    /** Active benefits of all tiers, so a guest can compare what each tier offers. */
+    @GetMapping("/tiers/benefits")
+    @PreAuthorize(Roles.CUSTOMER_OR_ADMIN)
+    public ResponseEntity<ApiResponse<List<TierBenefitResponse>>> getAllTierBenefits() {
+        List<TierBenefitResponse> list = loyaltyService.getAllTierBenefits(null).stream()
+                .filter(b -> Boolean.TRUE.equals(b.getIsActive()))
+                .collect(java.util.stream.Collectors.toList());
+        return ResponseEntity.ok(ApiResponse.ok(list));
+    }
+
     @PostMapping("/redeem")
     @PreAuthorize(Roles.CUSTOMER_OR_ADMIN)
     public ResponseEntity<ApiResponse<TierBenefitResponse>> redeemBenefit(

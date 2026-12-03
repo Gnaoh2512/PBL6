@@ -10,5 +10,6 @@ import java.util.List;
 public interface RoomCleaningRequestRepository extends JpaRepository<RoomCleaningRequest, Integer> {
     List<RoomCleaningRequest> findByRoom_RoomId(Integer roomId);
     List<RoomCleaningRequest> findByStatus(String status);
+    List<RoomCleaningRequest> findByStatusIn(java.util.Collection<String> statuses);
     List<RoomCleaningRequest> findByPriority(String priority);
 }

@@ -118,7 +118,8 @@ export default function AdminActivityLogPage() {
   // Modules present in current logs plus presets
   const availableModules = ["ALL", ...new Set([...PREDEFINED_MODULES.filter((m) => m !== "ALL"), ...logs.map((l) => l.moduleName).filter(Boolean)])];
 
-  const filteredLogs = logs.filter((log) => {
+  const logTime = (l) => Date.parse(l.loggedAt || l.timestamp || l.createdAt || "") || 0;
+  const filteredLogs = [...logs].sort((a, b) => logTime(b) - logTime(a)).filter((log) => { // mới nhất trước
     const matchModule = moduleFilter === "ALL" || log.moduleName === moduleFilter;
     const query = searchQuery.trim().toLowerCase();
     if (!query) return matchModule;

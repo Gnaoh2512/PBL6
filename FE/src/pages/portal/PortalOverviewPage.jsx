@@ -57,7 +57,6 @@ export default function PortalOverviewPage({ type }) {
   const [rooms, setRooms] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [tasks, setTasks] = useState([]);
-  const [taskFilter, setTaskFilter] = useState("MY_TASKS"); // "MY_TASKS" | "ALL"
   const [shift, setShift] = useState(null);
   const [shiftChecked, setShiftChecked] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -70,8 +69,8 @@ export default function PortalOverviewPage({ type }) {
       apiCall("/api/admin/rooms", { silentError: true }),
       hasRole(["RECEPTIONIST", "MANAGER", "ADMIN"]) ? apiCall("/api/staff/bookings", { silentError: true }) : Promise.resolve(null),
       hasRole(["SERVICE_STAFF", "RECEPTIONIST", "MANAGER", "ADMIN"]) ? apiCall("/api/staff/service-requests", { silentError: true }) : Promise.resolve(null),
-      hasRole(["MAINTENANCE", "HOUSEKEEPING", "RECEPTIONIST", "MANAGER", "ADMIN"]) ? apiCall("/api/staff/maintenance/requests", { silentError: true }) : Promise.resolve(null),
-      hasRole(["HOUSEKEEPING", "RECEPTIONIST", "MANAGER", "ADMIN"]) ? apiCall("/api/staff/room-cleaning", { silentError: true }) : Promise.resolve(null),
+      hasRole(["MAINTENANCE", "HOUSEKEEPING", "RECEPTIONIST", "MANAGER", "ADMIN"]) ? apiCall("/api/staff/maintenance/requests?status=OPEN,IN_PROGRESS", { silentError: true }) : Promise.resolve(null),
+      hasRole(["HOUSEKEEPING", "RECEPTIONIST", "MANAGER", "ADMIN"]) ? apiCall("/api/staff/room-cleaning?status=PENDING,IN_PROGRESS,AWAITING_INSPECTION", { silentError: true }) : Promise.resolve(null),
       type === "staff" && hasRole(["RECEPTIONIST", "MANAGER", "ADMIN"]) ? apiCall("/api/staff/cashier-shifts/me", { silentError: true }) : Promise.resolve(null),
     ];
     Promise.allSettled(requests).then((results) => {
@@ -146,11 +145,9 @@ export default function PortalOverviewPage({ type }) {
   });
 
   const myActiveTasks = activeTasks.filter(isAssignedToMe);
-  const isFieldStaff = hasRole(["HOUSEKEEPING", "MAINTENANCE", "SERVICE_STAFF"]) && !hasRole(["ADMIN", "MANAGER"]);
 
-  const displayedTasks = (taskFilter === "MY_TASKS" && (myActiveTasks.length > 0 || isFieldStaff))
-    ? [...myActiveTasks]
-    : [...activeTasks];
+  // Chỉ hiển thị công việc được giao cho chính nhân viên đang đăng nhập
+  const displayedTasks = [...myActiveTasks];
 
   const PRIORITY_ORDER = { URGENT: 1, HIGH: 2, MEDIUM: 3, NORMAL: 3, LOW: 4 };
   displayedTasks.sort((a, b) => {
@@ -307,31 +304,7 @@ export default function PortalOverviewPage({ type }) {
             <div className="hc-card-title" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <i className="bi bi-flag-fill text-primary"></i>
               <span>Công việc ưu tiên</span>
-              {myActiveTasks.length > 0 && (
-                <span className="hc-badge hc-badge-primary" style={{ fontSize: "11px" }}>
-                  {myActiveTasks.length} việc được gán cho bạn
-                </span>
-              )}
             </div>
-
-            {activeTasks.length > 0 && (
-              <div className="u-row-6">
-                <button
-                  type="button"
-                  className={`hc-btn hc-btn-sm ${taskFilter === "MY_TASKS" ? "hc-btn-primary" : "hc-btn-outline"}`}
-                  onClick={() => setTaskFilter("MY_TASKS")}
-                >
-                  <i className="bi bi-person-check"></i> Việc của tôi ({myActiveTasks.length})
-                </button>
-                <button
-                  type="button"
-                  className={`hc-btn hc-btn-sm ${taskFilter === "ALL" ? "hc-btn-primary" : "hc-btn-outline"}`}
-                  onClick={() => setTaskFilter("ALL")}
-                >
-                  <i className="bi bi-list-task"></i> Tất cả công việc ({activeTasks.length})
-                </button>
-              </div>
-            )}
           </div>
 
           {loading ? (
@@ -342,9 +315,7 @@ export default function PortalOverviewPage({ type }) {
             <div className="hc-empty-state" style={{ padding: "30px 0" }}>
               <i className="bi bi-check2-circle" style={{ fontSize: "32px", color: "var(--hc-success, #16a34a)" }}></i>
               <p style={{ marginTop: "8px" }}>
-                {taskFilter === "MY_TASKS"
-                  ? "Bạn hiện không có công việc dọn phòng hoặc bảo trì nào đang chờ xử lý."
-                  : "Không có công việc ưu tiên nào cần xử lý lúc này."}
+                Bạn hiện không có công việc nào được giao đang chờ xử lý.
               </p>
             </div>
           ) : (

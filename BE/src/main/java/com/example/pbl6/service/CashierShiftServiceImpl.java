@@ -44,6 +44,25 @@ public class CashierShiftServiceImpl implements CashierShiftService {
     private final BookingRoomRepository bookingRoomRepository;
     private final NotificationService notificationService;
 
+    private static final java.util.Set<String> HANDOVER_ROLES = java.util.Set.of("ROLE_RECEPTIONIST", "ROLE_MANAGER", "ROLE_ADMIN");
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<java.util.Map<String, Object>> getHandoverCandidates(Integer excludeAccountId) {
+        return accountRepository.findActiveByRoleCodes(HANDOVER_ROLES).stream()
+                .filter(a -> excludeAccountId == null || !excludeAccountId.equals(a.getAccountId()))
+                .sorted(Comparator.comparing(Account::getFullName, Comparator.nullsLast(String::compareToIgnoreCase)))
+                .map(a -> {
+                    java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+                    m.put("accountId", a.getAccountId());
+                    m.put("fullName", a.getFullName());
+                    m.put("username", a.getUsername());
+                    m.put("roleCode", a.getRole() != null ? a.getRole().getRoleCode() : null);
+                    return m;
+                })
+                .collect(Collectors.toList());
+    }
+
     @Override
     @Transactional
     public CashierShiftResponse openShift(CustomUserDetails userDetails, OpenCashierShiftRequest request) {
@@ -105,6 +124,14 @@ public class CashierShiftServiceImpl implements CashierShiftService {
                     .orElseThrow(() -> new ResourceNotFoundException("Account", "id", request.getReceivedByAccountId()));
         }
 
+        if (receivedBy != null) {
+            String receiverRole = receivedBy.getRole() != null && receivedBy.getRole().getRoleCode() != null
+                    ? receivedBy.getRole().getRoleCode().toUpperCase() : "";
+            if (!HANDOVER_ROLES.contains(receiverRole)) {
+                throw new IllegalArgumentException("Chỉ có thể bàn giao ca cho Lễ tân, Quản lý hoặc Admin.");
+            }
+        }
+
         shift.setEndTime(LocalDateTime.now());
         shift.setClosingCashActual(request.getClosingCashActual());
         shift.setStatus("CLOSED");
@@ -112,6 +139,24 @@ public class CashierShiftServiceImpl implements CashierShiftService {
         shift.setHandoverNote(request.getHandoverNote());
 
         CashierShift saved = cashierShiftRepository.save(shift);
+
+        // Handing over to a named staff member immediately opens the next shift under their name,
+        // starting with the cash that was counted at closing.
+        if (receivedBy != null) {
+            WorkSchedule nextSchedule = workScheduleRepository
+                    .findByAccount_AccountIdAndWorkDate(receivedBy.getAccountId(), LocalDate.now())
+                    .stream().findFirst().orElse(null);
+            CashierShift next = cashierShiftRepository.save(CashierShift.builder()
+                    .account(receivedBy)
+                    .workSchedule(nextSchedule)
+                    .startTime(LocalDateTime.now())
+                    .openingCash(request.getClosingCashActual())
+                    .status("OPEN")
+                    .build());
+            auditLogService.log(receivedBy, "THU NGÂN", "OPEN_SHIFT", "cashier_shift", Long.valueOf(next.getCashierShiftId()),
+                    "Mở ca thu ngân chung #" + next.getCashierShiftId() + " nhận bàn giao từ ca #" + saved.getCashierShiftId()
+                            + " - Tiền mặt đầu ca: " + request.getClosingCashActual() + " VNĐ");
+        }
 
         auditLogService.log(userDetails.getAccount(), "THU NGÂN", "CLOSE_SHIFT", "cashier_shift", Long.valueOf(saved.getCashierShiftId()),
                 "Đóng ca thu ngân #" + saved.getCashierShiftId() + " - Tiền mặt thực tế kiểm đếm: " + request.getClosingCashActual() + " VNĐ" +
@@ -177,7 +222,10 @@ public class CashierShiftServiceImpl implements CashierShiftService {
         if (resp == null) return null;
 
         LocalDateTime end = cs.getEndTime() != null ? cs.getEndTime() : LocalDateTime.now();
-        List<Payment> payments = paymentRepository.findPaymentsForShift(cs.getCashierShiftId(), cs.getStartTime(), end);
+        // Only cash belongs to the cashier shift: digital payments (transfer, VietQR, card) are excluded
+        List<Payment> payments = paymentRepository.findPaymentsForShift(cs.getCashierShiftId(), cs.getStartTime(), end).stream()
+                .filter(p -> p.getMethod() == null || "CASH".equalsIgnoreCase(p.getMethod()))
+                .collect(Collectors.toList());
 
         BigDecimal cashRev = BigDecimal.ZERO;
         BigDecimal bankRev = BigDecimal.ZERO;

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import Modal from "../../components/common/Modal";
+import ConfirmModal from "../../components/common/ConfirmModal";
 import { apiCall, formatVND, formatDateTime } from "../../services/api";
 import { useToast } from "../../contexts/ToastContext";
 import { useAuth } from "../../contexts/AuthContext";
@@ -82,7 +83,7 @@ export default function AdminAccountsPage() {
   const [editTarget, setEditTarget] = useState(null);
   const [editForm, setEditForm] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
-  const [deactivating, setDeactivating] = useState(false);
+  const [confirmDeactivateOpen, setConfirmDeactivateOpen] = useState(false);
 
   // Customer Service History Tab & Data
   const [modalTab, setModalTab] = useState("services"); // "services" | "info"
@@ -130,7 +131,7 @@ export default function AdminAccountsPage() {
   };
 
   const closeEdit = () => {
-    if (savingEdit || deactivating) return;
+    if (savingEdit) return;
     setEditTarget(null);
     setEditForm(null);
     setServiceHistory([]);
@@ -138,13 +139,24 @@ export default function AdminAccountsPage() {
 
   const isSelf = (a) => !!a && !!user?.username && a.username?.toLowerCase() === user.username.toLowerCase();
 
-  const handleSaveEdit = async (e) => {
+  const handleSaveEdit = (e) => {
     e?.preventDefault?.();
     if (!editTarget || !editForm) return;
     if (!editForm.fullName.trim()) {
       addToast("Vui lòng nhập họ tên!", "warning");
       return;
     }
+    // Restrictive action: disabling an account needs an explicit confirmation
+    if (editForm.status === "INACTIVE" && statusOf(editTarget) !== "INACTIVE") {
+      setConfirmDeactivateOpen(true);
+      return;
+    }
+    performSaveEdit();
+  };
+
+  const performSaveEdit = async () => {
+    if (!editTarget || !editForm) return;
+    setConfirmDeactivateOpen(false);
     setSavingEdit(true);
     try {
       const res = await apiCall(`/api/admin/accounts/${editTarget.accountId}`, {
@@ -168,25 +180,6 @@ export default function AdminAccountsPage() {
       addToast(err.message || "Lỗi cập nhật tài khoản", "error");
     } finally {
       setSavingEdit(false);
-    }
-  };
-
-  const handleDeactivate = async () => {
-    if (!editTarget) return;
-    if (!window.confirm(`Vô hiệu hóa tài khoản "${editTarget.username}"? Tài khoản sẽ không còn hoạt động nhưng dữ liệu lịch sử được giữ lại.`)) return;
-    setDeactivating(true);
-    try {
-      const res = await apiCall(`/api/admin/accounts/${editTarget.accountId}`, { method: "DELETE" });
-      if (res && res.success) {
-        addToast(`Đã vô hiệu hóa tài khoản ${editTarget.username}.`, "success");
-        setEditTarget(null);
-        setEditForm(null);
-        loadData();
-      }
-    } catch (err) {
-      addToast(err.message || "Lỗi vô hiệu hóa tài khoản", "error");
-    } finally {
-      setDeactivating(false);
     }
   };
 
@@ -384,7 +377,7 @@ export default function AdminAccountsPage() {
                                 {isCustomerAccount(a) && (
                                   <button
                                     type="button"
-                                    className="hc-btn hc-btn-outline-primary hc-btn-sm"
+                                    className="hc-btn hc-btn-outline hc-btn-sm"
                                     onClick={() => openAccountDetail(a, "services")}
                                     title="Xem lịch sử dịch vụ khách hàng đã sử dụng"
                                     style={{ whiteSpace: "nowrap" }}
@@ -427,19 +420,14 @@ export default function AdminAccountsPage() {
         }
         subtitle={
           isCust && modalTab === "services"
-            ? `Xem chi tiết lịch sử dịch vụ khách hàng đã sử dụng (${editTarget?.username})`
-            : "Xem, chỉnh sửa hoặc vô hiệu hóa tài khoản"
+            ? "Xem chi tiết lịch sử dịch vụ khách hàng đã sử dụng"
+            : "Xem hoặc chỉnh sửa thông tin tài khoản"
         }
         icon={isCust ? "bi-person-badge" : "bi-person-gear"}
-        maxWidth={isCust && modalTab === "services" ? "880px" : "500px"}
+        maxWidth="880px"
         headerExtra={
           editTarget ? (
             <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
-              {isCust && (
-                <span className="hc-badge hc-badge-info">
-                  <i className="bi bi-person-heart"></i> Khách hàng
-                </span>
-              )}
               <span className={`hc-badge ${(STATUS_META[statusOf(editTarget)] || { badge: "hc-badge-muted" }).badge}`}>
                 {(STATUS_META[statusOf(editTarget)] || { label: statusOf(editTarget) }).label}
               </span>
@@ -448,12 +436,8 @@ export default function AdminAccountsPage() {
         }
         footer={
           isCust && modalTab === "services" ? (
-            <div className="u-actions-end" style={{ width: "100%", display: "flex", justifyContent: "space-between" }}>
-              <button
-                type="button"
-                className="hc-btn hc-btn-outline hc-btn-sm"
-                onClick={() => setModalTab("info")}
-              >
+            <div className="u-actions-end" style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={() => setModalTab("info")}>
                 <i className="bi bi-pencil-square"></i> Sửa thông tin tài khoản
               </button>
               <button type="button" className="hc-btn hc-btn-primary hc-btn-sm" onClick={closeEdit}>
@@ -461,30 +445,17 @@ export default function AdminAccountsPage() {
               </button>
             </div>
           ) : (
-            <div className="u-actions-end" style={{ width: "100%", display: "flex", justifyContent: "space-between" }}>
+            <div className="u-actions-end" style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               {isCust ? (
-                <button
-                  type="button"
-                  className="hc-btn hc-btn-outline-primary hc-btn-sm"
-                  onClick={() => setModalTab("services")}
-                >
+                <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={() => setModalTab("services")}>
                   <i className="bi bi-clock-history"></i> Xem lịch sử dịch vụ
                 </button>
               ) : <div />}
               <div style={{ display: "flex", gap: "8px" }}>
-                <button
-                  type="button"
-                  className="hc-btn hc-btn-outline-danger hc-btn-sm"
-                  onClick={handleDeactivate}
-                  disabled={deactivating || savingEdit || isSelf(editTarget) || (editTarget && statusOf(editTarget) === "INACTIVE")}
-                  title={isSelf(editTarget) ? "Không thể vô hiệu hóa chính mình" : "Vô hiệu hóa tài khoản"}
-                >
-                  <i className="bi bi-person-slash"></i> {deactivating ? "Đang xử lý..." : "Vô hiệu hóa"}
-                </button>
                 <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={closeEdit}>
                   Hủy
                 </button>
-                <button type="button" className="hc-btn hc-btn-primary hc-btn-sm" onClick={handleSaveEdit} disabled={savingEdit || deactivating}>
+                <button type="button" className="hc-btn hc-btn-primary hc-btn-sm" onClick={handleSaveEdit} disabled={savingEdit}>
                   {savingEdit ? "Đang lưu..." : "Lưu thay đổi"}
                 </button>
               </div>
@@ -494,105 +465,8 @@ export default function AdminAccountsPage() {
       >
         {editTarget && (
           <div>
-            {isCust && (
-              <div
-                style={{
-                  display: "flex",
-                  gap: "8px",
-                  borderBottom: "1px solid var(--hc-border, #e2e8f0)",
-                  paddingBottom: "12px",
-                  marginBottom: "16px",
-                }}
-              >
-                <button
-                  type="button"
-                  className={`hc-btn ${modalTab === "services" ? "hc-btn-primary" : "hc-btn-outline"} hc-btn-sm`}
-                  onClick={() => setModalTab("services")}
-                >
-                  <i className="bi bi-clock-history"></i> Lịch Sử Dịch Vụ{" "}
-                  {serviceHistory.length > 0 && (
-                    <span
-                      style={{
-                        background: modalTab === "services" ? "rgba(255,255,255,0.25)" : "var(--hc-bg-muted, #e2e8f0)",
-                        color: modalTab === "services" ? "#fff" : "inherit",
-                        borderRadius: "var(--hc-radius-md)",
-                        padding: "1px 7px",
-                        fontSize: "11px",
-                        marginLeft: "4px",
-                      }}
-                    >
-                      {serviceHistory.length}
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  className={`hc-btn ${modalTab === "info" ? "hc-btn-primary" : "hc-btn-outline"} hc-btn-sm`}
-                  onClick={() => setModalTab("info")}
-                >
-                  <i className="bi bi-person-gear"></i> Thông Tin Tài Khoản
-                </button>
-              </div>
-            )}
-
             {isCust && modalTab === "services" ? (
               <div>
-                {/* Stats */}
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
-                    gap: "10px",
-                    marginBottom: "14px",
-                  }}
-                >
-                  <div
-                    style={{
-                      background: "var(--hc-bg-card, #f8fafc)",
-                      border: "1px solid var(--hc-border, #e2e8f0)",
-                      borderRadius: "var(--hc-radius-sm)",
-                      padding: "10px 14px",
-                    }}
-                  >
-                    <div style={{ fontSize: "11px", color: "var(--hc-text-muted, #64748b)", textTransform: "uppercase" }}>
-                      Tổng dịch vụ đã dùng
-                    </div>
-                    <div style={{ fontSize: "18px", fontWeight: "700", color: "var(--hc-text-dark, #0f172a)" }}>
-                      {serviceHistory.length} <small style={{ fontSize: "12px", fontWeight: "400" }}>lượt</small>
-                    </div>
-                  </div>
-                  <div
-                    style={{
-                      background: "var(--hc-bg-card, #f8fafc)",
-                      border: "1px solid var(--hc-border, #e2e8f0)",
-                      borderRadius: "var(--hc-radius-sm)",
-                      padding: "10px 14px",
-                    }}
-                  >
-                    <div style={{ fontSize: "11px", color: "var(--hc-text-muted, #64748b)", textTransform: "uppercase" }}>
-                      Tổng chi phí dịch vụ
-                    </div>
-                    <div style={{ fontSize: "18px", fontWeight: "700", color: "#0284c7" }}>
-                      {formatVND(totalSpent)}
-                    </div>
-                  </div>
-                  <div
-                    style={{
-                      background: "var(--hc-bg-card, #f8fafc)",
-                      border: "1px solid var(--hc-border, #e2e8f0)",
-                      borderRadius: "var(--hc-radius-sm)",
-                      padding: "10px 14px",
-                    }}
-                  >
-                    <div style={{ fontSize: "11px", color: "var(--hc-text-muted, #64748b)", textTransform: "uppercase" }}>
-                      Đã hoàn tất
-                    </div>
-                    <div style={{ fontSize: "18px", fontWeight: "700", color: "#16a34a" }}>
-                      {totalCompleted} <small style={{ fontSize: "12px", fontWeight: "400" }}>dịch vụ</small>
-                    </div>
-                  </div>
-                </div>
-
                 {/* Filter and Search */}
                 <div
                   style={{
@@ -843,6 +717,17 @@ export default function AdminAccountsPage() {
           </div>
         )}
       </Modal>
+
+      {/* Confirm disabling an account */}
+      <ConfirmModal
+        isOpen={confirmDeactivateOpen}
+        onClose={() => setConfirmDeactivateOpen(false)}
+        onConfirm={performSaveEdit}
+        busy={savingEdit}
+        title="Vô hiệu hóa tài khoản"
+        message={`Bạn sắp vô hiệu hóa tài khoản "${editTarget?.username || ""}". Người dùng sẽ không thể đăng nhập hay sử dụng hệ thống cho đến khi được kích hoạt lại; dữ liệu lịch sử vẫn được giữ.`}
+        confirmLabel="Vô hiệu hóa & lưu"
+      />
 
       {/* Create Account Modal */}
       <Modal

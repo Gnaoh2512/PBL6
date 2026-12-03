@@ -525,7 +525,7 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
         Payment payment = Payment.builder()
                 .booking(booking)
                 .invoice(savedInvoice)
-                .cashierShift(openShift)
+                .cashierShift("CASH".equalsIgnoreCase(method) ? openShift : null)
                 .type(PaymentType.DEPOSIT.name())
                 .method(method)
                 .amount(paidNow)

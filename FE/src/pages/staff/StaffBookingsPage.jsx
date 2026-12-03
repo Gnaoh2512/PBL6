@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Modal from "../../components/common/Modal";
+import useConfirm from "../../components/common/useConfirm";
+import CheckoutModal from "../../components/common/CheckoutModal";
 import SelectMenu from "../../components/common/SelectMenu";
 import { apiCall, formatDate, formatVND } from "../../services/api";
 import { useToast } from "../../contexts/ToastContext";
@@ -20,6 +22,7 @@ const STATUS_OPTIONS = [{ value: "", label: "Tất cả trạng thái" }, ...Obj
 
 export default function StaffBookingsPage() {
   const { addToast } = useToast();
+  const [confirm, confirmModal] = useConfirm();
   const [bookings, setBookings] = useState([]);
   const [keyword, setKeyword] = useState("");
   const [status, setStatus] = useState("PENDING_DEPOSIT"); // default: đặt phòng đang chờ xử lý cọc
@@ -52,6 +55,7 @@ export default function StaffBookingsPage() {
   }, [loadBookings]);
 
   const updateBooking = async (booking, action) => {
+    if (action === "cancel" && !(await confirm({ title: "Hủy đơn đặt phòng", message: `Bạn có chắc chắn muốn hủy đơn ${booking.bookingCode}? Khách sẽ mất phòng đã đặt và thao tác này không thể hoàn tác.`, confirmLabel: "Hủy đơn" }))) return;
     setWorking(`${booking.bookingCode}-${action}`);
     try {
       let body;
@@ -73,6 +77,51 @@ export default function StaffBookingsPage() {
       addToast(error.message || "Không thể cập nhật đặt phòng.", "error");
     } finally {
       setWorking("");
+    }
+  };
+
+  // ---- Check-out at the desk (cash) ----
+  const [checkoutModal, setCheckoutModal] = useState(null);
+  const [checkoutFolio, setCheckoutFolio] = useState(null);
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutWorking, setCheckoutWorking] = useState(false);
+
+  const openCheckout = async (booking) => {
+    setCheckoutModal(booking);
+    setCheckoutFolio(null);
+    setCheckoutLoading(true);
+    try {
+      const res = await apiCall(`/api/public/bookings/${encodeURIComponent(booking.bookingCode)}/folio`, { silentError: true });
+      if (res?.success) setCheckoutFolio(res.data);
+      else addToast(res?.message || "Không tải được hóa đơn của đơn đặt phòng.", "error");
+    } catch (error) {
+      addToast(error.message || "Không tải được hóa đơn của đơn đặt phòng.", "error");
+    } finally {
+      setCheckoutLoading(false);
+    }
+  };
+
+  const closeCheckout = () => {
+    if (checkoutWorking) return;
+    setCheckoutModal(null);
+    setCheckoutFolio(null);
+  };
+
+  const handleConfirmCheckout = async () => {
+    if (!checkoutModal) return;
+    setCheckoutWorking(true);
+    try {
+      const response = await apiCall(`/api/staff/billing/bookings/${encodeURIComponent(checkoutModal.bookingCode)}/check-out`, { method: "POST" });
+      if (response?.success) {
+        addToast(response.message || "Check-out thành công.", "success");
+        setCheckoutModal(null);
+        setCheckoutFolio(null);
+        await loadBookings();
+      }
+    } catch (error) {
+      addToast(error.message || "Không thể check-out đơn đặt phòng này.", "error");
+    } finally {
+      setCheckoutWorking(false);
     }
   };
 
@@ -208,11 +257,11 @@ export default function StaffBookingsPage() {
                                   </button>
                                 )}
 
-                                {/* Xem folio & check-out (CHECKED_IN) */}
+                                {/* Check-out tại quầy (CHECKED_IN) */}
                                 {booking.status === "CHECKED_IN" && (
-                                  <Link className="hc-btn hc-btn-outline hc-btn-sm" to="/staff/rooms" title="Mở sơ đồ phòng để thực hiện quyết toán">
-                                    <i className="bi bi-receipt"></i> Quyết toán
-                                  </Link>
+                                  <button type="button" className="hc-btn hc-btn-primary hc-btn-sm" disabled={!!working} onClick={() => openCheckout(booking)}>
+                                    <i className="bi bi-box-arrow-right"></i> Trả phòng
+                                  </button>
                                 )}
 
                                 {/* Hủy có hoàn cọc (CONFIRMED) */}
@@ -299,6 +348,19 @@ export default function StaffBookingsPage() {
           </div>
         )}
       </Modal>
+      {/* Modal Check-out tại quầy */}
+      <CheckoutModal
+        isOpen={!!checkoutModal}
+        onClose={closeCheckout}
+        onConfirm={handleConfirmCheckout}
+        subtitle={checkoutModal ? `Đơn ${checkoutModal.bookingCode}${checkoutModal.roomNumber ? ` · Phòng ${checkoutModal.roomNumber}` : ""}` : undefined}
+        guestName={checkoutModal?.customerName}
+        loading={checkoutLoading}
+        working={checkoutWorking}
+        folio={checkoutFolio}
+      />
+
+      {confirmModal}
     </div>
   );
 }

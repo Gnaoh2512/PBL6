@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { apiCall, formatVND, formatDateTime } from "../../services/api";
 import { useToast } from "../../contexts/ToastContext";
+import useConfirm from "../../components/common/useConfirm";
 import Modal from "../../components/common/Modal";
 import SelectMenu from "../../components/common/SelectMenu";
 import SearchInput from "../../components/common/SearchInput";
@@ -74,6 +75,7 @@ const normalizeCustomer = (c, lowestTier) => {
 
 export default function AdminLoyaltyPage() {
   const { addToast } = useToast();
+  const [confirm, confirmModal] = useConfirm();
 
   // Tier management
   const [tiers, setTiers] = useState([]);
@@ -427,7 +429,7 @@ export default function AdminLoyaltyPage() {
   };
 
   const deleteBenefit = async (b) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa đặc quyền "${b.benefitName}"?`)) return;
+    if (!(await confirm({ title: "Xóa đặc quyền", message: `Bạn có chắc chắn muốn xóa đặc quyền "${b.benefitName}"? Hành động này không thể hoàn tác.`, confirmLabel: "Xóa đặc quyền" }))) return;
     try {
       const res = await apiCall(`/api/admin/loyalty/benefits/${b.tierBenefitId}`, { method: "DELETE" });
       if (res?.success !== false) {
@@ -441,10 +443,22 @@ export default function AdminLoyaltyPage() {
 
   const toggleBenefitActive = async (b) => {
     const nextStatus = !b.isActive;
+    if (!nextStatus && !(await confirm({ title: "Tạm dừng đặc quyền", message: `Đặc quyền "${b.benefitName}" sẽ ngừng được áp dụng cho khách hàng cho đến khi bạn bật lại.`, confirmLabel: "Tạm dừng" }))) return;
     try {
+      // The API validates the whole benefit (type, name, service, quota...), so send it complete
       const res = await apiCall(`/api/admin/loyalty/benefits/${b.tierBenefitId}`, {
         method: "PUT",
-        body: { isActive: nextStatus },
+        body: {
+          tierId: b.tierId,
+          benefitName: b.benefitName,
+          benefitType: b.benefitType,
+          discountPercent: b.discountPercent ?? null,
+          serviceId: b.serviceId ?? null,
+          quota: b.quota ?? null,
+          periodType: b.periodType || "YEAR",
+          description: b.description ?? null,
+          isActive: nextStatus,
+        },
       });
       if (res?.success !== false) {
         addToast(`Đã ${nextStatus ? "kích hoạt" : "tạm dừng"} đặc quyền "${b.benefitName}".`, "success");
@@ -1308,6 +1322,7 @@ export default function AdminLoyaltyPage() {
           </div>
         </form>
       </Modal>
+      {confirmModal}
     </div>
   );
 }

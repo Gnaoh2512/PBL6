@@ -43,6 +43,14 @@ public class StaffCashierShiftController {
         return ApiResponse.ok("Cashier shift closed successfully", cashierShiftService.closeShift(id, userDetails, request));
     }
 
+    /** Staff who may receive the cashier shift: reception, manager, admin. */
+    @GetMapping("/handover-candidates")
+    public ApiResponse<List<java.util.Map<String, Object>>> getHandoverCandidates(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        Integer self = userDetails != null && userDetails.getAccount() != null ? userDetails.getAccount().getAccountId() : null;
+        return ApiResponse.ok(cashierShiftService.getHandoverCandidates(self));
+    }
+
     @GetMapping("/me")
     public ApiResponse<CashierShiftResponse> getActiveShift(
             @AuthenticationPrincipal CustomUserDetails userDetails) {

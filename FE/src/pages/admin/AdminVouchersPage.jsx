@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react";
+import useConfirm from "../../components/common/useConfirm";
 import Modal from "../../components/common/Modal";
 import { apiCall, formatVND, formatDate } from "../../services/api";
 import { useToast } from "../../contexts/ToastContext";
@@ -8,6 +9,7 @@ import Paginated from "../../components/common/TablePagination";
 
 export default function AdminVouchersPage() {
   const { addToast } = useToast();
+  const [confirm, confirmModal] = useConfirm();
 
   const [vouchers, setVouchers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -60,7 +62,7 @@ export default function AdminVouchersPage() {
     try {
       const res = await apiCall("/api/admin/vouchers", { silentError: true });
       if (res && res.success) {
-        setVouchers(res.data || []);
+        setVouchers([...(res.data || [])].sort((a, b) => Number(b.isActive === true) - Number(a.isActive === true))); // voucher đang hoạt động lên đầu
       }
     } catch {
       // silent
@@ -70,6 +72,8 @@ export default function AdminVouchersPage() {
   };
 
   const handleToggleVoucher = async (voucherId) => {
+    const target = vouchers.find((item) => item.voucherId === voucherId);
+    if (target && isVoucherActive(target) && !(await confirm({ title: "Tắt voucher", message: `Voucher "${target.code || target.voucherCode || ""}" sẽ ngừng áp dụng được ngay lập tức cho mọi khách hàng.`, confirmLabel: "Tắt voucher" }))) return;
     try {
       const res = await apiCall(`/api/admin/vouchers/${voucherId}/toggle`, { method: "PATCH" });
       if (res && res.success) {
@@ -559,6 +563,7 @@ export default function AdminVouchersPage() {
           </div>
         </form>
       </Modal>
+      {confirmModal}
     </div>
   );
 }

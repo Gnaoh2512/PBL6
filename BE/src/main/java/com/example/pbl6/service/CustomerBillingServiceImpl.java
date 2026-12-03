@@ -407,31 +407,6 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
                     .build();
         }
 
-        // Tạo bản ghi Payment SETTLEMENT nếu có số tiền thanh toán
-        if (paymentAmount.compareTo(BigDecimal.ZERO) > 0) {
-            String method = (request != null && StringUtils.hasText(request.getPaymentMethod()))
-                    ? request.getPaymentMethod()
-                    : PaymentMethod.CASH.name();
-
-            CashierShift openShift = cashierShiftService.findSharedOpenShiftEntity().orElse(null);
-
-            Payment payment = Payment.builder()
-                    .booking(booking)
-                    .invoice(invoice)
-                    .cashierShift(openShift)
-                    .type(PaymentType.SETTLEMENT.name())
-                    .method(method)
-                    .amount(paymentAmount)
-                    .receivedBy(cashierAccount)
-                    .approvedBy(cashierAccount)
-                    .note((request != null && StringUtils.hasText(request.getNote()))
-                            ? request.getNote()
-                            : "Thanh toán tất toán khi trả phòng")
-                    .paidAt(LocalDateTime.now())
-                    .build();
-            paymentRepository.save(payment);
-        }
-
         // Cập nhật Invoice sang PAID
         invoice.setRoomCharge(folio.getRoomCharge());
         invoice.setServiceCharge(folio.getServiceCharge());
@@ -445,7 +420,33 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
         invoice.setStatus(InvoiceStatus.PAID.name());
         invoice.setIssuedBy(cashierAccount);
         invoice.setIssuedAt(LocalDateTime.now());
-        invoiceRepository.save(invoice);
+        invoice = invoiceRepository.save(invoice);
+
+        // Payment must be saved after the Invoice is persisted (Invoice may be newly created above)
+        // Tạo bản ghi Payment SETTLEMENT nếu có số tiền thanh toán
+        if (paymentAmount.compareTo(BigDecimal.ZERO) > 0) {
+            String method = (request != null && StringUtils.hasText(request.getPaymentMethod()))
+                    ? request.getPaymentMethod()
+                    : PaymentMethod.CASH.name();
+
+            CashierShift openShift = cashierShiftService.findSharedOpenShiftEntity().orElse(null);
+
+            Payment payment = Payment.builder()
+                    .booking(booking)
+                    .invoice(invoice)
+                    .cashierShift("CASH".equalsIgnoreCase(method) ? openShift : null)
+                    .type(PaymentType.SETTLEMENT.name())
+                    .method(method)
+                    .amount(paymentAmount)
+                    .receivedBy(cashierAccount)
+                    .approvedBy(cashierAccount)
+                    .note((request != null && StringUtils.hasText(request.getNote()))
+                            ? request.getNote()
+                            : "Thanh toán tất toán khi trả phòng")
+                    .paidAt(LocalDateTime.now())
+                    .build();
+            paymentRepository.save(payment);
+        }
 
         // Cập nhật trạng thái tất cả ServiceUsage sang BILLED
         List<ServiceUsage> usages = serviceUsageRepository.findByBooking_BookingId(booking.getBookingId());
@@ -531,7 +532,7 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
             Payment partialPayment = Payment.builder()
                     .booking(booking)
                     .invoice(activeInvoice)
-                    .cashierShift(openShift)
+                    .cashierShift(null) // digital payment: not part of the cashier shift
                     .type(PaymentType.SETTLEMENT.name())
                     .method(PaymentMethod.BANK_TRANSFER.name())
                     .amount(transferAmount)
@@ -720,7 +721,7 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
                 CashierShift openShift = cashierShiftService.findSharedOpenShiftEntity().orElse(null);
                 Payment refundPayment = Payment.builder()
                         .booking(booking)
-                        .cashierShift(openShift)
+                        .cashierShift(null) // digital refund: not part of the cashier shift
                         .type(PaymentType.REFUND.name())
                         .method(PaymentMethod.BANK_TRANSFER.name())
                         .amount(refundAmount)

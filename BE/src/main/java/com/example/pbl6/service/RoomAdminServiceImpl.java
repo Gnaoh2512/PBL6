@@ -151,6 +151,15 @@ public class RoomAdminServiceImpl implements RoomAdminService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<Room> getAllRooms(String status) {
+        if (status == null || status.isBlank()) {
+            return roomRepository.findAll();
+        }
+        return roomRepository.findByStatus(status.trim().toUpperCase());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<BookingDetailResponse> getRoomBookings(Integer roomId) {
         if (!roomRepository.existsById(roomId)) {
             throw new ResourceNotFoundException("Room", "id", roomId);

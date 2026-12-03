@@ -9,6 +9,7 @@ import "@fullcalendar/react/skeleton.css";
 import "@fullcalendar/react/themes/classic/theme.css";
 import "@fullcalendar/react/themes/classic/palette.css";
 
+import useConfirm from "../../components/common/useConfirm";
 import Modal from "../../components/common/Modal";
 import SelectMenu from "../../components/common/SelectMenu";
 import DatePicker from "../../components/common/DatePicker";
@@ -262,6 +263,7 @@ const DAYS_OF_WEEK = [
 
 export default function AdminSchedulesPage() {
   const { addToast } = useToast();
+  const [confirm, confirmModal] = useConfirm();
 
   const [activeTab, setActiveTab] = useState("SCHEDULES");
   const [schedules, setSchedules] = useState([]);
@@ -813,7 +815,7 @@ export default function AdminSchedulesPage() {
   };
 
   const handleDeleteSchedule = async (scheduleId) => {
-    if (!window.confirm("Bạn có chắc chắn muốn hủy phân công ca làm việc này?")) return;
+    if (!(await confirm({ title: "Hủy phân công ca", message: "Bạn có chắc chắn muốn hủy phân công ca làm việc này? Nhân viên sẽ không còn lịch trực trong ca này.", confirmLabel: "Hủy phân công" }))) return;
     try {
       await apiCall(`/api/admin/schedules/${scheduleId}`, { method: "DELETE" });
       addToast("Đã hủy phân công ca làm việc.", "success");
@@ -869,7 +871,7 @@ export default function AdminSchedulesPage() {
   };
 
   const handleDeleteShift = async (shiftId) => {
-    if (!window.confirm("Bạn có chắc muốn xóa ca làm việc này? Các lịch đã xếp với ca này có thể bị ảnh hưởng.")) return;
+    if (!(await confirm({ title: "Xóa ca làm việc", message: "Bạn có chắc muốn xóa ca làm việc này? Các lịch đã xếp với ca này có thể bị ảnh hưởng.", confirmLabel: "Xóa ca" }))) return;
     try {
       await apiCall(`/api/admin/shifts/${shiftId}`, { method: "DELETE" });
       addToast("Đã xóa ca làm việc.", "success");
@@ -1578,6 +1580,7 @@ export default function AdminSchedulesPage() {
           </div>
         </form>
       </Modal>
+      {confirmModal}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { apiCall, formatDateTime, formatVND } from "../../services/api";
 import { useToast } from "../../contexts/ToastContext";
 import { useAuth } from "../../contexts/AuthContext";
+import useConfirm from "../../components/common/useConfirm";
 import SelectMenu from "../../components/common/SelectMenu";
 import Modal from "../../components/common/Modal";
 import Paginated from "../../components/common/TablePagination";
@@ -53,6 +54,7 @@ const sortRequestsNewestFirst = (items) =>
 
 export default function StaffRequestsPage() {
   const { addToast } = useToast();
+  const [confirm, confirmModal] = useConfirm();
   const [requests, setRequests] = useState([]);
   const [status, setStatus] = useState("PENDING"); // default: yêu cầu đang chờ tiếp nhận
   const [loading, setLoading] = useState(true);
@@ -358,8 +360,8 @@ export default function StaffRequestsPage() {
                                     className="hc-btn hc-btn-outline-danger hc-btn-sm"
                                     style={{ whiteSpace: "nowrap", flexShrink: 0 }}
                                     disabled={workingId !== null}
-                                    onClick={() => {
-                                      if (window.confirm("Xác nhận hủy yêu cầu dịch vụ này?")) {
+                                    onClick={async () => {
+                                      if (await confirm({ title: "Hủy yêu cầu dịch vụ", message: "Bạn có chắc chắn muốn hủy yêu cầu dịch vụ này? Khách sẽ không nhận được dịch vụ đã yêu cầu.", confirmLabel: "Hủy yêu cầu" })) {
                                         updateRequest(request, "cancel");
                                       }
                                     }}
@@ -557,6 +559,7 @@ export default function StaffRequestsPage() {
           </div>
         )}
       </Modal>
+      {confirmModal}
     </div>
   );
 }

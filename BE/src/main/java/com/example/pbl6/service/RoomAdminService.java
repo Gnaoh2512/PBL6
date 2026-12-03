@@ -13,5 +13,6 @@ public interface RoomAdminService {
     Room updateRoom(Integer id, RoomRequest request);
     Room updateRoomStatus(Integer id, String status);
     java.util.List<Room> getAllRooms();
+    java.util.List<Room> getAllRooms(String status);
     java.util.List<BookingDetailResponse> getRoomBookings(Integer roomId);
 }
