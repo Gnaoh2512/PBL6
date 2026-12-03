@@ -31,6 +31,7 @@ const portalLinks = {
   ],
   admin: [
     { to: "/admin/overview", label: "Tổng quan", icon: "bi-grid" },
+    { to: "/admin/reports", label: "Báo cáo & thống kê", short: "Báo cáo", icon: "bi-bar-chart-line" },
     { to: "/admin/history", label: "Lịch sử hoạt động", short: "Lịch sử", icon: "bi-clock-history", roles: ["ADMIN"] },
     { to: "/admin/accounts", label: "Tài khoản", short: "Tài khoản", icon: "bi-people", roles: ["ADMIN"] },
     { to: "/admin/rooms", label: "Phòng & hạng phòng", short: "Phòng", icon: "bi-door-closed" },

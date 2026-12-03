@@ -40,4 +40,12 @@ public interface BookingRepository extends JpaRepository<Booking, Integer> {
             "AND b.voucher.voucherId = :voucherId " +
             "AND (b.status IS NULL OR UPPER(b.status) NOT IN ('CANCELED', 'EXPIRED', 'NO_SHOW'))")
     long countActiveVoucherUsageByCustomer(@Param("customerId") Integer customerId, @Param("voucherId") Integer voucherId);
+
+    @Query("""
+            SELECT b FROM Booking b
+            WHERE b.createdAt >= :start AND b.createdAt < :end
+            ORDER BY b.createdAt ASC
+            """)
+    List<Booking> findByCreatedAtRange(@Param("start") java.time.LocalDateTime start,
+                                       @Param("end") java.time.LocalDateTime end);
 }

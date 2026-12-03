@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,4 +22,8 @@ public interface MaintenanceRequestRepository extends JpaRepository<MaintenanceR
     List<MaintenanceRequest> findByRoom_RoomId(Integer roomId);
     List<MaintenanceRequest> findByStatus(String status);
     List<MaintenanceRequest> findByPriority(String priority);
+
+    @Query("SELECT m FROM MaintenanceRequest m WHERE m.reportedAt >= :start AND m.reportedAt < :end")
+    List<MaintenanceRequest> findByReportedAtRange(@Param("start") LocalDateTime start,
+                                                   @Param("end") LocalDateTime end);
 }

@@ -43,4 +43,12 @@ public interface CashierShiftRepository extends JpaRepository<CashierShift, Inte
     List<CashierShift> findOpenShiftsForDate(@Param("workDate") LocalDate workDate,
                                              @Param("startOfDay") LocalDateTime startOfDay,
                                              @Param("endOfDay") LocalDateTime endOfDay);
+
+    @Query("""
+            SELECT cs FROM CashierShift cs
+            WHERE cs.startTime >= :start AND cs.startTime < :end
+            ORDER BY cs.startTime DESC
+            """)
+    List<CashierShift> findByStartTimeRange(@Param("start") LocalDateTime start,
+                                            @Param("end") LocalDateTime end);
 }

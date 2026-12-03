@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,4 +20,8 @@ public interface RoomCleaningRequestRepository extends JpaRepository<RoomCleanin
     List<RoomCleaningRequest> findByRoom_RoomId(Integer roomId);
     List<RoomCleaningRequest> findByStatus(String status);
     List<RoomCleaningRequest> findByPriority(String priority);
+
+    @Query("SELECT r FROM RoomCleaningRequest r WHERE r.requestedAt >= :start AND r.requestedAt < :end")
+    List<RoomCleaningRequest> findByRequestedAtRange(@Param("start") LocalDateTime start,
+                                                     @Param("end") LocalDateTime end);
 }

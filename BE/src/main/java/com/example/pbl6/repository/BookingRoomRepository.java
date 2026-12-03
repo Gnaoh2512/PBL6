@@ -30,4 +30,16 @@ public interface BookingRoomRepository extends JpaRepository<BookingRoom, Intege
             @Param("checkOutDate") LocalDate checkOutDate,
             @Param("pendingExpiryThreshold") LocalDateTime pendingExpiryThreshold
     );
+
+    @Query("""
+            SELECT br FROM BookingRoom br
+            JOIN FETCH br.booking b
+            JOIN FETCH br.room r
+            LEFT JOIN FETCH r.roomType rt
+            WHERE br.plannedCheckin < :endExclusive
+              AND br.plannedCheckout > :start
+              AND UPPER(b.status) IN ('CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT')
+            """)
+    List<BookingRoom> findConfirmedOverlappingBookingRooms(@Param("start") LocalDate start,
+                                                           @Param("endExclusive") LocalDate endExclusive);
 }

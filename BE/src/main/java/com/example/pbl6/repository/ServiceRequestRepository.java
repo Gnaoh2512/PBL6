@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,4 +22,8 @@ public interface ServiceRequestRepository extends JpaRepository<ServiceRequest, 
     List<ServiceRequest> findByRoom_RoomId(Integer roomId);
     List<ServiceRequest> findByStatus(String status);
     List<ServiceRequest> findByServiceUsage_UsageId(Integer usageId);
+
+    @Query("SELECT sr FROM ServiceRequest sr WHERE sr.requestedAt >= :start AND sr.requestedAt < :end")
+    List<ServiceRequest> findByRequestedAtRange(@Param("start") LocalDateTime start,
+                                                @Param("end") LocalDateTime end);
 }

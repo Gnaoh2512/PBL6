@@ -40,6 +40,7 @@ import AdminSchedulesPage from "./pages/admin/AdminSchedulesPage";
 import AdminVouchersPage from "./pages/admin/AdminVouchersPage";
 import AdminEquipmentPage from "./pages/admin/AdminEquipmentPage";
 import AdminLoyaltyPage from "./pages/admin/AdminLoyaltyPage";
+import AdminReportsPage from "./pages/admin/AdminReportsPage";
 
 const STAFF_ROLES = ["RECEPTIONIST", "HOUSEKEEPING", "SERVICE_STAFF", "MAINTENANCE", "MANAGER", "ADMIN"];
 
@@ -217,6 +218,7 @@ export default function App() {
             >
               <Route index element={<Navigate to="/admin/overview" replace />} />
               <Route path="overview" element={<PortalOverviewPage type="admin" />} />
+              <Route path="reports" element={<AdminReportsPage />} />
               <Route
                 path="profile"
                 element={
