@@ -212,4 +212,98 @@ class AdminReportServiceImplTest {
         assertEquals(0, BigDecimal.ZERO.compareTo(resp.getKpis().getAdr()));
         assertNull(resp.getOperations().getCleaning().getAvgResolutionMinutes());
     }
+
+    @Test
+    void enforcesExactGranularityAndPeriodBoundaries() {
+        // 1-day single-day report
+        LocalDate d = LocalDate.of(2026, 11, 15);
+        AdminReportSummaryResponse oneDay = service.getSummaryReport(d, d);
+        assertEquals(1L, oneDay.getPeriodDays());
+        assertEquals("DAY", oneDay.getGranularity());
+        assertEquals(1, oneDay.getRevenueSeries().size());
+        assertEquals(LocalDate.of(2026, 11, 14), oneDay.getPreviousFromDate());
+        assertEquals(LocalDate.of(2026, 11, 14), oneDay.getPreviousToDate());
+
+        // 31 days -> DAY
+        AdminReportSummaryResponse days31 = service.getSummaryReport(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31));
+        assertEquals(31L, days31.getPeriodDays());
+        assertEquals("DAY", days31.getGranularity());
+
+        // 32 days -> MONTH
+        AdminReportSummaryResponse days32 = service.getSummaryReport(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 11, 1));
+        assertEquals(32L, days32.getPeriodDays());
+        assertEquals("MONTH", days32.getGranularity());
+
+        // 366 days -> allowed
+        AdminReportSummaryResponse days366 = service.getSummaryReport(LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 1));
+        assertEquals(366L, days366.getPeriodDays());
+        assertEquals("MONTH", days366.getGranularity());
+
+        // 367 days -> rejected
+        assertThrows(IllegalArgumentException.class,
+                () -> service.getSummaryReport(LocalDate.of(2026, 1, 1), LocalDate.of(2027, 1, 2)));
+    }
+
+    @Test
+    void handlesNegativeNetCashClockSkewNullFieldsAndCorruptBookingRoomsSafely() {
+        LocalDate from = LocalDate.of(2026, 11, 1);
+        LocalDate to = LocalDate.of(2026, 11, 5);
+        LocalDateTime start = from.atStartOfDay();
+        LocalDateTime end = to.plusDays(1).atStartOfDay();
+        LocalDateTime prevStart = LocalDate.of(2026, 10, 27).atStartOfDay();
+
+        // Refund exceeds inflow -> negative net cash (-500,000); previous period also negative (-1,000,000) -> +50.0%
+        when(paymentRepository.findByPaidAtRange(start, end)).thenReturn(List.of(
+                Payment.builder().type("PAYMENT").method("CREDIT_CARD").amount(new BigDecimal("1000000"))
+                        .paidAt(LocalDateTime.of(2026, 11, 2, 10, 0)).build(),
+                Payment.builder().type("REFUND").method("UNKNOWN_WALLET").amount(new BigDecimal("1500000"))
+                        .paidAt(LocalDateTime.of(2026, 11, 3, 10, 0)).build(),
+                Payment.builder().type("PAYMENT").method("CASH").amount(null).paidAt(null).build()
+        ));
+        when(paymentRepository.findByPaidAtRange(prevStart, start)).thenReturn(List.of(
+                Payment.builder().type("REFUND").method("CASH").amount(new BigDecimal("1000000"))
+                        .paidAt(LocalDateTime.of(2026, 10, 28, 10, 0)).build()
+        ));
+
+        // Corrupt booking room (checkout <= checkin) + fallback to roomType.basePrice when priceApplied is null
+        RoomType suite = RoomType.builder().roomTypeId(2).typeName("Ocean Suite").basePrice(new BigDecimal("2500000")).build();
+        Room r1 = Room.builder().roomId(1).roomNumber("201").status("AVAILABLE").roomType(suite).build();
+        when(roomRepository.findAll()).thenReturn(List.of(r1));
+        Booking b = Booking.builder().bookingId(200).status("CONFIRMED").build();
+        when(bookingRoomRepository.findConfirmedOverlappingBookingRooms(from, to.plusDays(1))).thenReturn(List.of(
+                BookingRoom.builder().booking(b).room(r1)
+                        .plannedCheckin(LocalDate.of(2026, 11, 3)).plannedCheckout(LocalDate.of(2026, 11, 3))
+                        .priceApplied(new BigDecimal("2500000")).build(),
+                BookingRoom.builder().booking(b).room(r1)
+                        .plannedCheckin(LocalDate.of(2026, 11, 1)).plannedCheckout(LocalDate.of(2026, 11, 3))
+                        .priceApplied(null).build()
+        ));
+
+        // ServiceUsage with null totalPrice and excessive discount -> clamped to 0 (never negative)
+        com.example.pbl6.entity.Service svc = com.example.pbl6.entity.Service.builder()
+                .serviceId(9).serviceName("Giặt ủi").build();
+        when(serviceUsageRepository.findByUsedAtRangeWithService(start, end)).thenReturn(List.of(
+                ServiceUsage.builder().service(svc).quantity(1)
+                        .unitPriceApplied(new BigDecimal("100000"))
+                        .discountAmount(new BigDecimal("200000"))
+                        .totalPrice(null).status("COMPLETED").build()
+        ));
+
+        // Clock skew: completedAt before reportedAt -> ignored in avgResolutionMinutes (null, not negative)
+        when(maintenanceRepository.findByReportedAtRange(start, end)).thenReturn(List.of(
+                MaintenanceRequest.builder().status("CONFIRMED")
+                        .reportedAt(LocalDateTime.of(2026, 11, 2, 12, 0))
+                        .completedAt(LocalDateTime.of(2026, 11, 2, 11, 0)).build()
+        ));
+
+        AdminReportSummaryResponse resp = service.getSummaryReport(from, to);
+
+        assertEquals(0, new BigDecimal("-500000").compareTo(resp.getKpis().getNetCashRevenue()));
+        assertEquals(0, new BigDecimal("50.0").compareTo(resp.getKpis().getNetCashRevenueChangePct()));
+        assertEquals(2L, resp.getKpis().getSoldRoomNights());
+        assertEquals(0, new BigDecimal("2500000").compareTo(resp.getKpis().getAdr()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(resp.getTopServices().get(0).getTotalRevenue()));
+        assertNull(resp.getOperations().getMaintenance().getAvgResolutionMinutes());
+        assertEquals(1L, resp.getOperations().getMaintenance().getCompleted());
+    }
 }

@@ -151,3 +151,51 @@ it("displays an error alert when the backend rejects the request", async () => {
     expect(screen.getByRole("alert").textContent).toContain("403 Forbidden");
   });
 });
+
+it("blocks inverted custom date range locally without calling backend", async () => {
+  mocks.apiCall.mockResolvedValue({ success: true, data: SAMPLE_REPORT });
+
+  render(<AdminReportsPage />);
+  await waitFor(() => {
+    expect(screen.getByText("Deluxe Ocean")).toBeTruthy();
+  });
+
+  const fromInput = screen.getByLabelText("Từ ngày");
+  const toInput = screen.getByLabelText("Đến ngày");
+  fireEvent.change(fromInput, { target: { value: "2026-11-25" } });
+  fireEvent.change(toInput, { target: { value: "2026-11-05" } });
+  fireEvent.submit(fromInput.closest("form"));
+
+  expect(screen.getByRole("alert").textContent).toContain("Ngày bắt đầu không được sau ngày kết thúc");
+  expect(mocks.apiCall).toHaveBeenCalledTimes(1);
+});
+
+it("renders zero-data period cleanly without crashing", async () => {
+  mocks.apiCall.mockResolvedValue({
+    success: true,
+    data: {
+      ...SAMPLE_REPORT,
+      kpis: {
+        ...SAMPLE_REPORT.kpis,
+        netCashRevenue: 0,
+        grossCashInflow: 0,
+        totalRefund: 0,
+        netCashRevenueChangePct: null,
+        totalBookings: 0,
+        occupancyRatePct: 0,
+      },
+      revenueSeries: [],
+      paymentMethods: [],
+      bookingStatuses: [],
+      bookingSources: [],
+      topRoomTypes: [],
+      topServices: [],
+    },
+  });
+
+  render(<AdminReportsPage />);
+  await waitFor(() => {
+    expect(screen.getByText("Chưa có đêm phòng nào được bán trong kỳ.")).toBeTruthy();
+  });
+  expect(screen.getByText("Chưa có dịch vụ nào được sử dụng trong kỳ.")).toBeTruthy();
+});

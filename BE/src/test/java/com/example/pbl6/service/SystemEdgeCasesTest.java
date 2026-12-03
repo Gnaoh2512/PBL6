@@ -54,7 +54,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         "spring.jpa.database-platform=org.hibernate.dialect.H2Dialect",
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "spring.jpa.show-sql=false",
-        "spring.sql.init.mode=never"
+        "spring.sql.init.mode=never",
+        "jwt.secret=system-edge-cases-test-secret-key-at-least-32-bytes-long",
+        "firebase.enabled=false",
+        "assistant.enabled=false"
 })
 class SystemEdgeCasesTest {
 
