@@ -8,11 +8,11 @@ approved: false
 
 # M4 — thiết kế và truy vết publication draft
 
-Tài liệu nội bộ, không phải policy hoặc nguồn ingestion; metadata draft của báo cáo này được giữ. Người dùng đã phê duyệt nội dung 10 policy cho Academic Demo ngày 22/11/2026; D1 acceptance không thay đổi.
+Tài liệu nội bộ, không phải policy hoặc nguồn ingestion; metadata draft của báo cáo này được giữ. Người dùng đã phê duyệt nội dung 10 policy cho Azure Bay ngày 22/11/2026; D1 acceptance không thay đổi.
 
-Nguồn hiện tại: [academic-demo-hotel-policies.md](academic-demo-hotel-policies.md), bản tổng hợp 0.1.1 đã được người dùng phê duyệt nội dung.
+Nguồn hiện tại: [azure-bay-hotel-policies.md](azure-bay-hotel-policies.md), bản tổng hợp 0.1.1 đã được người dùng phê duyệt nội dung.
 SHA-256 bytes nguồn hiện tại sau activation metadata: `c021198c10c563d0f71c1f398e9a9f6056294d8d84acea615a8fdbb856698da3`.
-Source ref gốc: synthetic:pbl6-academic-demo/hotel-policies-v0.1.1. Mọi trích dẫn dòng bên dưới gắn với đúng bytes này.
+Source ref gốc: synthetic:pbl6-azure-bay/hotel-policies-v0.1.1. Mọi trích dẫn dòng bên dưới gắn với đúng bytes này.
 POL-07 là 0.1.0; chín policy còn lại 0.1.1. Hậu tố -draft được bỏ khi người dùng duyệt nội dung; version trước approval và hash gốc được giữ trong bản ghi lịch sử bên dưới.
 
 ## Phân loại nguồn
@@ -105,7 +105,7 @@ Tổng: 10 file chính sách, 38 unit, 176 đoạn quy tắc. Tất cả dưới
 
 ## Bảng truy vết mọi đoạn quy tắc
 
-Nguồn cho tất cả dòng là [policy gốc](academic-demo-hotel-policies.md) tại hash đã pin; cột Policy là policy ID của nội dung được phát hành.
+Nguồn cho tất cả dòng là [policy gốc](azure-bay-hotel-policies.md) tại hash đã pin; cột Policy là policy ID của nội dung được phát hành.
 
 | Rule | Policy | Unit / đoạn | Policy/section và dòng nguồn | Đầu đoạn để đối chiếu |
 | --- | --- | --- | --- | --- |
@@ -266,7 +266,7 @@ Nguồn cho tất cả dòng là [policy gốc](academic-demo-hotel-policies.md)
 | POL-09-U03-R3 | POL-09 | [POL-09-U03 / 3](publication-draft/pol-09-complaints.md) | COMMON/Giả định và phạm vi chung L70; POL-09/Conditions L578; POL-09/Conditions L587–596; POL-09/Examples L600–602 | Rời sớm vì lý do cá nhân sau nhận phòng không tự hoàn các đêm đã xác nhận hoặc áp bảng h… |
 | POL-09-U03-R4 | POL-09 | [POL-09-U03 / 4](publication-draft/pol-09-complaints.md) | COMMON/Giả định và phạm vi chung L70; POL-09/Conditions L578; POL-09/Conditions L587–596; POL-09/Examples L600–602 | Quyền lợi bù khác cần thỏa thuận riêng; không tự cấp voucher/dịch vụ/loyalty. Kiểm tra, … |
 | POL-09-U03-R5 | POL-09 | [POL-09-U03 / 5](publication-draft/pol-09-complaints.md) | COMMON/Giả định và phạm vi chung L70; POL-09/Conditions L578; POL-09/Conditions L587–596; POL-09/Examples L600–602 | Quá hạn phản hồi/kết luận hoặc mốc cập nhật đã thông báo, hoặc chờ duyệt chưa có mốc cập… |
-| POL-10-U01-R1 | POL-10 | [POL-10-U01 / 1](publication-draft/pol-10-privacy.md) | POL-10/Rule L623–631; POL-10/Conditions L644–650; POL-10/Examples L657–658 | Academic Demo chỉ dùng dữ liệu cá nhân/giao dịch giả lập, không dùng danh tính hoặc book… |
+| POL-10-U01-R1 | POL-10 | [POL-10-U01 / 1](publication-draft/pol-10-privacy.md) | POL-10/Rule L623–631; POL-10/Conditions L644–650; POL-10/Examples L657–658 | Azure Bay chỉ dùng dữ liệu cá nhân/giao dịch giả lập, không dùng danh tính hoặc book… |
 | POL-10-U01-R2 | POL-10 | [POL-10-U01 / 2](publication-draft/pol-10-privacy.md) | POL-10/Rule L623–631; POL-10/Conditions L644–650; POL-10/Examples L657–658 | Không đưa JWT, mật khẩu/khóa, giấy tờ, liên hệ, hồ sơ/giao dịch khách hoặc hội thoại cá … |
 | POL-10-U01-R3 | POL-10 | [POL-10-U01 / 3](publication-draft/pol-10-privacy.md) | POL-10/Rule L623–631; POL-10/Conditions L644–650; POL-10/Examples L657–658 | Dữ liệu riêng chỉ xem ở màn hình nghiệp vụ có kiểm tra quyền; mã booking/email/số điện t… |
 | POL-10-U01-R4 | POL-10 | [POL-10-U01 / 4](publication-draft/pol-10-privacy.md) | POL-10/Rule L623–631; POL-10/Conditions L644–650; POL-10/Examples L657–658 | Không tái dùng marketing/chia sẻ bên thứ ba nếu chưa có đồng ý và review riêng. Không tự… |
@@ -328,7 +328,7 @@ Kết quả cấu trúc và so sánh tài liệu chỉ hỗ trợ review; không
 ## Ghi nhận người dùng phê duyệt nội dung — 22/11/2026
 
 Quyết định từ yêu cầu trực tiếp trong hội thoại: “tôi đồng ý và phê duyệt tất cả policy, hãy đánh dấu đã approved đi”. Người phê duyệt được ghi là user, không tự gán tên hoặc chức vụ khách sạn.
-Phạm vi: 10 policy và 38 unit publication thuộc Academic Demo synthetic; không phải phê duyệt dữ liệu khách sạn thật, facts/catalog dẫn xuất, Gold Dataset, pipeline hoặc nghiệm thu D1.
+Phạm vi: 10 policy và 38 unit publication thuộc Azure Bay synthetic; không phải phê duyệt dữ liệu khách sạn thật, facts/catalog dẫn xuất, Gold Dataset, pipeline hoặc nghiệm thu D1.
 Chuyển bản tổng hợp/chín policy 0.1.1-draft → 0.1.1, POL-07 0.1.0-draft → 0.1.0. Các nội dung ## unit không thay đổi; chỉ metadata và preamble publication đổi theo approval.
 Hash nguồn trước approval (dùng cho review F1–F5 và các đoạn lịch sử): `65283009770fd0c6cb9c210422a2cc9275270e65222f42bf898d51e0accfc6de`. Hash nguồn hiện tại đã cập nhật ở đầu báo cáo. Các dòng nguồn được trích dẫn không dịch chuyển; không sửa công thức/quy tắc nghiệp vụ.
 Approved_by=user; approved_at=2026-11-22 (Asia/Ho_Chi_Minh). Effective_from/effective_to vẫn null vì chưa được chỉ định. Các ghi nhận pending/draft trong phần lịch sử mô tả trạng thái khi review, không là trạng thái hiện tại của policy.

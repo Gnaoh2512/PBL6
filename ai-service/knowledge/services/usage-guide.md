@@ -1,54 +1,63 @@
 ---
 document_id: service-usage-guide
-title: "Danh mục dịch vụ theo database"
+title: "Danh mục dịch vụ khách sạn — Azure Bay"
 category: service_guide
-version: "0.2.0-draft"
-status: pending_review
-approved: false
-approved_by: null
-approved_at: null
-effective_from: null
+version: "1.0.0"
+status: "approved"
+approved: true
+approved_by: "user-azure-bay"
+approved_at: "2026-12-02"
+effective_from: 2026-12-02
 effective_to: null
-source_ref: "database:hotel_management/service,service_category;service_ids=1,2,3"
-observed_at: "2026-11-13"
-updated_at: "2026-11-13"
+synthetic: false
+source_ref: "database:hotel_management/service,service_category;ids=1-15"
+observed_at: "2026-12-02"
+updated_at: "2026-12-02"
 ---
 
-# Danh mục dịch vụ
+# Danh mục dịch vụ — Azure Bay
 
-> Bản nháp chờ duyệt. Ba dịch vụ dưới đây có is_active=1 khi khảo sát; trạng thái và giá phải được kiểm tra lại bằng backend khi trả lời khách.
+> Tài liệu đã duyệt, đối chiếu trực tiếp với bảng `service` và `service_category` trong cơ sở dữ liệu `hotel_management` (V4). Đơn giá hiện hành và trạng thái hoạt động (`is_active`) luôn được kiểm tra trực tiếp từ hệ thống backend khi khách tra cứu.
 
-## SVC-01 — Nước khoáng Lavie 500ml
+## SVC-01 — Ẩm thực và Đồ uống (Food and Beverage)
 
-- Mã dịch vụ: `1`.
-- Nhóm: Ẩm thực & Đồ uống (F&B).
-- Đơn vị tính: Chai.
-- Nội dung có căn cứ: sản phẩm nước khoáng Lavie dung tích 500 ml.
+Nhóm dịch vụ `Food and Beverage` (`category_id=1`) ghi nhận 5 dịch vụ đang hoạt động:
+- `Breakfast Set` (ID `1`, đơn vị `person`).
+- `In-room Dining` (ID `5`, đơn vị `order`).
+- `Welcome Drink & Fruit Basket` (ID `6`, đơn vị `set`).
+- `Afternoon Tea Set` (ID `7`, đơn vị `set`).
+- `Minibar Refreshment Package` (ID `8`, đơn vị `package`).
 
-Không suy ra dịch vụ giao tận phòng, miễn phí hoặc đã nằm trong giá phòng vì danh mục chưa thể hiện các điều kiện đó.
+Các dịch vụ ẩm thực không mặc định bao gồm miễn phí trong giá phòng trừ khi khách có quyền lợi hội viên (Loyalty) hoặc voucher được xác nhận riêng.
 
-## SVC-02 — Bữa sáng Buffet
+## SVC-02 — Giặt ủi (Laundry)
 
-- Mã dịch vụ: `2`.
-- Nhóm: Ẩm thực & Đồ uống (F&B).
-- Đơn vị tính: Suất.
-- Nội dung có căn cứ: dịch vụ bữa sáng buffet.
+Nhóm dịch vụ `Laundry` (`category_id=2`) ghi nhận 3 dịch vụ đang hoạt động:
+- `Express Laundry 3kg` (ID `3`, đơn vị `package` — tính theo gói 3kg, không phải đơn giá mỗi kg).
+- `Suit & Evening Dress Dry Cleaning` (ID `9`, đơn vị `piece`).
+- `Steam Ironing Service` (ID `10`, đơn vị `piece`).
 
-Không bổ sung giờ phục vụ, thực đơn, địa điểm, giá trẻ em hoặc khẳng định đã bao gồm trong tiền phòng vì dữ liệu được đọc chưa ghi các thông tin này.
+Tên gọi `Express` là tên dịch vụ trong danh mục, không tự cam kết khung giờ trả đồ cố định nếu chưa được nhân viên xác nhận trước khi đặt.
 
-## SVC-03 — Giặt ủi quần áo nhanh
+## SVC-03 — Đưa đón và Di chuyển (Transportation)
 
-- Mã dịch vụ: `3`.
-- Nhóm: Dịch vụ phòng & Giặt ủi.
-- Đơn vị tính: Kg.
-- Nội dung có căn cứ: dịch vụ giặt ủi quần áo nhanh theo tên trong danh mục.
+Nhóm dịch vụ `Transportation` (`category_id=3`) ghi nhận 3 dịch vụ đang hoạt động:
+- `Airport Transfer` (ID `2`, đơn vị `trip` — đưa đón sân bay).
+- `Motorbike Rental (Full Day)` (ID `11`, đơn vị `day` — thuê xe máy theo ngày).
+- `Private City Tour Car (4 Hours)` (ID `12`, đơn vị `trip` — xe riêng tham quan thành phố 4 giờ).
 
-Từ “nhanh” là một phần tên dịch vụ, không phải cam kết trả đồ trong số giờ cụ thể. Không tự bổ sung điều kiện nhận đồ, loại vải hoặc mức phí ngoài giá backend.
+Các dịch vụ sử dụng trước khi nhận phòng (như `Airport Transfer`) cần liên hệ nhân viên xác nhận lịch và báo giá riêng; tên gọi `Full Day` hoặc `4 Hours` không tự cam kết khung giờ mở cửa khi chưa được nhân viên xác nhận.
 
-## SVC-04 — Giá và trạng thái
+## SVC-04 — Chăm sóc sức khỏe (Wellness)
 
-service lưu đơn giá và trạng thái hoạt động; service_category lưu nhóm dịch vụ. Khi khách hỏi giá, backend cung cấp đơn giá hiện tại và đơn vị tương ứng. Tài liệu không đóng băng số tiền hoặc khẳng định dịch vụ luôn hoạt động.
+Nhóm dịch vụ `Wellness` (`category_id=4`) ghi nhận 4 dịch vụ đang hoạt động:
+- `Spa Session` (ID `4`, đơn vị `session`).
+- `Foot & Neck Massage (45 mins)` (ID `13`, đơn vị `session`).
+- `Sauna & Jacuzzi Access` (ID `14`, đơn vị `person`).
+- `Yoga & Meditation Morning Class` (ID `15`, đơn vị `session`).
 
-## SVC-05 — Yêu cầu và chi phí trong kỳ lưu trú
+Cơ sở dữ liệu hiện chỉ ghi nhận 4 dịch vụ chăm sóc sức khỏe nêu trên (Spa, Massage chân cổ, Sauna & Jacuzzi, lớp Yoga & Thiền buổi sáng); không ghi nhận hồ bơi hay phòng tập gym.
 
-Schema service_request có dịch vụ, số lượng, trạng thái, phí và liên kết booking. service_usage lưu dịch vụ đã ghi nhận, số lượng và giá áp dụng. Sự tồn tại các bảng này không xác định thời gian đáp ứng hoặc điều kiện đổi/hủy; dữ liệu cá nhân của yêu cầu chỉ cung cấp sau khi kiểm tra quyền ở backend.
+## SVC-05 — Tra cứu giá và yêu cầu dịch vụ trong kỳ lưu trú
+
+Đơn giá và trạng thái hoạt động của từng dịch vụ luôn được tra cứu trực tiếp từ hệ thống backend. Yêu cầu sử dụng dịch vụ trong kỳ lưu trú áp dụng cho booking đã thực nhận phòng (`CHECKED_IN`) qua màn hình nghiệp vụ có xác thực; chi phí phát sinh được ghi nhận theo đúng số lượng nguyên dương và đơn vị tính đã xác nhận.

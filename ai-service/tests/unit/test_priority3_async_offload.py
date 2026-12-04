@@ -21,7 +21,7 @@ from app.settings import Settings
 
 def test_hybrid_retriever_runs_pin_and_bm25_off_event_loop_concurrently():
     main_tid = threading.get_ident()
-    observed = {"pin_tid": None, "bm25_tid": None, "vector_started_during_bm25": False}
+    observed = {"pin_tids": [], "bm25_tid": None, "vector_started_during_bm25": False}
     bm25_entered = threading.Event()
     bm25_release = threading.Event()
 
@@ -30,7 +30,7 @@ def test_hybrid_retriever_runs_pin_and_bm25_off_event_loop_concurrently():
         profile = EmbeddingProfile()
 
         def local_active(self, _today):
-            observed["pin_tid"] = threading.get_ident()
+            observed["pin_tids"].append(threading.get_ident())
             return {"snapshot_id": "snap-1", "run_id": "run-1", "chunks": []}
 
     class FakeEmbedder:
@@ -67,7 +67,8 @@ def test_hybrid_retriever_runs_pin_and_bm25_off_event_loop_concurrently():
         assert result.status == "empty"
 
     asyncio.run(run())
-    assert observed["pin_tid"] is not None and observed["pin_tid"] != main_tid
+    assert len(observed["pin_tids"]) == 2
+    assert all(tid != main_tid for tid in observed["pin_tids"])
     assert observed["bm25_tid"] is not None and observed["bm25_tid"] != main_tid
     assert observed["vector_started_during_bm25"] is True
 
@@ -163,3 +164,68 @@ def test_faq_run_offloads_validate_and_bm25_search_off_event_loop():
     asyncio.run(run())
     assert observed["validate_tid"] is not None and observed["validate_tid"] != main_tid
     assert observed["search_tid"] is not None and observed["search_tid"] != main_tid
+
+
+def test_verified_faq_answer_offloads_gate_checks_off_event_loop():
+    main_tid = threading.get_ident()
+    check_tids: list[int] = []
+
+    from verification_support import fixture
+
+    from app.orchestration.verification import VerificationGate
+
+    catalog = fixture().load()
+    orig_check = catalog.check_current
+
+    def tracked_check():
+        check_tids.append(threading.get_ident())
+        return orig_check()
+
+    catalog.check_current = tracked_check
+    real_gate = VerificationGate(catalog)
+
+    class FakeIndex:
+        snapshot_id = catalog.data.snapshotId
+
+        def validate(self, _today):
+            return None
+
+        def search(self, _query, _today):
+            return []
+
+    class FakeProvider:
+        async def generate(self, _system, _data, _schema, _budget):
+            return Intent(intent="faq", query="gio nhan phong")
+
+    faq = Faq(FakeProvider(), FakeIndex(), "demo_synthetic", verification_gate=real_gate)
+    payload = StartTurn.model_validate(
+        {
+            "phase": "start",
+            "requestId": "req-async-gate-1",
+            "conversationId": str(uuid4()),
+            "turnId": str(uuid4()),
+            "message": "Giờ nhận phòng mấy giờ?",
+            "history": [],
+            "allowedTools": ["search_knowledge"],
+            "context": {
+                "locale": "vi-VN",
+                "timeZone": "Asia/Ho_Chi_Minh",
+                "today": "2026-11-26",
+                "currency": "VND",
+            },
+            "budget": {
+                "remainingToolCalls": 1,
+                "remainingBrokerBatches": 0,
+                "remainingMs": 20000,
+                "remainingInputTokens": 8000,
+                "remainingOutputTokens": 2000,
+            },
+        }
+    )
+
+    async def run():
+        out = await faq.run(payload)
+        assert out["kind"] == "final"
+
+    asyncio.run(run())
+    assert check_tids and all(tid != main_tid for tid in check_tids)

@@ -95,15 +95,23 @@ def test_duplicate_chunks_and_documents_are_rejected(source, monkeypatch):
         load(root)
 
 
-def test_production_drafts_and_synthetic_sources_cannot_be_indexed(source, monkeypatch):
+def test_production_rejects_synthetic_and_unapproved_sources(source, monkeypatch):
     from app.ingestion.snapshot import SOURCES
 
     root, p = source
     monkeypatch.setitem(SOURCES, "production", ("tests/fixtures/d1/faq.md",))
     with pytest.raises(IndexingError):
         load_chunks(root, "production", TODAY, ChunkingConfig())
+
+    p.write_text(
+        p.read_text(encoding="utf-8")
+        .replace("synthetic: true", "synthetic: false")
+        .replace('source_ref: "synthetic:d1-faq"', 'source_ref: "policy:test"')
+        .replace("approved: true", "approved: false"),
+        encoding="utf-8",
+    )
     with pytest.raises(IndexingError):
-        load_chunks(ROOT, "production", TODAY, ChunkingConfig())
+        load_chunks(root, "production", TODAY, ChunkingConfig())
 
 
 def test_global_conditions_nested_headings_tables_and_exceptions_are_not_split(source):

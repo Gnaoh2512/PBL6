@@ -94,6 +94,18 @@ const NATIVE_ORIGIN =
   process.env.EXPO_PUBLIC_ASSISTANT_ORIGIN || 'http://localhost:3000';
 
 function createClientMessageId(): string {
+  const c = (globalThis as any)?.crypto;
+  if (c && typeof c.randomUUID === 'function') {
+    return c.randomUUID();
+  }
+  if (c && typeof c.getRandomValues === 'function') {
+    const bytes = new Uint8Array(16);
+    c.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
   const randomHex = (len: number) =>
     Array.from({ length: len }, () => Math.floor(Math.random() * 16).toString(16)).join('');
   return `${randomHex(8)}-${randomHex(4)}-4${randomHex(3)}-a${randomHex(3)}-${randomHex(12)}`;
@@ -126,7 +138,7 @@ export const assistantService = {
         timeout: 22000,
         signal,
         headers: buildHeaders(),
-        withCredentials: Platform.OS === 'web',
+        withCredentials: true,
       }
     );
 
@@ -155,7 +167,7 @@ export const assistantService = {
       await apiClient.delete('/api/assistant/session', {
         timeout: 5000,
         headers: buildHeaders(),
-        withCredentials: Platform.OS === 'web',
+        withCredentials: true,
       });
     } catch {
       // Best-effort server session cleanup; local state is always cleared.

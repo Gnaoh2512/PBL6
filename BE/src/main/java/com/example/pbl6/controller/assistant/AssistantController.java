@@ -5,6 +5,8 @@ import com.example.pbl6.service.assistant.*;
 import com.example.pbl6.dto.assistant.ChatRequest;
 import com.fasterxml.jackson.databind.*;
 import jakarta.servlet.http.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
@@ -17,6 +19,7 @@ import java.util.*;
 @RestController
 @RequestMapping("/api/assistant")
 public class AssistantController {
+    private static final Logger log = LoggerFactory.getLogger(AssistantController.class);
     private final AssistantConfig config;
     private final AssistantSessions sessions;
     private final AssistantOrchestrator orchestrator;
@@ -91,10 +94,24 @@ public class AssistantController {
                     sessions.finish(session, messageId, messageHash, message, data);
                 } catch (RuntimeException e) { sessions.fail(session, messageId, e instanceof AssistantFault f ? f : new AssistantFault(500, "INTERNAL_ERROR")); throw e; }
             }
+            long elapsedMs = (System.nanoTime() - started) / 1_000_000L;
+            String authScope = !isAuthenticated ? "guest" : (authentication.getAuthorities().stream()
+                    .map(GrantedAuthority::getAuthority)
+                    .anyMatch(role -> "ROLE_CUSTOMER".equalsIgnoreCase(role) || "CUSTOMER".equalsIgnoreCase(role))
+                    ? "customer" : "authenticated");
+            log.info("assistant_turn requestId={} auth={} outcome=ok status={} cached={} durationMs={}",
+                    requestId, authScope, data.get("status"), cached != null, elapsedMs);
             return ResponseEntity.ok().header("X-Request-ID", (String)data.get("requestId"))
                 .body(ApiResponse.ok(data));
-        } catch (AssistantFault e) { return error(requestId, e);
-        } catch (Exception e) { return error(requestId, new AssistantFault(500, "INTERNAL_ERROR")); }
+        } catch (AssistantFault e) {
+            log.warn("assistant_turn requestId={} outcome=error httpStatus={} code={} durationMs={}",
+                    requestId, e.status, e.code, (System.nanoTime() - started) / 1_000_000L);
+            return error(requestId, e);
+        } catch (Exception e) {
+            log.error("assistant_turn requestId={} outcome=error httpStatus=500 code=INTERNAL_ERROR durationMs={}",
+                    requestId, (System.nanoTime() - started) / 1_000_000L);
+            return error(requestId, new AssistantFault(500, "INTERNAL_ERROR"));
+        }
     }
     @DeleteMapping("/session")
     public ResponseEntity<?> reset(HttpServletRequest request) {

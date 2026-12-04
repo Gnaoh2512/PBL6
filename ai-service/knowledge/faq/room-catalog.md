@@ -1,50 +1,60 @@
 ---
 document_id: room-catalog
-title: "Hạng phòng và tiện nghi theo database"
+title: "Hạng phòng và tiện nghi — Azure Bay"
 category: room_catalog
-version: "0.1.0-draft"
-status: pending_review
-approved: false
-approved_by: null
-approved_at: null
-effective_from: null
+version: "1.0.0"
+status: "approved"
+approved: true
+approved_by: "user-azure-bay"
+approved_at: "2026-12-02"
+effective_from: 2026-12-02
 effective_to: null
-source_ref: "database:hotel_management/room_type;ids=1,2,3"
-observed_at: "2026-11-13"
-updated_at: "2026-11-13"
+synthetic: false
+source_ref: "database:hotel_management/room_type;ids=1,2,3,4"
+observed_at: "2026-12-02"
+updated_at: "2026-12-02"
 ---
 
-# Hạng phòng và tiện nghi
+# Hạng phòng và tiện nghi — Azure Bay
 
-> Bản nháp chờ duyệt, chỉ phản ánh các trường type_name, capacity, description và amenities đã đọc từ bảng room_type. Đây là danh mục, không phải xác nhận còn phòng theo ngày.
+> Tài liệu đã duyệt, đối chiếu trực tiếp với bảng `room_type` trong cơ sở dữ liệu `hotel_management` (V4). Giá cơ sở và tình trạng phòng trống thay đổi theo ngày, luôn lấy từ hệ thống backend khi khách tra cứu.
 
-## ROOM-01 — Phòng Standard
+## ROOM-01 — Hạng Standard
 
-- Mã hạng phòng: `1`.
-- Sức chứa theo database: 2 khách.
-- Mô tả nguồn: phòng tiêu chuẩn 1 giường đôi, đầy đủ tiện nghi, sạch sẽ thoáng mát.
-- Tiện nghi ghi nhận: Wi-Fi tốc độ cao, TV màn hình phẳng, điều hòa hai chiều, bình nóng lạnh.
+- Mã hạng phòng: `1` (`Standard`).
+- Sức chứa tiêu chuẩn theo cơ sở dữ liệu: `2` khách (mỗi người, kể cả trẻ sơ sinh, tính một chỗ).
+- Mô tả nguồn: Standard room.
+- Tiện nghi ghi nhận: Wi-Fi, TV, air conditioning (điều hòa).
 
-Không bổ sung diện tích, hướng nhìn, ăn sáng hoặc chính sách giường phụ vì các trường đã đọc không ghi những thông tin đó cho hạng này.
+Không tự bổ sung diện tích, hướng biển, ban công, bồn tắm hoặc ăn sáng miễn phí cho hạng Standard vì cơ sở dữ liệu không ghi nhận các tiện nghi này.
 
-## ROOM-02 — Phòng Deluxe Hướng Biển
+## ROOM-02 — Hạng Deluxe
 
-- Mã hạng phòng: `2`.
-- Sức chứa theo database: 2 khách.
-- Mô tả nguồn: phòng cao cấp view biển lãng mạn, nội thất hiện đại.
-- Tiện nghi ghi nhận: Wi-Fi, TV 4K, điều hòa, bồn tắm ngâm, ban công ngắm cảnh biển, minibar.
+- Mã hạng phòng: `2` (`Deluxe`).
+- Sức chứa tiêu chuẩn theo cơ sở dữ liệu: `2` khách.
+- Mô tả nguồn: Deluxe room.
+- Tiện nghi ghi nhận: Wi-Fi, TV, minibar, balcony (ban công).
 
-Minibar là tiện nghi được ghi trong mô tả; không có căn cứ để khẳng định đồ dùng trong minibar miễn phí. Database chưa ghi loại giường hoặc diện tích cho hạng này trong các trường đã đọc.
+Minibar là tiện nghi có trong hạng phòng Deluxe; không mặc định đồ uống/gói minibar miễn phí trừ khi có ưu đãi được xác nhận riêng.
 
-## ROOM-03 — Phòng Suite Gia Đình
+## ROOM-03 — Hạng Suite
 
-- Mã hạng phòng: `3`.
-- Sức chứa theo database: 4 khách.
-- Mô tả nguồn: phòng VIP không gian rộng rãi 65 m², thích hợp cho gia đình hoặc nhóm bạn.
-- Tiện nghi ghi nhận: 2 giường King, phòng khách riêng, bếp mini, bồn tắm massage, sofa bed.
+- Mã hạng phòng: `3` (`Suite`).
+- Sức chứa tiêu chuẩn theo cơ sở dữ liệu: `3` khách.
+- Mô tả nguồn: Suite room.
+- Tiện nghi ghi nhận: Wi-Fi, TV, living area (khu vực tiếp khách), bathtub (bồn tắm).
 
-Không tăng sức chứa theo số chỗ ngủ suy đoán. Các tiện nghi không được liệt kê cho hạng này không được tự động sao chép từ Standard hoặc Deluxe.
+Tổng số khách lưu trú phải nằm trong sức chứa `3` khách được xác nhận cho hạng Suite; không tự tăng sức chứa ngoài dữ liệu hệ thống.
 
-## ROOM-04 — Cập nhật và tra cứu
+## ROOM-04 — Hạng VIP
 
-Khi tên, mô tả, sức chứa hoặc tiện nghi trong room_type thay đổi, tài liệu phải được đối chiếu và duyệt lại. Giá và phòng trống luôn lấy từ backend tại thời điểm tra cứu, không lấy từ bản mô tả này.
+- Mã hạng phòng: `4` (`VIP`).
+- Sức chứa tiêu chuẩn theo cơ sở dữ liệu: `2` khách.
+- Mô tả nguồn: VIP room.
+- Tiện nghi ghi nhận: Wi-Fi, sea view (hướng biển), lounge access (quyền sử dụng lounge).
+
+Hướng biển và quyền sử dụng lounge được ghi nhận riêng cho hạng VIP; không tự suy ra áp dụng chung cho mọi hạng phòng khác.
+
+## ROOM-05 — Cập nhật và tra cứu giá phòng
+
+Khi tên hạng phòng, sức chứa hoặc danh sách tiện nghi trong bảng `room_type` thay đổi, tài liệu cần được đối chiếu và phát hành lại. Giá theo đêm, tổng tiền phòng dự kiến và phòng còn trống luôn được tra cứu trực tiếp từ hệ thống backend theo ngày nhận phòng, ngày trả phòng và số khách.

@@ -1,6 +1,6 @@
 """Offline evaluation of structured policy-domain QuestionBinding on the dev split only.
 
-- Never modifies `.local/grounding/` or `academic-demo.contract.json`.
+- Never modifies `.local/grounding/` or `azure-bay.contract.json`.
 - Never copies Gold queries into aliases or patterns.
 - Never tunes on or evaluates `held_out` by default (`held_out_touched: false`).
 - Separates catalog fact coverage gaps from QuestionBinding behavior and verifies host gate
@@ -16,8 +16,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from app.academic_demo_contract import read_contract  # noqa: E402
-from app.academic_demo_preflight import ReadOnlyPairedIndex  # noqa: E402
+from app.azure_bay_contract import read_contract  # noqa: E402
+from app.azure_bay_preflight import ReadOnlyPairedIndex  # noqa: E402
 from app.indexing import ChunkingConfig, EmbeddingProfile  # noqa: E402
 from app.ingestion.snapshot import ROOT  # noqa: E402
 from app.orchestration.verification import VerificationGate  # noqa: E402
@@ -35,7 +35,7 @@ from app.retrieval.hybrid import HybridRetriever  # noqa: E402
 from app.schemas.verification import QuestionRule, Source, VerificationContext  # noqa: E402
 
 GOLD_PATH = ROOT / "tests/evaluation/policy-gold-2026-11-22-v1/gold.json"
-CONTRACT_PATH = ROOT / "academic-demo.contract.json"
+CONTRACT_PATH = ROOT / "azure-bay.contract.json"
 V1_CATALOG_PATH = (
     ROOT / ".local/grounding/demo_synthetic/academic-policies-2026-11-24-v1/catalog.json"
 )
@@ -382,7 +382,7 @@ def load_verified_catalog(
     catalog_path: Path,
     *,
     expected_hash: str | None = None,
-    authorities: frozenset[str] = frozenset({"user-academic-demo"}),
+    authorities: frozenset[str] = frozenset({"user-azure-bay"}),
 ) -> VerifiedCatalog:
     raw = catalog_path.read_bytes()
     data = json.loads(raw)
@@ -406,7 +406,7 @@ def build_augmented_catalog(
     sources = tuple(
         Source.model_validate_json(json.dumps(s, ensure_ascii=False)) for s in data_base["sources"]
     )
-    authorities = frozenset({"user-academic-demo"})
+    authorities = frozenset({"user-azure-bay"})
 
     base_catalog = VerifiedCatalog(
         lambda: raw_base,

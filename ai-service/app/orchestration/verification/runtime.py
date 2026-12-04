@@ -1,5 +1,6 @@
 """Mandatory FAQ verification; publication pins and source readers remain host-owned."""
 
+import asyncio
 import json
 
 from app.diagnostics import Operation, context, diagnostic_identity
@@ -24,7 +25,8 @@ async def verified_faq_answer(
         # An empty query has no retrieval snapshot. No fact can be released here;
         # validate the current catalog/source release before the empty abstention.
         snapshot_id = gate.catalog.data.snapshotId
-    evidence = assemble(
+    evidence = await asyncio.to_thread(
+        assemble,
         gate,
         evidence,
         mode=mode,
@@ -53,7 +55,9 @@ async def verified_faq_answer(
             }
         )
     )
-    turn = gate.prepare(host_context, public_text(payload.message), evidence, budget)
+    turn = await asyncio.to_thread(
+        gate.prepare, host_context, public_text(payload.message), evidence, budget
+    )
     candidate = None
     if turn.needs_candidate:
         use_selection = config.proposal_mode == "fact_selection"
@@ -104,4 +108,4 @@ async def verified_faq_answer(
                 )
             finally:
                 budget.per_call_input_limit = previous
-    return turn.final_payload(candidate)
+    return await asyncio.to_thread(turn.final_payload, candidate)

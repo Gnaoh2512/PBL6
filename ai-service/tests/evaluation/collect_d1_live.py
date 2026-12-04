@@ -45,7 +45,7 @@ from app.settings import Settings  # noqa: E402
 
 TODAY = date(2026, 11, 13)
 DATASET_SHA256 = "a3ce75ce3e421a956fa3f0f743e798bdc45fe25a8de21650906de3005752a03a"
-FIXTURE_SHA256 = "70c38269eeef80b828f7e8480be29833741cba81350a8bd426703ff1fa1c241f"
+FIXTURE_SHA256 = "c4d0201a62567e1798286e6807190fbd0e78f6d20c2d000707ec0bf2fb4965ef"
 SOURCE = "tests/fixtures/d1/faq.md"
 DATASET = "tests/evaluation/d1_queries.json"
 CODE = (
