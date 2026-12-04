@@ -1,11 +1,11 @@
 # Run the Spring backend locally
 
-## D1 assistant opt-in (local demo only)
+## Assistant opt-in (D1–D4 local run)
 
-Set process variables `AI_ASSISTANT_ENABLED=true`, `AI_CORPUS_MODE=demo_synthetic`,
+Set process variables `AI_ASSISTANT_ENABLED=true`, `AI_CORPUS_MODE=production` (or `demo_synthetic` with `--spring.profiles.active=local`),
 `AI_SERVICE_AUTH_TOKEN` to the same private token as Python, and `AI_SERVICE_URL=http://127.0.0.1:8006`.
-Never use a customer JWT as this token. Start Spring with `--spring.profiles.active=local`.
-The assistant is disabled by default; no business tools are registered in D1.
+Never use a customer JWT as this token. Start Spring with `--spring.profiles.active=local` for local HTTP loopback to `ai-service`.
+The assistant is disabled by default; when enabled, `AssistantToolBroker` exposes read-only business tools (`search_rooms`, `list_services`) and principal-scoped customer booking tools (`list_my_bookings`, `get_my_booking`).
 
 To avoid stale Recommendation classes in existing build output, use a separate directory:
 `./mvnw.cmd -o -Plocal-h2 -Dassistant.build.directory=target-assistant-d1 -DskipTests package`.
@@ -50,6 +50,6 @@ Do not commit database passwords. From `BE`:
 java -jar .\target\pbl6-0.0.1-SNAPSHOT.jar
 ```
 
-Check `http://127.0.0.1:8080/api/public/rooms/room-types`. The AI service design expects to call
-the backend API rather than connect to MySQL directly. The service implementation and its browser
-test page are not currently present in this repository; see `../ai-service/README.md`.
+Check `http://127.0.0.1:8080/api/public/rooms/room-types`. The AI service (`../ai-service/`)
+never connects to MySQL directly; Spring Boot orchestrates read-only tool calls via `AssistantToolBroker`
+and serves the chat API at `POST /api/assistant/chat` and `DELETE /api/assistant/session`. See `../ai-service/README.md`.

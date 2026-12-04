@@ -2,7 +2,7 @@
 
 Trợ lý hỗ trợ FAQ, phòng, giá phòng, dịch vụ, booking cá nhân khi đăng nhập và chính sách khách sạn. Widget đặt ở **góc dưới bên phải**.
 
-**Trạng thái:** Đã triển khai đầy đủ luồng **D1–D4** (FAQ hybrid + Verification Gate, business tools `search_rooms`/`list_services`, booking cá nhân `list_my_bookings`/`get_my_booking`, và câu hỏi kết hợp `booking_with_policy`). Phase 3 chạy hybrid retrieval mặc định, context assembly, typed proposal (`FactSelectionProposal` gọn `d1-fact-selection-1` bật qua `proposal_mode="fact_selection"` trong profile Academic Demo; giữ tương thích `CandidateDraft` v2) và gate D1.20 bắt buộc trong factory/FAQ (gồm máy tính giả định quyết định phía host cho `D-A14`); không có free-form `supported=true` bypass. Profile Academic Demo hiện pin catalog bất biến **`academic-policies-2026-11-25-v4`** (42 facts / 31 `questionRules` / 33 `QuestionPattern`s / 42 templates, chuẩn hóa thương hiệu **Azure Bay**) với `gemini-3.6-flash` + `GEMINI_THINKING_LEVEL=MINIMAL` trong [academic-demo.contract.json](academic-demo.contract.json). Milestone D1 được user chấp nhận `ACCEPTED_WITH_LIMITATIONS` (23/11) cho Academic Demo; D2–D4 đã có kiểm chứng offline (gồm bộ đánh giá 80 ca D1–D4) và smoke live MySQL + Qdrant + Gemini thật. Chưa có approved production corpus/catalog, chưa đóng live reliability (R1) hoặc ký nghiệm thu production. Runtime/runbook ở [GROUNDING](docs/GROUNDING.md), bằng chứng ở [PROCESS](docs/PROCESS.md).
+**Trạng thái:** Đã triển khai đầy đủ luồng **D1–D4** + multi-intent (`rooms_and_services`, `policy_and_rooms`): FAQ hybrid + Verification Gate, business tools `search_rooms`/`list_services`, booking cá nhân `list_my_bookings`/`get_my_booking`, và câu hỏi kết hợp `booking_with_policy`. Phase 3 chạy hybrid retrieval mặc định, context assembly, typed proposal (`FactSelectionProposal` gọn `d1-fact-selection-1` bật qua `proposal_mode="fact_selection"`; giữ tương thích `CandidateDraft` v2) và gate D1.20 bắt buộc (gồm máy tính giả định quyết định phía host cho `D-A14`); không có free-form `supported=true` bypass. Corpus production **14 tài liệu đã duyệt** (`knowledge/faq/`, `knowledge/services/`, `knowledge/policies/approved/`) cùng đặc tả `policy-catalog-spec.json` cho phép tái tạo catalog **`azure-bay-production-2026-12-02-v1`** (49 facts / 38 `questionRules` / 49 templates) độc lập trên máy sạch; profile demo Azure Bay giữ nguyên [azure-bay.contract.json](azure-bay.contract.json) (`azure-bay-policies-2026-11-28-v1`, `gemini-3.6-flash` + `GEMINI_THINKING_LEVEL=MINIMAL` + `GEMINI_TRANSIENT_RETRIES=1`). Milestone D1 được user chấp nhận `ACCEPTED_WITH_LIMITATIONS` (23/11) cho Academic Demo; live reliability dài hạn (R1), rebuild hybrid Qdrant cho corpus production và ký nghiệm thu production chính thức vẫn mở. Runtime/runbook ở [GROUNDING](docs/GROUNDING.md), bằng chứng ở [PROCESS](docs/PROCESS.md).
 
 ## Cách chia trách nhiệm
 
@@ -69,7 +69,7 @@ Các payload lỗi trả requestId và error.code/message/retryable, không ph�
 
 Test paths chỉ gồm tests/unit và tests/integration của bước mới. Không gọi DB/cloud/model, không chạy các test của source cũ đang bị xóa. Contract test đọc ví dụ start/resume trong docs/API.md. HTTPX 0.28.1 hiện gây một cảnh báo deprecation từ Starlette TestClient; các kiểm thử vẫn pass, không lọc hoặc che cảnh báo. Cần đánh giá migration test client khi nâng dependency sau này.
 
-Knowledge giữ approved=false, không tự build index khi startup. Snapshot phải build offline, đúng mode và được kiểm tra lại khi load/query. Retrieval baseline, rà grounding trên các đáp án đã nhận và latency quan sát được ghi trong PROCESS; không phải benchmark production.
+Corpus production (`knowledge/faq/`, `knowledge/services/`, `knowledge/policies/approved/`) gồm 14 tài liệu đã duyệt (`approved: true`, `synthetic: false`); `knowledge/policies/publication-draft/` giữ nguyên bản synthetic cho kiểm thử `demo_synthetic`. Snapshot và catalog vẫn phải build offline, đúng mode và được kiểm tra lại khi load/query — không tự build index khi startup. Lưu ý: khi chuyển sang `AI_CORPUS_MODE=production`, phải bỏ hoặc giữ mặc định `AI_DEMO_SOURCE_PACK=d1_fixture` (không đặt `academic_policies`). Retrieval baseline, rà grounding trên các đáp án đã nhận và latency quan sát được ghi trong PROCESS; không phải benchmark production.
 
 ## D1 đang triển khai
 
@@ -178,12 +178,27 @@ Adapter Gemini REST và FAQ orchestration đã gắn vào route. GEMINI_API_KEY 
 | Spring (`BE`) | `AI_CORPUS_MODE` (`assistant.corpus-mode`)                       | `production` | Chế độ corpus (`demo_synthetic` chỉ được Spring chấp nhận ở profile `local`)               |
 | React (`FE`)  | `VITE_ASSISTANT_ENABLED`                                         | `false`      | Bật/tắt hiển thị widget góc dưới bên phải (tự ẩn trên `/admin*`, `/staff*`)                |
 
-### 2. Thứ tự khởi chạy local (Real MySQL + Hybrid Qdrant)
+### 2. Thứ tự khởi chạy (Production hoặc Local)
+
+#### Chế độ `production` (14 tài liệu đã duyệt: 4 danh mục DB + 10 chính sách Azure Bay)
+1. **Build snapshot & grounding catalog production** (từ `ai-service/`):
+   - Chế độ `bm25` (không cần Qdrant):
+     ```powershell
+     .\.venv\Scripts\python.exe -X utf8 -B -m tests.evaluation.build_production_catalog --retrieval-mode bm25
+     ```
+   - Chế độ `hybrid` (khi Qdrant local hoặc Qdrant Cloud đã sẵn sàng):
+     ```powershell
+     .\.venv\Scripts\python.exe -B -m app.ingestion.vector_cli rebuild --mode production --allow-embedding-api
+     .\.venv\Scripts\python.exe -X utf8 -B -m tests.evaluation.build_production_catalog --retrieval-mode hybrid --release azure-bay-production-hybrid-v1
+     ```
+2. Cấu hình `AI_CORPUS_MODE=production`, `AI_RETRIEVAL_MODE=bm25` (hoặc `hybrid`), `AI_INDEX_PATH` (cho `bm25`) và `AI_GROUNDING` theo output JSON ở bước 1.
+
+#### Chế độ `demo_synthetic` local (Real MySQL + Hybrid Qdrant)
 
 1. **Hạ tầng Docker**: bật container MySQL (`:3306`, schema `hotel_management`) và Qdrant (`docker compose -f compose.qdrant.yaml up -d` tại `:6333`).
 2. **Kiểm tra preflight artifacts** (từ `ai-service/`):
    ```powershell
-   .\.venv\Scripts\python.exe -B -m app.academic_demo_preflight --contract academic-demo.contract.json
+   .\.venv\Scripts\python.exe -B -m app.azure_bay_preflight --contract azure-bay.contract.json
    ```
 3. **AI Service (`:8006`)**:
    ```powershell

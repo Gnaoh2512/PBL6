@@ -8,15 +8,16 @@ import httpx
 import pytest
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from app.azure_bay_contract import read_contract
 from app.orchestration.verification.questions import bind_question
 from app.providers.contracts import DependencyError, TurnBudget
 from app.providers.gemini import Gemini
 from app.schemas.verification import CatalogData
 from app.settings import Settings
 
+_ROOT = Path(__file__).resolve().parents[2]
 V5_CATALOG = (
-    Path(__file__).resolve().parents[2]
-    / ".local/grounding/demo_synthetic/academic-policies-2026-11-26-v5/catalog.json"
+    _ROOT / read_contract(_ROOT / "azure-bay.contract.json").environment.AI_GROUNDING.catalog_path
 )
 
 

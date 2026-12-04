@@ -74,13 +74,41 @@ class KnowledgeIndex:
 
     def _search(self, query, today, top_k, category):
         self.validate(today)
-        tokens = list(dict.fromkeys(re.findall(r"[a-z0-9]+", normalize(query))))[:64]
         # Vietnamese glue words should not make every FAQ appear relevant.
-        stop = {"co", "khong", "la", "gi", "toi", "cho", "hoi", "cua", "va", "the", "nao", "o"}
-        tokens = [token for token in tokens if token not in stop]
-        if not tokens:
+        stop = {
+            "co",
+            "khong",
+            "la",
+            "gi",
+            "toi",
+            "cho",
+            "hoi",
+            "cua",
+            "va",
+            "the",
+            "nao",
+            "o",
+            "may",
+            "bao",
+            "nhieu",
+            "thi",
+            "phai",
+            "luc",
+        }
+        ordered = [
+            token for token in re.findall(r"[a-z0-9]+", normalize(query)) if token not in stop
+        ][:64]
+        if not ordered:
             return []
-        expression = " OR ".join(f'"{token}"' for token in tokens)
+        unigrams = list(dict.fromkeys(ordered))
+        bigrams = list(
+            dict.fromkeys(
+                f"{ordered[i]} {ordered[i + 1]}"
+                for i in range(len(ordered) - 1)
+                if ordered[i] != ordered[i + 1]
+            )
+        )[:48]
+        expression = " OR ".join([*(f'"{t}"' for t in unigrams), *(f'"{p}"' for p in bigrams)])
         try:
             with closing(
                 sqlite3.connect((self.path / "index.sqlite").as_uri() + "?mode=ro", uri=True)

@@ -9,19 +9,20 @@ test(`${process.env.D1_LIVE_GEMINI === '1' ? 'Gemini live' : 'labeled fake'} E2E
   await page.getByRole('button', { name: 'Gửi', exact: true }).click();
   const answer = (await (await answerResponse).json()).data;
   expect(answer.status).toBe('answered');
+  expect(answer.corpusMode).toBe('demo_synthetic');
+  expect(answer.citations.some(c => c.sectionId === 'FAQ-WIFI')).toBe(true);
   if (process.env.D1_LIVE_GEMINI === '1') writeFileSync('../ai-service/.local/assistant-evaluation/browser-live.json', JSON.stringify(answer, null, 2));
-  await expect(page.getByRole('note')).toContainText('Dữ liệu giả lập');
-  await expect(page.getByRole('list', { name: 'Nguồn' })).toContainText('FAQ-WIFI');
+  await expect(page.getByRole('note')).toHaveCount(0);
+  await expect(page.getByRole('list', { name: 'Nguồn' })).toHaveCount(0);
   await expect(page.getByRole('log')).toContainText('Wi-Fi');
   await page.getByRole('banner').getByRole('link', { name: 'Đặt phòng', exact: true }).click({ trial: true });
-  await page.locator('.search-rooms').click({ trial: true });
   await page.screenshot({ path: 'test-results/assistant-desktop.png' });
   await page.getByLabel('Câu hỏi', { exact: true }).fill(process.env.D1_LIVE_GEMINI === '1' ? 'Khách sạn có hồ bơi không?' : 'astronaut rocket');
   await page.getByRole('button', { name: 'Gửi', exact: true }).click();
   await expect(page.getByRole('log')).toContainText('Chưa có đủ nguồn');
   await page.getByLabel('Câu hỏi', { exact: true }).fill('booking của tôi');
   await page.getByRole('button', { name: 'Gửi', exact: true }).click();
-  await expect(page.getByRole('log')).toContainText('Chức năng này chưa được hỗ trợ');
+  await expect(page.getByRole('log')).toContainText(/đăng nhập|Chức năng này chưa được hỗ trợ/i);
   await page.setViewportSize({ width: 390, height: 844 });
   const panel = page.getByRole('region', { name: 'Hội thoại trợ lý' });
   const box = await panel.boundingBox();
@@ -31,6 +32,8 @@ test(`${process.env.D1_LIVE_GEMINI === '1' ? 'Gemini live' : 'labeled fake'} E2E
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Trợ lý', exact: true })).toBeFocused();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.locator('.search-rooms').click({ trial: true });
 });
 
 test('real Spring boundary rejects bad JWT and extra identity, resets conversation', async ({ request }) => {

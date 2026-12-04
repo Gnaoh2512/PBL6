@@ -351,7 +351,7 @@ def plan_business_turn(
                     usage=usage,
                     min_tool_calls=2,
                     policy_context=CombinedPolicyContext(
-                        original_message=policy_query,
+                        original_message=payload.message,
                         policy_query=policy_query,
                         today=payload.context.today,
                         allowed_tools=tuple(payload.allowedTools),

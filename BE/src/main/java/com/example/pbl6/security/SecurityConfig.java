@@ -93,7 +93,6 @@ public class SecurityConfig {
                                 "/admin",
                                 "/admin/**"
                         ).permitAll()
-                        .requestMatchers("/api/ai/**").authenticated()
                         .anyRequest().authenticated()
                 );
 

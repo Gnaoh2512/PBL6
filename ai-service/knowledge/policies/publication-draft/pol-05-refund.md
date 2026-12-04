@@ -12,19 +12,19 @@ approved_at: "2026-11-22"
 effective_from: 2026-11-22
 effective_to: null
 synthetic: true
-source_ref: "synthetic:pbl6-academic-demo/hotel-policies-v0.1.1"
-source_document_id: "synthetic-hotel-policies-academic-demo"
+source_ref: "synthetic:pbl6-azure-bay/hotel-policies-v0.1.1"
+source_document_id: "synthetic-hotel-policies-azure-bay"
 source_document_version: "0.1.1"
 source_policy_id: "POL-05"
 source_policy_version: "0.1.1"
-derived_from: "../academic-demo-hotel-policies.md"
+derived_from: "../azure-bay-hotel-policies.md"
 observed_at: "2026-11-22"
 updated_at: "2026-11-22"
 ---
 
 # POL-05 — Hoàn tiền (0.1.1)
 
-> AI_GENERATED_SYNTHETIC · Academic Demo · approved: true. Người dùng duyệt nội dung ngày 22/11/2026; hiệu lực từ 22/11/2026, không áp hồi tố. Chưa rõ phiên bản hoặc tiền đã thu: cần nhân viên.
+> AI_GENERATED_SYNTHETIC · Azure Bay · approved: true. Người dùng duyệt nội dung ngày 22/11/2026; hiệu lực từ 22/11/2026, không áp hồi tố. Chưa rõ phiên bản hoặc tiền đã thu: cần nhân viên.
 
 ## POL-05-U01 Tổng hoàn khi hủy trước nhận phòng
 

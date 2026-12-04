@@ -34,6 +34,13 @@ class AssistantSessionsTest {
         assertNotNull(store.begin(s, "id", "h").response());
         for (int i=0; i<10; i++) { store.begin(s, "id"+i, "h"); store.finish(s, "id"+i, "h", "q", Map.of("answer", "a")); }
         assertEquals(8, store.history(s).size());
+        String longAnswer = "x".repeat(2500);
+        store.begin(s, "long-id", "h");
+        store.finish(s, "long-id", "h", "long-q", Map.of("answer", longAnswer));
+        var hist = store.history(s);
+        assertEquals(8, hist.size());
+        assertEquals("assistant", hist.getLast().get("role"));
+        assertEquals(2000, hist.getLast().get("content").length());
     }
     @Test void capacityAndFailedTurnAreBoundedWithoutRetry() {
         var store = new AssistantSessions();

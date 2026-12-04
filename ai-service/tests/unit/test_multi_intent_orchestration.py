@@ -229,3 +229,117 @@ def test_policy_and_rooms_without_dates_returns_actionable_guidance():
     assert "Về giá phòng trống" in out["final"]["answer"]
     assert "chính sách khách sạn" in out["final"]["answer"]
     assert out["final"]["actions"][0]["type"] == "open_room_search"
+    assert out["usage"]["toolCallsUsed"] == 1
+
+
+def test_policy_and_rooms_pins_host_message_not_llm_policy_query():
+    store = ContinuationStore()
+    payload = _start_payload(
+        "Tìm phòng 2 khách ngày 2026-12-10 đến 2026-12-12 và hồ bơi có mở không?"
+    )
+    plan = TurnPlan(
+        intent="policy_and_rooms",
+        query="phòng 2 khách 2026-12-10 đến 2026-12-12",
+        policyQuery="Wi-Fi ở đâu?",
+        checkInDate="2026-12-10",
+        checkOutDate="2026-12-12",
+        guestCount=2,
+    )
+    step1 = plan_business_turn(plan, payload, TurnBudget(), store, "demo_synthetic")
+    assert step1["kind"] == "tool_calls"
+    resume_payload = ResumeTurn.model_validate(
+        {
+            "phase": "resume",
+            "requestId": "req-multi-1",
+            "conversationId": str(payload.conversationId),
+            "turnId": str(payload.turnId),
+            "continuationId": step1["continuationId"],
+            "toolResults": [
+                {
+                    "callId": step1["toolCalls"][0]["callId"],
+                    "name": "search_rooms",
+                    "status": "ok",
+                    "error": None,
+                    "data": {"hasMore": False, "items": []},
+                }
+            ],
+            "budget": {
+                "remainingToolCalls": 2,
+                "remainingBrokerBatches": 1,
+                "remainingMs": 15000,
+                "remainingInputTokens": 6000,
+                "remainingOutputTokens": 1500,
+            },
+        }
+    )
+    entry = store.consume(
+        continuation_id=resume_payload.continuationId,
+        conversation_id=resume_payload.conversationId,
+        turn_id=resume_payload.turnId,
+        tool_results=resume_payload.toolResults,
+    )
+    assert entry.policy_context is not None
+    assert entry.policy_context.original_message == payload.message
+    assert entry.policy_context.original_message != "Wi-Fi ở đâu?"
+
+
+def test_resume_dependency_unavailable_latches_ready_and_protocol_error_not_retryable():
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+    from app.providers.contracts import DependencyError
+    from app.settings import Settings
+
+    class FailingFaq:
+        def __init__(self, code: str):
+            self.code = code
+            self.index = type("Idx", (), {"validate": lambda _s, _t: None})()
+            self.verification_gate = type(
+                "Gate", (), {"catalog": type("Cat", (), {"check_current": lambda _s: None})()}
+            )()
+
+        async def resume(self, _payload):
+            raise DependencyError(self.code)
+
+        async def run(self, _payload):
+            raise DependencyError(self.code)
+
+    settings = Settings(_env_file=None, AI_SERVICE_AUTH_TOKEN="latch-test-token")
+    resume_body = {
+        "phase": "resume",
+        "requestId": "req-latch-1",
+        "conversationId": str(uuid4()),
+        "turnId": str(uuid4()),
+        "continuationId": str(uuid4()),
+        "toolResults": [
+            {
+                "callId": str(uuid4()),
+                "name": "list_services",
+                "status": "ok",
+                "error": None,
+                "data": {"hasMore": False, "items": []},
+            }
+        ],
+        "budget": {
+            "remainingToolCalls": 2,
+            "remainingBrokerBatches": 1,
+            "remainingMs": 15000,
+            "remainingInputTokens": 6000,
+            "remainingOutputTokens": 1500,
+        },
+    }
+    headers = {"Authorization": "Bearer latch-test-token", "X-Request-ID": "req-latch-1"}
+
+    with TestClient(create_app(settings, faq=FailingFaq("DEPENDENCY_UNAVAILABLE"))) as client:
+        assert client.get("/ready").status_code == 200
+        resp = client.post("/internal/assistant/turn", json=resume_body, headers=headers)
+        assert resp.status_code == 503
+        assert resp.json()["error"]["retryable"] is True
+        ready = client.get("/ready")
+        assert ready.status_code == 503
+        assert ready.json()["checks"]["llm"] is False
+
+    with TestClient(create_app(settings, faq=FailingFaq("AI_PROTOCOL_ERROR"))) as client:
+        resp = client.post("/internal/assistant/turn", json=resume_body, headers=headers)
+        assert resp.status_code == 502
+        assert resp.json()["error"]["retryable"] is False

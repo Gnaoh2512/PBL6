@@ -1,11 +1,25 @@
 -- =====================================================================
 -- PBL6 HOTEL MANAGEMENT - DUMMY / DEMO DATA (V4 PRUNED)
--- Run AFTER schema_v4_pruned.sql.
+-- Run AFTER schema_v4_clean.sql.
+-- Fictional PBL6 Academic Demo; not verified real-hotel data.
+-- All monetary amounts are VND. Room base_price is per room/night;
+-- service unit_price is per stored unit; applied prices remain historical.
+-- Invoice service_charge sums existing ServiceUsage rows linked by invoice_id.
+-- Keep stored discounts/deposits; retain existing demo tax arithmetic: 10% of subtotal.
+-- Legacy loyalty scoring/history is retained pending a separate rule decision.
+-- Room: AVAILABLE/OCCUPIED/CLEANING/MAINTENANCE.
+-- Booking: PENDING_DEPOSIT/CONFIRMED/CHECKED_IN/CHECKED_OUT/CANCELED/EXPIRED.
+-- BookingRoom in this seed: RESERVED/CHECKED_IN/CHECKED_OUT. No cross-entity aliases.
+-- RoomType has no status field.
 -- Password for all accounts: 123456 (BCrypt hashed)
 -- =====================================================================
 
 USE hotel_management;
 SET NAMES utf8mb4;
+-- Reproduce already observed generated timestamps; these are not effective dates.
+SET @PBL6_SEED_PREVIOUS_TIME_ZONE = @@SESSION.time_zone;
+SET time_zone = '+00:00';
+SET timestamp = 1795277319;
 START TRANSACTION;
 
 -- ---------------------------------------------------------------------
@@ -43,7 +57,7 @@ INSERT INTO loyalty_tier (tier_id,tier_code,tier_name,tier_level,min_score,descr
 (4,'PEARL','Pearl',4,80.00,'80 points and above');
 
 -- ---------------------------------------------------------------------
--- 2. Accounts and customers (Includes walk-in customer without account)
+-- 2. Accounts and customers
 -- ---------------------------------------------------------------------
 INSERT INTO account
 (account_id,username,password_hash,full_name,email,phone,role_id,status,created_at)
@@ -310,7 +324,7 @@ INSERT INTO invoice
 VALUES
 (1,'INV-2026-0001',1,3,3750000.00,360000.00,411000.00,562500.00,1000000.00,2958500.00,'PAID','2026-12-02 11:30:00'),
 (2,'INV-2026-0002',2,3,2500000.00,0.00,250000.00,375000.00,1000000.00,1375000.00,'PAID','2026-12-02 11:30:00'),
-(3,'INV-2026-0003',3,3,7200000.00,120000.00,732000.00,720000.00,1500000.00,5832000.00,'PAID','2026-12-02 11:30:00');
+(3,'INV-2026-0003',3,3,7200000.00,250000.00,745000.00,720000.00,1500000.00,5975000.00,'PAID','2026-12-02 11:30:00');
 
 INSERT INTO service_usage
 (usage_id,booking_id,service_id,invoice_id,quantity,unit_price_applied,discount_amount,total_price,status,recorded_by,used_at)
@@ -335,7 +349,7 @@ VALUES
 (3,2,NULL,1,'DEPOSIT','BANK_TRANSFER',1000000.00,3,2,'Booking deposit','2026-11-26 10:05:00'),
 (4,2,2,1,'PAYMENT','BANK_TRANSFER',1375000.00,3,2,'Final invoice payment','2026-12-02 11:35:00'),
 (5,3,NULL,1,'DEPOSIT','CASH',1500000.00,3,2,'Booking deposit','2026-11-27 11:05:00'),
-(6,3,3,1,'PAYMENT','CARD',5832000.00,3,2,'Final invoice payment','2026-12-02 11:35:00');
+(6,3,3,1,'PAYMENT','CARD',5975000.00,3,2,'Final invoice payment','2026-12-02 11:35:00');
 
 -- Service Requests matching new status lifecycle (PENDING -> DELIVERING -> COMPLETED)
 INSERT INTO service_request
@@ -390,7 +404,11 @@ VALUES
 (1,3,'BOOKING','CREATE','booking',4,NULL,'{"booking_code":"BK-2026-0004","status":"CONFIRMED"}','127.0.0.1','2026-12-01 12:01:00'),
 (2,2,'MAINTENANCE','CONFIRM','maintenance_request',2,'{"status":"IN_PROGRESS"}','{"status":"CONFIRMED"}','127.0.0.1','2026-12-02 10:01:00');
 
+-- Preserve the observed normalization timestamp for invoice 3.
+UPDATE invoice SET updated_at = '2026-11-21 16:43:23' WHERE invoice_id = 3;
 COMMIT;
+SET timestamp = DEFAULT;
+SET time_zone = @PBL6_SEED_PREVIOUS_TIME_ZONE;
 
 -- ---------------------------------------------------------------------
 -- 8. Quick Verification Queries

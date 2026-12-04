@@ -20,6 +20,7 @@ from app.retrieval.index import KnowledgeIndex  # noqa: E402
 from app.schemas.faq import Intent  # noqa: E402
 from app.schemas.verification import CandidateDraft  # noqa: E402
 from app.settings import Settings  # noqa: E402
+from app.tools.schemas import TurnPlan  # noqa: E402
 
 
 class LabeledE2EFake:
@@ -28,12 +29,14 @@ class LabeledE2EFake:
     async def generate(self, system, data, schema, budget):
         budget.reserve(20)
         budget.record(20, 20)
-        if schema is Intent:
+        if schema in (Intent, TurnPlan):
             text = normalize(data["message"])
+            if schema is TurnPlan and "booking" in text:
+                return TurnPlan(intent="list_my_bookings", query=data["message"])
             unavailable = any(
                 word in text for word in ("booking", "gia phong", "con phong", "thanh toan")
             )
-            return Intent(intent="unavailable" if unavailable else "faq", query=data["message"])
+            return schema(intent="unavailable" if unavailable else "faq", query=data["message"])
         first = data["evidence"][0]
         import json
 

@@ -203,7 +203,7 @@ class HybridRetriever:
             return HybridResult("empty", None, (), empty, empty, (perf_counter() - started) * 1000)
         try:
             budget.seconds()
-            manifest = self.pin(today)
+            manifest = await asyncio.to_thread(self.pin, today)
             budget.seconds()
         except IndexingError as error:
             skipped = BackendResult("not_run", stage="snapshot")

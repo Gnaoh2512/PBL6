@@ -68,8 +68,12 @@ export const useAuthStore = create<AuthState>()(
 
       setError: (error) => set({ error, isLoading: false }),
 
-      logout: () =>
-        set({ user: null, token: null, isAuthenticated: false, error: null }),
+      logout: () => {
+        set({ user: null, token: null, isAuthenticated: false, error: null });
+        void import('../services/assistantService')
+          .then(({ assistantService }) => assistantService.resetSession())
+          .catch(() => {});
+      },
     }),
     {
       name: 'auth-storage',           // migrated from AsyncStorage to secure device storage

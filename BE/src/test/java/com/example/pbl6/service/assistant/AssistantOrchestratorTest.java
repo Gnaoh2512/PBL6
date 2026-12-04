@@ -265,7 +265,7 @@ class AssistantOrchestratorTest {
                     ev.put("chunkId", "pol-04-chunk-1");
                     ev.put("sectionId", "POL-04-U01");
                     ev.put("title", "Chính sách hủy đặt phòng");
-                    ev.put("sourceRef", "synthetic:pbl6-academic-demo/hotel-policies-v0.1.1");
+                    ev.put("sourceRef", "synthetic:pbl6-azure-bay/hotel-policies-v0.1.1");
                     ev.put("excerpt", "Hủy trước 72 giờ được hoàn 100% cọc.");
                     ev.put("corpusMode", "demo_synthetic");
 
@@ -276,7 +276,7 @@ class AssistantOrchestratorTest {
                     cit.put("chunkId", "pol-04-chunk-1");
                     cit.put("sectionId", "POL-04-U01");
                     cit.put("title", "Chính sách hủy đặt phòng");
-                    cit.put("sourceRef", "synthetic:pbl6-academic-demo/hotel-policies-v0.1.1");
+                    cit.put("sourceRef", "synthetic:pbl6-azure-bay/hotel-policies-v0.1.1");
 
                     body.put("kind", "final");
                     body.put("continuationId", null);

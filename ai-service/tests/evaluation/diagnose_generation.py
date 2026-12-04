@@ -22,7 +22,7 @@ from pydantic import BaseModel, ConfigDict
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from app.academic_demo_contract import read_contract  # noqa: E402
+from app.azure_bay_contract import read_contract  # noqa: E402
 from app.diagnostics import Operation, bind_budget, context, deadline  # noqa: E402
 from app.ingestion.snapshot import ROOT  # noqa: E402
 from app.prompts.faq import CLASSIFY as CLASSIFY_PROMPT  # noqa: E402
@@ -36,7 +36,7 @@ from app.providers.http_timing import get_emitter  # noqa: E402
 from app.schemas.verification import CandidateDraft  # noqa: E402
 from app.settings import Settings  # noqa: E402
 
-CONTRACT_PATH = ROOT / "academic-demo.contract.json"
+CONTRACT_PATH = ROOT / "azure-bay.contract.json"
 MAX_TRIALS_PER_ARM = 20
 
 
@@ -61,7 +61,7 @@ FIXED_INPUT = {
             "chunkId": "15ec2cd2345f4a33ca6708cc5c507fa240133fa0e89c15269d78b746bb63ca3c",
             "sectionId": "POL-03-U01",
             "title": "Đặt cọc và thanh toán — Academic Demo",
-            "sourceRef": "synthetic:pbl6-academic-demo/hotel-policies-v0.1.1",
+            "sourceRef": "synthetic:pbl6-azure-bay/hotel-policies-v0.1.1",
             "excerpt": (
                 "Cọc bằng 30% tổng tiền phòng sau giảm phòng/voucher được chấp nhận, "
                 "trước thuế/dịch vụ, làm tròn HALF_UP đến VND nguyên."
@@ -77,7 +77,7 @@ FIXED_INPUT = {
             "predicate": "required_deposit_percentage",
             "value": {"kind": "decimal", "data": "30"},
             "unit": "percent",
-            "qualifierIds": ["academic-demo-only"],
+            "qualifierIds": ["azure-bay-only"],
             "timeScope": {"kind": "none"},
             "supportRefs": [
                 {

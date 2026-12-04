@@ -1,6 +1,8 @@
 package com.example.pbl6.service.assistant;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
@@ -14,6 +16,7 @@ import java.util.*;
  */
 @Component
 public class AssistantOrchestrator {
+    private static final Logger log = LoggerFactory.getLogger(AssistantOrchestrator.class);
     private static final int TOTAL_DEADLINE_MS = 20000;
     private static final int MAX_INPUT_TOKENS = 8000;
     private static final int MAX_OUTPUT_TOKENS = 2000;
@@ -121,10 +124,17 @@ public class AssistantOrchestrator {
                 if (!seenCallIds.add(call.callId())) {
                     throw new AssistantFault(502, "AI_PROTOCOL_ERROR");
                 }
+                long toolStarted = System.nanoTime();
                 AssistantToolBroker.Execution exec = broker.execute(
                         call.callId(), call.name(), call.arguments(), allowedSet,
                         authenticatedUsername, isCustomer
                 );
+                long toolElapsedMs = (System.nanoTime() - toolStarted) / 1_000_000L;
+                Object toolError = exec.toolResult().get("error");
+                String errorCode = toolError instanceof Map<?, ?> m ? Objects.toString(m.get("code"), "") : "";
+                log.info("assistant_tool requestId={} tool={} auth={} outcome={} errorCode={} durationMs={}",
+                        requestId, call.name(), d3BookingActive ? "customer" : "guest",
+                        exec.isOk() ? "ok" : "error", errorCode, toolElapsedMs);
                 toolResults.add(exec.toolResult());
                 if (exec.isOk()) {
                     hasBusinessLedger = true;

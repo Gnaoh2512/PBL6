@@ -5,8 +5,8 @@ from datetime import date
 
 import pytest
 
-from app.academic_demo_contract import read_contract
-from app.academic_demo_preflight import ReadOnlyPairedIndex
+from app.azure_bay_contract import read_contract
+from app.azure_bay_preflight import ReadOnlyPairedIndex
 from app.indexing import ChunkingConfig, EmbeddingProfile
 from app.ingestion.snapshot import ROOT
 from app.orchestration.verification import VerificationGate
@@ -22,7 +22,7 @@ from app.retrieval.hybrid import HybridRetriever
 from app.schemas.verification import Source, VerificationContext
 
 POLICY_TODAY = date(2026, 11, 25)
-CONTRACT_PATH = ROOT / "academic-demo.contract.json"
+CONTRACT_PATH = ROOT / "azure-bay.contract.json"
 D_A14_QUERY = (
     "Giả sử G=1.700.000, giảm phòng A_room=60.000, giảm khác A_other=40.000 VND đều đã được "
     "chấp nhận. Dùng tổng giảm 100.000 để tính cọc không?"

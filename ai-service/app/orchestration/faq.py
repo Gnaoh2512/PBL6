@@ -245,10 +245,12 @@ class Faq:
                 policy_answer_text = ""
                 policy_citations: list = []
                 policy_evidence: list = []
+                policy_retrieval_ran = False
                 if (
                     "search_knowledge" in payload.allowedTools
                     and payload.budget.remainingToolCalls >= 1
                 ):
+                    policy_retrieval_ran = True
                     retrieval_index = self.index
                     retrieval_query = _merge_retrieval_query(
                         public_text(policy_q), public_text(payload.message)
@@ -269,7 +271,7 @@ class Faq:
                         requestId=payload.requestId,
                         conversationId=payload.conversationId,
                         turnId=payload.turnId,
-                        message=policy_q,
+                        message=payload.message,
                         context=payload.context,
                     )
                     policy_res = await verified_faq_answer(
@@ -294,10 +296,18 @@ class Faq:
                     if clarification
                     else "Về giá phòng trống: Bạn vui lòng cho biết ngày nhận phòng, ngày trả phòng và số lượng khách để tôi báo giá chính xác nhé."
                 )
-                if policy_answer_text:
-                    full_answer = f"{policy_answer_text}\n\n{room_note}"
+                combined_candidate = (
+                    f"{policy_answer_text}\n\n{room_note}" if policy_answer_text else ""
+                )
+                if (
+                    combined_candidate
+                    and len(combined_candidate) <= 4000
+                    and len(combined_candidate.encode("utf-16-le")) // 2 <= 4000
+                ):
+                    full_answer = combined_candidate
                     resp_status = "answered"
                 else:
+                    policy_citations = []
                     full_answer = (
                         f"{room_note}\n\n"
                         "Về chính sách khách sạn, bạn có thể hỏi cụ thể mục bạn quan tâm "
@@ -329,7 +339,7 @@ class Faq:
                     },
                     "evidence": policy_evidence,
                     "usage": {
-                        "toolCallsUsed": 1 if policy_evidence else 0,
+                        "toolCallsUsed": 1 if policy_retrieval_ran else 0,
                         "brokerBatchesUsed": 0,
                         "inputTokensUsed": budget.input_used,
                         "outputTokensUsed": budget.output_used,

@@ -69,9 +69,40 @@ def test_management_files_corrupt_snapshot_and_wrong_root_are_rejected(corpus):
         KnowledgeIndex(path, "demo_synthetic", today, corpus)
 
 
-def test_real_drafts_are_not_approved():
+def test_production_corpus_is_approved_and_rejects_unapproved_drafts(tmp_path):
+    today = date(2026, 12, 2)
+    path = build("production", today, ROOT)
+    index = KnowledgeIndex(path, "production", today, ROOT)
+    hits = index.search("hang phong Standard Deluxe Suite VIP", today)
+    assert hits and all(h.corpusMode == "production" for h in hits)
+
+    # Mutating any production source to unapproved must fail closed before building.
+    for rel in (
+        "knowledge/faq/general.md",
+        "knowledge/faq/room-catalog.md",
+        "knowledge/faq/booking-guide.md",
+        "knowledge/services/usage-guide.md",
+        "knowledge/policies/approved/pol-01-booking.md",
+        "knowledge/policies/approved/pol-02-check-in-out.md",
+        "knowledge/policies/approved/pol-03-deposit-payment.md",
+        "knowledge/policies/approved/pol-04-cancellation.md",
+        "knowledge/policies/approved/pol-05-refund.md",
+        "knowledge/policies/approved/pol-06-children-guests.md",
+        "knowledge/policies/approved/pol-07-pets.md",
+        "knowledge/policies/approved/pol-08-services.md",
+        "knowledge/policies/approved/pol-09-complaints.md",
+        "knowledge/policies/approved/pol-10-privacy.md",
+    ):
+        dst = tmp_path / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / rel, dst)
+    general = tmp_path / "knowledge/faq/general.md"
+    general.write_text(
+        general.read_text(encoding="utf8").replace("approved: true", "approved: false"),
+        encoding="utf8",
+    )
     with pytest.raises(ValueError):
-        build("production", date(2026, 11, 13))
+        build("production", today, tmp_path)
 
 
 def test_manifest_revision_change_is_not_silently_loaded(corpus):
