@@ -6,5 +6,6 @@ public enum BookingStatus {
     CHECKED_IN,
     CHECKED_OUT,
     CANCELED,
-    EXPIRED
+    EXPIRED,
+    NO_SHOW
 }

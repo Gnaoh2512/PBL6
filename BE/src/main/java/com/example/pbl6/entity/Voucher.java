@@ -58,7 +58,7 @@ public class Voucher {
     @Column(name = "usage_limit_per_customer")
     private Integer usageLimitPerCustomer;
 
-    @Transient
+    @Column(name = "used_count", columnDefinition = "INT DEFAULT 0")
     @Builder.Default
     private Integer usedCount = 0;
 

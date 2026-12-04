@@ -46,8 +46,14 @@ public class AccountAdminServiceImpl implements AccountAdminService {
         if (!roleCode.startsWith("ROLE_")) {
             roleCode = "ROLE_" + roleCode;
         }
-        Role role = roleRepository.findByRoleCode(roleCode)
-                .orElseGet(() -> roleRepository.findByRoleCode("ROLE_RECEPTIONIST").orElse(null));
+        String finalRoleCode = roleCode;
+        Role role = roleRepository.findByRoleCode(finalRoleCode)
+                .orElseThrow(() -> new IllegalArgumentException("Vai trò không hợp lệ: " + request.getRole()));
+
+        String status = request.getStatus() != null && !request.getStatus().isBlank()
+                ? request.getStatus().trim().toUpperCase()
+                : "ACTIVE";
+        validateAccountStatus(status);
 
         Account account = Account.builder()
                 .username(request.getUsername())
@@ -56,7 +62,7 @@ public class AccountAdminServiceImpl implements AccountAdminService {
                 .email(request.getEmail())
                 .phone(request.getPhone())
                 .role(role)
-                .status(request.getStatus() != null ? request.getStatus() : "ACTIVE")
+                .status(status)
                 .build();
 
         Account saved = accountRepository.save(account);
@@ -89,13 +95,28 @@ public class AccountAdminServiceImpl implements AccountAdminService {
             if (isSelf && account.getRole() != null && !account.getRole().getRoleCode().equals(role.getRoleCode())) {
                 throw new IllegalArgumentException("Không thể tự đổi vai trò của chính mình");
             }
+            boolean demotingActiveAdmin = account.getRole() != null
+                    && "ROLE_ADMIN".equalsIgnoreCase(account.getRole().getRoleCode())
+                    && !"ROLE_ADMIN".equalsIgnoreCase(role.getRoleCode())
+                    && "ACTIVE".equalsIgnoreCase(account.getStatus());
+            if (demotingActiveAdmin && accountRepository.countActiveAdmins() <= 1) {
+                throw new IllegalStateException("Không thể hạ quyền tài khoản Quản trị viên (ADMIN) hoạt động cuối cùng của hệ thống");
+            }
             account.setRole(role);
         }
 
         if (request.getStatus() != null && !request.getStatus().isBlank()) {
             String status = request.getStatus().trim().toUpperCase();
+            validateAccountStatus(status);
             if (isSelf && !"ACTIVE".equals(status)) {
                 throw new IllegalArgumentException("Không thể khóa/vô hiệu hóa tài khoản của chính mình");
+            }
+            boolean disablingActiveAdmin = account.getRole() != null
+                    && "ROLE_ADMIN".equalsIgnoreCase(account.getRole().getRoleCode())
+                    && "ACTIVE".equalsIgnoreCase(account.getStatus())
+                    && !"ACTIVE".equals(status);
+            if (disablingActiveAdmin && accountRepository.countActiveAdmins() <= 1) {
+                throw new IllegalStateException("Không thể khóa/vô hiệu hóa tài khoản Quản trị viên (ADMIN) hoạt động cuối cùng của hệ thống");
             }
             account.setStatus(status);
         }
@@ -124,11 +145,23 @@ public class AccountAdminServiceImpl implements AccountAdminService {
         if (account.getUsername().equalsIgnoreCase(currentUsername)) {
             throw new IllegalArgumentException("Không thể vô hiệu hóa tài khoản của chính mình");
         }
+        if (account.getRole() != null && "ROLE_ADMIN".equalsIgnoreCase(account.getRole().getRoleCode())
+                && "ACTIVE".equalsIgnoreCase(account.getStatus())
+                && accountRepository.countActiveAdmins() <= 1) {
+            throw new IllegalStateException("Không thể vô hiệu hóa tài khoản Quản trị viên (ADMIN) hoạt động cuối cùng của hệ thống");
+        }
         account.setStatus("INACTIVE");
         Account saved = accountRepository.save(account);
         auditLogService.log("QUẢN TRỊ TÀI KHOẢN", "DEACTIVATE", "account", Long.valueOf(saved.getAccountId()),
                 "Vô hiệu hóa tài khoản: " + saved.getUsername());
         return saved;
+    }
+
+    private void validateAccountStatus(String status) {
+        if (!Set.of("ACTIVE", "INACTIVE", "LOCKED").contains(status)) {
+            throw new IllegalArgumentException("Trạng thái tài khoản không hợp lệ: " + status
+                    + " (chỉ chấp nhận ACTIVE, INACTIVE, LOCKED)");
+        }
     }
 
     @Override

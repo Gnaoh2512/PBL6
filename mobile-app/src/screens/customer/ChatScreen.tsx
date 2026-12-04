@@ -1,573 +1,237 @@
-import React, { useState, useRef, useEffect } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  FlatList,
-  ScrollView,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+// Port of web AssistantWidget.jsx (AssistantChat) as a full-screen panel.
+import React, { useEffect, useRef, useState } from 'react';
+import { View, ScrollView, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/constants';
+import { AppText } from '../../components/common/AppText';
+import { assistantService, AssistantAction, AssistantCard } from '../../services/assistantService';
 import { useAuthStore } from '../../store/useAuthStore';
-import {
-  assistantService,
-  AssistantAction,
-  AssistantCard,
-  AssistantCitation,
-  AssistantStatus,
-} from '../../services/assistantService';
+import { normalizeRole } from '../../utils/roles';
+import { COLORS, FONTS, RADIUS } from '../../utils/constants';
 
-interface ChatMessage {
-  id: string;
-  text: string;
-  sender: 'user' | 'bot';
-  status?: AssistantStatus;
-  citations?: AssistantCitation[];
-  cards?: AssistantCard[];
-  actions?: AssistantAction[];
-  timestamp: Date;
-}
-
-const WELCOME_MESSAGE: ChatMessage = {
-  id: 'welcome',
-  text: 'Chào bạn! Tôi là trợ lý AI của Azure Bay Hotel. Bạn có thể hỏi về chính sách khách sạn, tìm phòng trống, dịch vụ hoặc kiểm tra đơn đặt phòng của bạn.',
-  sender: 'bot',
-  timestamp: new Date(),
+const ERRORS: Record<string, string> = {
+  AI_NOT_CONFIGURED: 'Trợ lý AI đang tắt trên backend. Bật AI_ASSISTANT_ENABLED và cấu hình token cho Spring Boot cùng AI Service.',
+  AI_UNREACHABLE: 'Backend không kết nối được AI Service. Kiểm tra AI_SERVICE_URL và trạng thái AI Service.',
+  AI_AUTH_FAILED: 'Token giữa Spring Boot và AI Service không khớp. Kiểm tra AI_SERVICE_TOKEN và AI_SERVICE_AUTH_TOKEN.',
+  DEPENDENCY_UNAVAILABLE: 'AI Service chưa sẵn sàng. Kiểm tra Gemini API key, kho dữ liệu và endpoint /ready của AI Service.',
+  DATA_UNAVAILABLE: 'Kho dữ liệu trợ lý chưa sẵn sàng. Kiểm tra index và nguồn tri thức đã được nạp.',
+  AI_PROTOCOL_ERROR: 'Spring Boot và AI Service đang không tương thích về hợp đồng phản hồi.',
+  DEADLINE_EXCEEDED: 'Trợ lý AI mất quá nhiều thời gian để phản hồi. Hãy thử lại.',
+  FORBIDDEN: 'Nguồn website hiện tại chưa được cho phép trong assistant.origins của backend.',
+};
+const errorMessage = (e: any) => {
+  const code = e?.response?.data?.code || e?.response?.data?.error?.code || e?.code;
+  return ERRORS[code] || (e?.name === 'AbortError' || e?.code === 'ERR_CANCELED' ? 'Yêu cầu đã bị hủy hoặc hết thời gian chờ.' : e?.response?.data?.message || e?.message) || 'Không thể xử lý yêu cầu trợ lý lúc này.';
 };
 
-const QUICK_PROMPTS = [
-  { label: 'Giá phòng trống', prompt: 'Tìm phòng trống cho 2 khách từ 2026-12-10 đến 2026-12-12' },
-  { label: 'Dịch vụ', prompt: 'Khách sạn hiện có những dịch vụ nào và giá bao nhiêu?' },
-  { label: 'Chính sách hủy', prompt: 'Chính sách hủy đặt phòng hoàn cọc thế nào?' },
-  { label: 'Đơn của tôi', prompt: 'Xem danh sách đơn đặt phòng của tôi' },
+const PUBLIC_PILLS = [
+  { id: 'rooms', label: 'Giá phòng hiện tại?', prompt: 'Tìm phòng trống và giá hiện tại cho 2 khách', icon: 'bed-outline' },
+  { id: 'services', label: 'Các tiện ích khách sạn?', prompt: 'Khách sạn hiện có những dịch vụ nào và giá bao nhiêu?', icon: 'star-outline' },
+  { id: 'policy', label: 'Chính sách đặt phòng?', prompt: 'Chính sách hủy đặt phòng hoàn cọc thế nào?', icon: 'document-text-outline' },
 ];
+const GUEST_PILL = { id: 'checkin', label: 'Quy định nhận / trả phòng?', prompt: 'Giờ nhận phòng tiêu chuẩn và phí nhận phòng sớm tính thế nào?', icon: 'time-outline' };
+const CUSTOMER_PILL = { id: 'bookings', label: 'Đơn đặt phòng của tôi', prompt: 'Xem danh sách đơn đặt phòng của tôi', icon: 'calendar-outline' };
+const BOOKING_STATUS: Record<string, string> = { PENDING_DEPOSIT: 'Chờ cọc', CONFIRMED: 'Đã xác nhận', CHECKED_IN: 'Đang lưu trú', CHECKED_OUT: 'Đã trả phòng', CANCELED: 'Đã hủy', EXPIRED: 'Đã hết hạn' };
+const ACTION_TYPES = ['open_room_search', 'open_services', 'open_login'];
 
-const BOOKING_STATUS_LABELS: Record<string, string> = {
-  PENDING_DEPOSIT: 'Chờ cọc',
-  CONFIRMED: 'Đã xác nhận',
-  CHECKED_IN: 'Đang lưu trú',
-  CHECKED_OUT: 'Đã trả phòng',
-  CANCELED: 'Đã hủy',
-  EXPIRED: 'Đã hết hạn',
-};
-
-function formatVnd(raw?: string | number): string {
-  if (raw === undefined || raw === null) return '';
+function formatVnd(raw?: string | number) {
+  if (typeof raw !== 'string' && typeof raw !== 'number') return '';
   const text = String(raw).trim();
   if (!/^(0|[1-9][0-9]*)(\.[0-9]{1,2})?$/.test(text)) return text;
-  const [intPart, fracPart] = text.split('.');
-  const formatted = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return fracPart ? `${formatted},${fracPart} VND` : `${formatted} VND`;
+  const [i, f] = text.split('.');
+  const fi = i.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return f ? `${fi},${f} VND` : `${fi} VND`;
 }
+const formatRetrievedAt = (iso?: string) => (typeof iso === 'string' && iso ? iso.replace('T', ' ').replace(/\+07:00$/, ' (GMT+7)') : '');
+const cleanAnswer = (t: string) => (typeof t === 'string' ? t.replace(/\[[^\]]*Chính sách demo đã duyệt[^\]]*\]\s*/g, '').trim() : '');
 
-function cleanAnswerText(text: string): string {
-  return text.replace(/\[[^\]]*Chính sách demo đã duyệt[^\]]*\]\s*/g, '').trim();
+interface Msg { role: 'user' | 'assistant'; text: string; cards?: any[]; actions?: AssistantAction[] }
+
+function Avatar({ size = 44 }: { size?: number }) {
+  return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: '#e8f3f8', alignItems: 'center', justifyContent: 'center' }}><Ionicons name="happy-outline" size={size * 0.55} color="#3c7d8e" /></View>;
 }
 
 export default function ChatScreen() {
-  const navigation = useNavigation<any>();
-  const token = useAuthStore((s) => s.token);
-  const userId = useAuthStore((s) => s.user?.id ?? null);
+  const insets = useSafeAreaInsets();
+  const nav = useNavigation<any>();
+  const token = useAuthStore((st) => st.token);
+  const user = useAuthStore((st) => st.user);
+  const isCustomer = !!token && normalizeRole(user?.role) === 'CUSTOMER';
+  const pills = [...PUBLIC_PILLS, isCustomer ? CUSTOMER_PILL : GUEST_PILL];
+  const [input, setInput] = useState('');
+  const [messages, setMessages] = useState<Msg[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const conversation = useRef<string | null>(null);
+  const request = useRef<AbortController | null>(null);
+  const list = useRef<ScrollView>(null);
+  const pending = useRef(false);
+  const active = useRef(true);
 
-  const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
-  const [inputText, setInputText] = useState('');
-  const [isTyping, setIsTyping] = useState(false);
-  const [errorText, setErrorText] = useState<string | null>(null);
+  useEffect(() => { active.current = true; return () => { active.current = false; request.current?.abort(); }; }, []);
+  useEffect(() => { request.current?.abort(); conversation.current = null; setMessages([]); setError(''); setBusy(false); pending.current = false; }, [token, user?.id]);
 
-  const conversationIdRef = useRef<string | null>(null);
-  const abortRef = useRef<AbortController | null>(null);
-  const flatListRef = useRef<FlatList>(null);
-
-  // Clear private chat state whenever account/token changes (never store chat in AsyncStorage).
-  useEffect(() => {
-    abortRef.current?.abort();
-    conversationIdRef.current = null;
-    setMessages([{ ...WELCOME_MESSAGE, timestamp: new Date() }]);
-    setErrorText(null);
-  }, [token, userId]);
-
-  useEffect(() => {
-    return () => {
-      abortRef.current?.abort();
-    };
-  }, []);
-
-  const handleReset = async () => {
-    abortRef.current?.abort();
-    conversationIdRef.current = null;
-    setMessages([{ ...WELCOME_MESSAGE, timestamp: new Date() }]);
-    setErrorText(null);
-    setIsTyping(false);
-    await assistantService.resetSession();
-  };
-
-  const handleActionPress = (action: AssistantAction) => {
-    if (action.type === 'open_room_search') {
-      navigation.navigate('CustomerTabs', { screen: 'Rooms' });
-    } else if (action.type === 'open_services') {
-      navigation.navigate('Services');
-    } else if (action.type === 'open_login') {
-      navigation.navigate('Auth');
-    }
-  };
-
-  const sendPrompt = async (rawText: string) => {
-    const trimmed = rawText.trim();
-    if (!trimmed || isTyping) return;
-
-    const userMessage: ChatMessage = {
-      id: `u-${Date.now()}`,
-      text: trimmed,
-      sender: 'user',
-      timestamp: new Date(),
-    };
-
-    setMessages((prev) => [...prev, userMessage]);
-    setInputText('');
-    setErrorText(null);
-    setIsTyping(true);
-
-    const controller = new AbortController();
-    abortRef.current = controller;
-
+  const send = async () => {
+    const message = input.trim();
+    if (!message || pending.current) return;
+    pending.current = true; setBusy(true); setError(''); setInput('');
+    setMessages((old) => [...old, { role: 'user', text: message }]);
+    const controller = new AbortController(); request.current = controller;
     try {
-      const data = await assistantService.sendMessage(
-        trimmed,
-        conversationIdRef.current,
-        controller.signal
-      );
-      if (controller.signal.aborted) return;
-
-      conversationIdRef.current = data.conversationId;
-
-      const botMessage: ChatMessage = {
-        id: `b-${Date.now()}`,
-        text: cleanAnswerText(data.answer),
-        sender: 'bot',
-        status: data.status,
-        citations: data.citations,
-        cards: data.cards,
-        actions: data.actions,
-        timestamp: new Date(),
-      };
-      setMessages((prev) => [...prev, botMessage]);
-    } catch (err: any) {
-      if (controller.signal.aborted) return;
-      const errCode = err?.response?.data?.data?.code;
-      if (errCode === 'CONVERSATION_NOT_FOUND') {
-        conversationIdRef.current = null;
-      }
-      const msg =
-        err?.response?.data?.message ||
-        err?.message ||
-        'Không thể kết nối tới trợ lý AI lúc này. Vui lòng thử lại.';
-      setErrorText(msg);
-    } finally {
-      if (abortRef.current === controller) {
-        abortRef.current = null;
-      }
-      setIsTyping(false);
-    }
+      const data = await assistantService.sendMessage(message, conversation.current, controller.signal);
+      if (!active.current || controller.signal.aborted) return;
+      conversation.current = data.conversationId;
+      setMessages((old) => [...old, { role: 'assistant', text: cleanAnswer(data.answer), cards: data.cards, actions: (data.actions || []).filter((a) => a && ACTION_TYPES.includes(a.type) && typeof a.label === 'string') }]);
+    } catch (e: any) {
+      if (!active.current) return;
+      if (e?.code === 'CONVERSATION_NOT_FOUND') conversation.current = null;
+      setError(errorMessage(e));
+    } finally { pending.current = false; if (active.current) setBusy(false); }
   };
 
-  const renderCard = (card: AssistantCard, index: number) => {
+  const runAction = (a: AssistantAction) => {
+    if (a.type === 'open_room_search') nav.navigate('CustomerTabs', { screen: 'Rooms' });
+    else if (a.type === 'open_services') nav.navigate('Services');
+    else if (a.type === 'open_login') nav.navigate('Auth', { mode: 'login' });
+  };
+  const chooseRoom = (room: any) => nav.navigate('CustomerTabs', { screen: 'Rooms', params: { ...(Number.isInteger(room?.roomId) && room.roomId > 0 ? { roomId: String(room.roomId) } : {}), ...(room?.checkInDate ? { checkIn: room.checkInDate } : {}), ...(room?.checkOutDate ? { checkOut: room.checkOutDate } : {}), ts: Date.now() } });
+
+  const renderCard = (card: AssistantCard | any, idx: number) => {
+    if (!card || typeof card !== 'object' || !card.data || typeof card.data !== 'object') return null;
+    const retrieved = card.retrievedAt ? <AppText style={s.cardSmall}>Cập nhật: {formatRetrievedAt(card.retrievedAt)}</AppText> : null;
     if (card.type === 'room') {
+      const r = card.data;
       return (
-        <TouchableOpacity
-          key={`room-${card.roomId ?? index}`}
-          style={styles.infoCard}
-          onPress={() => navigation.navigate('CustomerTabs', { screen: 'Rooms' })}
-          activeOpacity={0.8}
-        >
-          <View style={styles.cardHeaderRow}>
-            <Text style={styles.cardTitle}>{card.typeName || 'Phòng trống'}</Text>
-            {card.capacity ? (
-              <Text style={styles.cardBadge}>Tối đa {card.capacity} khách</Text>
-            ) : null}
-          </View>
-          <Text style={styles.cardPrice}>
-            {formatVnd(card.pricePerNight)}/đêm
-            {card.totalRoomCharge ? ` · Dự kiến ${formatVnd(card.totalRoomCharge)}` : ''}
-          </Text>
-          {card.estimatedDeposit ? (
-            <Text style={styles.cardMeta}>
-              Cọc {card.depositPercentage ?? 30}%: {formatVnd(card.estimatedDeposit)}
-            </Text>
-          ) : null}
-          <Text style={styles.cardLink}>Xem & đặt phòng →</Text>
-        </TouchableOpacity>
+        <View key={`room-${idx}`} style={s.card}>
+          <View style={s.cardHead}><AppText style={s.cardTitle}>{r.typeName}</AppText><AppText style={s.cardSmall}>Tối đa {r.capacity} khách</AppText></View>
+          <AppText style={s.cardMeta}>{r.checkInDate} → {r.checkOutDate} · {r.nights} đêm</AppText>
+          <AppText style={s.cardPrice}>{formatVnd(r.pricePerNight)}/đêm · Tiền phòng dự kiến: <AppText style={s.bold}>{formatVnd(r.totalRoomCharge)}</AppText></AppText>
+          <AppText style={s.cardMeta}>Cọc dự kiến ({r.depositPercentage}%): {formatVnd(r.estimatedDeposit)}</AppText>
+          <AppText style={s.disclaimer}>Giá phòng dự kiến · Chưa gồm VAT & dịch vụ</AppText>
+          <View style={s.cardFoot}>{retrieved}<TouchableOpacity onPress={() => chooseRoom(r)} style={s.link}><AppText style={s.linkText}>Chọn phòng</AppText></TouchableOpacity></View>
+        </View>
       );
     }
-
     if (card.type === 'service') {
+      const v = card.data;
       return (
-        <TouchableOpacity
-          key={`svc-${card.serviceId ?? index}`}
-          style={styles.infoCard}
-          onPress={() => navigation.navigate('Services')}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.cardTitle}>{card.serviceName}</Text>
-          <Text style={styles.cardPrice}>
-            {formatVnd(card.unitPrice)} / {card.unit}
-          </Text>
-          {card.categoryName ? <Text style={styles.cardMeta}>{card.categoryName}</Text> : null}
-        </TouchableOpacity>
+        <View key={`svc-${idx}`} style={s.card}>
+          <View style={s.cardHead}><AppText style={s.cardTitle}>{v.serviceName}</AppText><AppText style={s.cardSmall}>{v.categoryName}</AppText></View>
+          <AppText style={s.cardPrice}><AppText style={s.bold}>{formatVnd(v.unitPrice)}</AppText> / {v.unit}</AppText>
+          {retrieved && <View style={s.cardFoot}>{retrieved}</View>}
+        </View>
       );
     }
-
     if (card.type === 'booking') {
+      const b = card.data;
+      const hasFin = b.depositRequired != null || b.depositPaid != null || b.totalAmount != null || b.remainingBalance != null;
       return (
-        <TouchableOpacity
-          key={`bk-${card.bookingCode ?? index}`}
-          style={styles.infoCard}
-          onPress={() => navigation.navigate('CustomerTabs', { screen: 'MyBookings' })}
-          activeOpacity={0.8}
-        >
-          <View style={styles.cardHeaderRow}>
-            <Text style={styles.cardTitle}>{card.bookingCode}</Text>
-            {card.status ? (
-              <Text style={styles.cardBadge}>
-                {BOOKING_STATUS_LABELS[card.status] || card.status}
-              </Text>
-            ) : null}
-          </View>
-          {card.roomTypeName ? <Text style={styles.cardMeta}>{card.roomTypeName}</Text> : null}
-          {card.checkInDate && card.checkOutDate ? (
-            <Text style={styles.cardMeta}>
-              {card.checkInDate} → {card.checkOutDate}
-              {card.nights ? ` (${card.nights} đêm)` : ''}
-            </Text>
-          ) : null}
-          {card.totalAmount !== undefined ? (
-            <Text style={styles.cardPrice}>
-              Tổng: {formatVnd(card.totalAmount)}
-              {card.remainingAmount !== undefined
-                ? ` · Còn lại: ${formatVnd(card.remainingAmount)}`
-                : ''}
-            </Text>
-          ) : null}
-        </TouchableOpacity>
+        <View key={`bk-${idx}`} style={s.card}>
+          <View style={s.cardHead}><AppText style={s.cardTitle}>{b.bookingCode}</AppText><View style={s.statusBadge}><AppText style={s.statusText}>{BOOKING_STATUS[b.bookingStatus] || b.bookingStatus}</AppText></View></View>
+          {!!b.roomTypeName && <AppText style={s.cardMeta}>{b.roomTypeName}</AppText>}
+          <AppText style={s.cardMeta}>{b.checkInDate} → {b.checkOutDate} · {b.nights} đêm · {b.guestCount} khách</AppText>
+          {hasFin && <AppText style={s.cardPrice}>{b.totalAmount != null ? <>Tổng: <AppText style={s.bold}>{formatVnd(b.totalAmount)}</AppText> · </> : null}{b.depositPaid != null ? <>Đã cọc: {formatVnd(b.depositPaid)} · </> : null}{b.remainingBalance != null ? <>Còn lại: <AppText style={s.bold}>{formatVnd(b.remainingBalance)}</AppText></> : null}</AppText>}
+          {retrieved && <View style={s.cardFoot}>{retrieved}</View>}
+        </View>
       );
     }
-
     return null;
   };
 
-  const renderMessage = ({ item }: { item: ChatMessage }) => {
-    const isUser = item.sender === 'user';
-    return (
-      <View style={[styles.messageRow, isUser ? styles.messageRowUser : styles.messageRowBot]}>
-        {!isUser && (
-          <View style={styles.botAvatar}>
-            <Ionicons name="sparkles" size={15} color={COLORS.surface} />
-          </View>
-        )}
-        <View style={styles.bubbleWrap}>
-          <View
-            style={[
-              styles.messageBubble,
-              isUser ? styles.messageBubbleUser : styles.messageBubbleBot,
-            ]}
-          >
-            <Text
-              style={[styles.messageText, isUser ? styles.messageTextUser : styles.messageTextBot]}
-            >
-              {item.text}
-            </Text>
-          </View>
-
-          {item.cards && item.cards.length > 0 && (
-            <View style={styles.cardsContainer}>
-              {item.cards.map((card, i) => renderCard(card, i))}
-            </View>
-          )}
-
-          {item.actions && item.actions.length > 0 && (
-            <View style={styles.actionsRow}>
-              {item.actions.map((act, i) => (
-                <TouchableOpacity
-                  key={`${act.type}-${i}`}
-                  style={styles.actionBtn}
-                  onPress={() => handleActionPress(act)}
-                >
-                  <Text style={styles.actionBtnText}>{act.label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          )}
+  return (
+    <View style={{ flex: 1, backgroundColor: '#f4f9fb' }}>
+      <StatusBar style="light" />
+      <View style={[s.header, { paddingTop: 12 + insets.top }]}>
+        <View style={s.brand}><View style={s.logo}><Ionicons name="water" size={18} color="#2D7181" /></View><AppText style={s.brandName}>AZURE BAY</AppText></View>
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          <TouchableOpacity onPress={() => nav.goBack()} accessibilityLabel="Thu gọn trợ lý" style={s.ctrl}><Ionicons name="remove" size={20} color="#fff" /></TouchableOpacity>
+          <TouchableOpacity onPress={() => nav.goBack()} accessibilityLabel="Đóng trợ lý" style={s.ctrl}><Ionicons name="close" size={20} color="#fff" /></TouchableOpacity>
         </View>
       </View>
-    );
-  };
 
-  return (
-    <SafeAreaView style={styles.safeArea} edges={['bottom']}>
-      <KeyboardAvoidingView
-        style={styles.container}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
-      >
-        <View style={styles.topUtilityBar}>
-          <View style={styles.statusRow}>
-            <Ionicons name="shield-checkmark-outline" size={14} color={COLORS.secondary} />
-            <Text style={styles.statusLabel}>Azure Bay AI Concierge</Text>
-          </View>
-          <TouchableOpacity onPress={handleReset} style={styles.resetBtn}>
-            <Ionicons name="refresh-outline" size={15} color={COLORS.primary} />
-            <Text style={styles.resetBtnText}>Mới</Text>
-          </TouchableOpacity>
-        </View>
-
-        <FlatList
-          ref={flatListRef}
-          data={messages}
-          keyExtractor={(item) => item.id}
-          renderItem={renderMessage}
-          contentContainerStyle={styles.listContent}
-          onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
-        />
-
-        {isTyping && (
-          <View style={styles.typingIndicator}>
-            <ActivityIndicator size="small" color={COLORS.secondary} />
-            <Text style={styles.typingText}>Trợ lý AI đang kiểm tra thông tin...</Text>
-          </View>
-        )}
-
-        {errorText && (
-          <View style={styles.errorBanner}>
-            <Ionicons name="alert-circle-outline" size={16} color={COLORS.error} />
-            <Text style={styles.errorText}>{errorText}</Text>
-          </View>
-        )}
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.pillsBar}
-          contentContainerStyle={styles.pillsContent}
-        >
-          {QUICK_PROMPTS.map((item) => (
-            <TouchableOpacity
-              key={item.label}
-              style={styles.pill}
-              onPress={() => sendPrompt(item.prompt)}
-              disabled={isTyping}
-            >
-              <Text style={styles.pillText}>{item.label}</Text>
-            </TouchableOpacity>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }} keyboardVerticalOffset={0}>
+        <ScrollView ref={list} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, gap: 14, flexGrow: 1 }} onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })} keyboardShouldPersistTaps="handled">
+          {messages.length === 0 ? (
+            <View style={{ gap: 16 }}>
+              <View style={s.hero}>
+                <Avatar />
+                <View style={{ flex: 1 }}><AppText style={s.heroTitle}>Xin chào! 👋</AppText><AppText style={s.heroText}>Tôi là AI Concierge của Azure Bay. Bạn cần hỗ trợ gì hôm nay?</AppText></View>
+              </View>
+              <View style={{ gap: 10 }}>
+                {pills.map((p) => (
+                  <TouchableOpacity key={p.id} disabled={busy} onPress={() => { setError(''); setInput(p.prompt); }} style={s.pill} activeOpacity={0.7}>
+                    <Ionicons name={p.icon as any} size={17} color={COLORS.primary} /><AppText style={s.pillText}>{p.label}</AppText>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+          ) : messages.map((m, i) => (
+            <View key={i} style={[s.msg, m.role === 'user' ? s.user : s.assistant]}>
+              {m.role === 'assistant' && <View style={s.sender}><Avatar size={22} /><AppText style={s.senderName}>AI Concierge</AppText></View>}
+              <AppText style={[s.msgText, m.role === 'user' && { color: '#fff' }]}>{m.text}</AppText>
+              {!!m.cards?.length && <View style={{ gap: 8, marginTop: 10 }}>{m.cards.map(renderCard)}</View>}
+              {!!m.actions?.length && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>{m.actions.map((a, idx) => <TouchableOpacity key={`${a.type}-${idx}`} onPress={() => runAction(a)} style={s.link}><AppText style={s.linkText}>{a.label}</AppText></TouchableOpacity>)}</View>}
+            </View>
           ))}
+          {busy && (
+            <View style={s.loading}>
+              <ActivityIndicator size="small" color={COLORS.primary} />
+              <AppText style={{ color: COLORS.textLight, fontSize: 13 }}>Đang tra cứu…</AppText>
+              <TouchableOpacity onPress={() => request.current?.abort()}><AppText style={{ color: COLORS.primary, fontSize: 13, fontFamily: FONTS.family.bodySemiBold }}>Hủy</AppText></TouchableOpacity>
+            </View>
+          )}
         </ScrollView>
 
-        <View style={styles.inputContainer}>
-          <TextInput
-            style={styles.input}
-            value={inputText}
-            onChangeText={setInputText}
-            placeholder="Hỏi về phòng, dịch vụ, chính sách..."
-            placeholderTextColor={COLORS.textMuted}
-            multiline
-            maxLength={1000}
-            editable={!isTyping}
-          />
-          <TouchableOpacity
-            style={[styles.sendBtn, (!inputText.trim() || isTyping) && styles.sendBtnDisabled]}
-            onPress={() => sendPrompt(inputText)}
-            disabled={!inputText.trim() || isTyping}
-          >
-            <Ionicons name="send" size={18} color={COLORS.surface} />
-          </TouchableOpacity>
+        {!!error && <View style={s.error}><AppText style={{ color: '#842029', fontSize: 13 }}>{error}</AppText></View>}
+        <View style={[s.composerWrap, { paddingBottom: 10 + insets.bottom }]}>
+          <View style={s.composer}>
+            <TextInput value={input} onChangeText={setInput} maxLength={2000} placeholder="Nhập câu hỏi của bạn..." placeholderTextColor={COLORS.textMuted} editable={!busy} style={s.input} onSubmitEditing={send} returnKeyType="send" accessibilityLabel="Câu hỏi" />
+            <TouchableOpacity onPress={send} disabled={busy || !input.trim()} accessibilityLabel="Gửi" style={[s.send, (busy || !input.trim()) && { opacity: 0.45 }]}><Ionicons name="send" size={16} color="#fff" /></TouchableOpacity>
+          </View>
+          <View style={s.trust}><Ionicons name="shield-checkmark-outline" size={13} color={COLORS.textMuted} /><AppText style={{ fontSize: 11, color: COLORS.textMuted }}>Thông tin được trích xuất từ nguồn chính thức của khách sạn</AppText></View>
         </View>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: COLORS.background },
-  container: { flex: 1 },
-  topUtilityBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs + 2,
-    backgroundColor: COLORS.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  statusRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  statusLabel: { fontSize: FONTS.sizes.xs, color: COLORS.textSecondary, fontWeight: '500' },
-  resetBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 4,
-    borderRadius: RADIUS.full,
-    backgroundColor: COLORS.background,
-  },
-  resetBtnText: { fontSize: FONTS.sizes.xs, color: COLORS.primary, fontWeight: '600' },
-  listContent: { padding: SPACING.md, flexGrow: 1 },
-  messageRow: { flexDirection: 'row', marginBottom: SPACING.md, alignItems: 'flex-start' },
-  messageRowUser: { justifyContent: 'flex-end' },
-  messageRowBot: { justifyContent: 'flex-start' },
-  botAvatar: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: COLORS.secondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: SPACING.sm,
-    marginTop: 2,
-  },
-  bubbleWrap: { maxWidth: '82%' },
-  messageBubble: {
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm + 2,
-    borderRadius: RADIUS.lg,
-  },
-  messageBubbleUser: {
-    backgroundColor: COLORS.primary,
-    borderBottomRightRadius: 4,
-  },
-  messageBubbleBot: {
-    backgroundColor: COLORS.surface,
-    borderBottomLeftRadius: 4,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  messageText: { fontSize: FONTS.sizes.md, lineHeight: 20 },
-  messageTextUser: { color: COLORS.surface },
-  messageTextBot: { color: COLORS.textPrimary },
-  citationBox: {
-    marginTop: SPACING.sm,
-    paddingTop: SPACING.xs + 2,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-  },
-  citationHeading: {
-    fontSize: FONTS.sizes.xs,
-    fontWeight: '600',
-    color: COLORS.textSecondary,
-    marginBottom: 2,
-  },
-  citationItem: { fontSize: FONTS.sizes.xs, color: COLORS.textMuted, lineHeight: 16 },
-  cardsContainer: { marginTop: SPACING.xs + 2, gap: SPACING.xs + 2 },
-  infoCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: RADIUS.md,
-    padding: SPACING.sm + 2,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: SPACING.xs,
-  },
-  cardTitle: { fontSize: FONTS.sizes.sm, fontWeight: '700', color: COLORS.textPrimary, flex: 1 },
-  cardBadge: {
-    fontSize: 11,
-    color: COLORS.primary,
-    backgroundColor: COLORS.background,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: RADIUS.sm,
-    fontWeight: '600',
-  },
-  cardPrice: {
-    fontSize: FONTS.sizes.sm,
-    fontWeight: '600',
-    color: COLORS.secondary,
-    marginTop: 4,
-  },
-  cardMeta: { fontSize: FONTS.sizes.xs, color: COLORS.textSecondary, marginTop: 2 },
-  cardLink: {
-    fontSize: FONTS.sizes.xs,
-    color: COLORS.primary,
-    fontWeight: '600',
-    marginTop: 6,
-  },
-  actionsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.xs, marginTop: SPACING.xs + 2 },
-  actionBtn: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: SPACING.sm + 2,
-    paddingVertical: 6,
-    borderRadius: RADIUS.full,
-  },
-  actionBtnText: { fontSize: FONTS.sizes.xs, color: COLORS.surface, fontWeight: '600' },
-  typingIndicator: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.xs + 2,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs + 2,
-  },
-  typingText: { fontSize: FONTS.sizes.xs, color: COLORS.textMuted, fontStyle: 'italic' },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginHorizontal: SPACING.md,
-    marginBottom: SPACING.xs,
-    padding: SPACING.sm,
-    borderRadius: RADIUS.md,
-    backgroundColor: '#FEF2F2',
-    borderWidth: 1,
-    borderColor: '#FECACA',
-  },
-  errorText: { fontSize: FONTS.sizes.xs, color: COLORS.error, flex: 1 },
-  pillsBar: { maxHeight: 42, borderTopWidth: 1, borderTopColor: COLORS.border, backgroundColor: COLORS.surface },
-  pillsContent: { paddingHorizontal: SPACING.sm, alignItems: 'center', gap: SPACING.xs + 2 },
-  pill: {
-    backgroundColor: COLORS.background,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    paddingHorizontal: SPACING.sm + 4,
-    paddingVertical: 6,
-    borderRadius: RADIUS.full,
-  },
-  pillText: { fontSize: FONTS.sizes.xs, color: COLORS.textPrimary, fontWeight: '500' },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    backgroundColor: COLORS.surface,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    gap: SPACING.sm,
-  },
-  input: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    borderRadius: RADIUS.lg,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: Platform.OS === 'ios' ? SPACING.sm + 2 : SPACING.sm,
-    fontSize: FONTS.sizes.md,
-    color: COLORS.textPrimary,
-    maxHeight: 100,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  sendBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sendBtnDisabled: { backgroundColor: COLORS.textMuted, opacity: 0.5 },
+const s = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 12, backgroundColor: '#1b5e6b' },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  logo: { width: 34, height: 34, borderRadius: 17, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  brandName: { color: '#fff', fontFamily: FONTS.family.bodyBold, fontSize: 13, letterSpacing: 2 },
+  ctrl: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, backgroundColor: '#fff', borderRadius: RADIUS.lg, borderWidth: 1, borderColor: COLORS.borderLight },
+  heroTitle: { fontFamily: FONTS.family.bodyBold, fontSize: 16, color: COLORS.text },
+  heroText: { marginTop: 2, fontSize: 14, lineHeight: 20, color: COLORS.textLight },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 14, backgroundColor: '#fff', borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.lg },
+  pillText: { fontSize: 14, color: COLORS.text, fontFamily: FONTS.family.bodyMedium },
+  msg: { maxWidth: '92%', padding: 12, borderRadius: RADIUS.lg },
+  user: { alignSelf: 'flex-end', backgroundColor: COLORS.primary },
+  assistant: { alignSelf: 'flex-start', backgroundColor: '#fff', borderWidth: 1, borderColor: COLORS.borderLight },
+  sender: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
+  senderName: { fontSize: 12, fontFamily: FONTS.family.bodyBold, color: COLORS.primaryDark },
+  msgText: { fontSize: 14, lineHeight: 21, color: COLORS.text },
+  card: { padding: 12, backgroundColor: '#f4f9fb', borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md },
+  cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  cardTitle: { fontFamily: FONTS.family.bodyBold, fontSize: 14, color: COLORS.text, flexShrink: 1 },
+  cardSmall: { fontSize: 11, color: COLORS.textMuted },
+  cardMeta: { marginTop: 4, fontSize: 12, color: COLORS.textLight },
+  cardPrice: { marginTop: 4, fontSize: 13, color: COLORS.text },
+  bold: { fontFamily: FONTS.family.bodyBold },
+  disclaimer: { marginTop: 4, fontSize: 11, fontStyle: 'italic', color: COLORS.textMuted },
+  cardFoot: { marginTop: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  statusBadge: { paddingVertical: 2, paddingHorizontal: 8, borderRadius: 999, backgroundColor: COLORS.primarySubtle },
+  statusText: { fontSize: 11, color: COLORS.primary, fontFamily: FONTS.family.bodySemiBold },
+  link: { paddingVertical: 7, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: COLORS.primary, backgroundColor: '#fff' },
+  linkText: { color: COLORS.primary, fontSize: 13, fontFamily: FONTS.family.bodySemiBold },
+  loading: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', padding: 10 },
+  error: { marginHorizontal: 16, marginBottom: 8, padding: 10, borderRadius: RADIUS.sm, backgroundColor: '#f8d7da', borderWidth: 1, borderColor: '#f5c2c7' },
+  composerWrap: { paddingTop: 10, paddingHorizontal: 12, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: COLORS.borderLight },
+  composer: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  input: { flex: 1, height: 44, paddingHorizontal: 14, fontSize: 14, color: COLORS.text, backgroundColor: '#f4f9fb', borderWidth: 1, borderColor: COLORS.border, borderRadius: 999 },
+  send: { width: 44, height: 44, borderRadius: 22, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
+  trust: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 8 },
 });

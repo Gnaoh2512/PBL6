@@ -1,7 +1,9 @@
 package com.example.pbl6.repository;
 
 import com.example.pbl6.entity.CashierShift;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -13,6 +15,10 @@ import java.util.Optional;
 
 @Repository
 public interface CashierShiftRepository extends JpaRepository<CashierShift, Integer> {
+    /** Row lock: serialises concurrent close/update operations on a cashier shift. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT cs FROM CashierShift cs WHERE cs.cashierShiftId = :id")
+    Optional<CashierShift> findByIdForUpdate(@Param("id") Integer id);
     List<CashierShift> findByAccount_AccountId(Integer accountId);
     List<CashierShift> findByStatus(String status);
     Optional<CashierShift> findFirstByStatusOrderByStartTimeDesc(String status);
@@ -37,4 +43,12 @@ public interface CashierShiftRepository extends JpaRepository<CashierShift, Inte
     List<CashierShift> findOpenShiftsForDate(@Param("workDate") LocalDate workDate,
                                              @Param("startOfDay") LocalDateTime startOfDay,
                                              @Param("endOfDay") LocalDateTime endOfDay);
+
+    @Query("""
+            SELECT cs FROM CashierShift cs
+            WHERE cs.startTime >= :start AND cs.startTime < :end
+            ORDER BY cs.startTime DESC
+            """)
+    List<CashierShift> findByStartTimeRange(@Param("start") LocalDateTime start,
+                                            @Param("end") LocalDateTime end);
 }

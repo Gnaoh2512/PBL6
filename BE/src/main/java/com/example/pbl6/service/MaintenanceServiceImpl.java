@@ -7,10 +7,13 @@ import com.example.pbl6.entity.Account;
 import com.example.pbl6.entity.Equipment;
 import com.example.pbl6.entity.MaintenanceRequest;
 import com.example.pbl6.entity.Room;
+import com.example.pbl6.entity.RoomCleaningRequest;
+import com.example.pbl6.exception.ConflictException;
 import com.example.pbl6.exception.ResourceNotFoundException;
 import com.example.pbl6.repository.AccountRepository;
 import com.example.pbl6.repository.EquipmentRepository;
 import com.example.pbl6.repository.MaintenanceRequestRepository;
+import com.example.pbl6.repository.RoomCleaningRequestRepository;
 import com.example.pbl6.repository.RoomRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,11 +30,13 @@ import java.util.stream.Collectors;
 public class MaintenanceServiceImpl implements MaintenanceService {
 
     private final MaintenanceRequestRepository maintenanceRequestRepository;
+    private final RoomCleaningRequestRepository roomCleaningRequestRepository;
     private final RoomRepository roomRepository;
     private final EquipmentRepository equipmentRepository;
     private final AccountRepository accountRepository;
     private final AuditLogService auditLogService;
     private final ShiftGuard shiftGuard;
+    private final NotificationService notificationService;
 
     @Override
     @Transactional
@@ -39,12 +44,22 @@ public class MaintenanceServiceImpl implements MaintenanceService {
         Account reporter = accountRepository.findByUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản người báo: " + username));
 
-        Room room = roomRepository.findById(dto.getRoomId())
+        Room room = roomRepository.findByIdForUpdate(dto.getRoomId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phòng #" + dto.getRoomId()));
 
         Equipment equipment = null;
         if (dto.getEquipmentId() != null) {
             equipment = equipmentRepository.findById(dto.getEquipmentId()).orElse(null);
+            if (equipment != null) {
+                Integer eqId = equipment.getEquipmentId();
+                boolean hasOpenEquipmentIssue = maintenanceRequestRepository.findByRoom_RoomId(room.getRoomId()).stream()
+                        .anyMatch(m -> m.getEquipment() != null && eqId.equals(m.getEquipment().getEquipmentId())
+                                && ("OPEN".equalsIgnoreCase(m.getStatus()) || "IN_PROGRESS".equalsIgnoreCase(m.getStatus())));
+                if (hasOpenEquipmentIssue) {
+                    throw new ConflictException("Thiết bị '" + equipment.getEquipmentName()
+                            + "' tại phòng " + room.getRoomNumber() + " đã có phiếu bảo trì đang mở!");
+                }
+            }
         }
 
         String priority = (dto.getPriority() != null && !dto.getPriority().isBlank())
@@ -66,6 +81,14 @@ public class MaintenanceServiceImpl implements MaintenanceService {
         auditLogService.log(reporter, "BẢO TRÌ", "REPORT", "maintenance_request", Long.valueOf(saved.getRequestId()),
                 "Báo hỏng phòng " + room.getRoomNumber() + ": " + dto.getTitle() + " (Mức độ: " + priority + ")");
 
+        if (saved.getAssignedTo() != null) {
+            notificationService.notify(saved.getAssignedTo().getAccountId(), "New maintenance task", saved.getTitle(),
+                    "MAINTENANCE", Long.valueOf(saved.getRequestId()));
+        } else {
+            accountRepository.findByRole_RoleCode("ROLE_MANAGER").forEach(manager ->
+                    notificationService.notify(manager.getAccountId(), "New maintenance task", saved.getTitle(),
+                            "MAINTENANCE", Long.valueOf(saved.getRequestId())));
+        }
         return MaintenanceRequestResponse.fromEntity(saved);
     }
 
@@ -115,7 +138,7 @@ public class MaintenanceServiceImpl implements MaintenanceService {
     @Override
     @Transactional
     public MaintenanceRequestResponse assignTechnician(Integer requestId, Integer technicianId, String actorUsername) {
-        MaintenanceRequest request = maintenanceRequestRepository.findById(requestId)
+        MaintenanceRequest request = maintenanceRequestRepository.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu bảo trì #" + requestId));
 
         String oldStatus = request.getStatus();
@@ -143,6 +166,8 @@ public class MaintenanceServiceImpl implements MaintenanceService {
                 "Phân công kỹ thuật viên " + tech.getFullName() + " (" + tech.getUsername() + ") xử lý yêu cầu bảo trì phòng " +
                         (saved.getRoom() != null ? saved.getRoom().getRoomNumber() : "N/A") + " (" + oldStatus + " → IN_PROGRESS)");
 
+        notificationService.notify(tech.getAccountId(), "New maintenance task", saved.getTitle(),
+                "MAINTENANCE", Long.valueOf(saved.getRequestId()));
         return MaintenanceRequestResponse.fromEntity(saved);
     }
 
@@ -155,7 +180,7 @@ public class MaintenanceServiceImpl implements MaintenanceService {
     @Override
     @Transactional
     public MaintenanceRequestResponse completeWork(Integer requestId, CompleteMaintenanceDto dto, String technicianUsername, boolean ownOnly) {
-        MaintenanceRequest request = maintenanceRequestRepository.findById(requestId)
+        MaintenanceRequest request = maintenanceRequestRepository.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu bảo trì #" + requestId));
 
         if (ownOnly && (request.getAssignedTo() == null || request.getAssignedTo().getUsername() == null
@@ -181,13 +206,16 @@ public class MaintenanceServiceImpl implements MaintenanceService {
                 "Kỹ thuật viên " + technicianUsername + " hoàn tất xử lý bảo trì #" + requestId +
                         (dto != null && dto.getResolutionNote() != null ? ": " + dto.getResolutionNote() : ""));
 
+        Account recipient = saved.getConfirmedBy() != null ? saved.getConfirmedBy() : saved.getReportedBy();
+        notificationService.notify(recipient != null ? recipient.getAccountId() : null, "Maintenance completed",
+                saved.getTitle(), "MAINTENANCE", Long.valueOf(saved.getRequestId()));
         return MaintenanceRequestResponse.fromEntity(saved);
     }
 
     @Override
     @Transactional
     public MaintenanceRequestResponse confirmCompletion(Integer requestId, String username) {
-        MaintenanceRequest request = maintenanceRequestRepository.findById(requestId)
+        MaintenanceRequest request = maintenanceRequestRepository.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu bảo trì #" + requestId));
 
         Account confirmer = accountRepository.findByUsername(username)
@@ -215,6 +243,17 @@ public class MaintenanceServiceImpl implements MaintenanceService {
             if (!hasOtherOpenRequests) {
                 room.setStatus("CLEANING");
                 roomRepository.save(room);
+                boolean hasOpenCleaning = roomCleaningRequestRepository.findByRoom_RoomId(room.getRoomId()).stream()
+                        .anyMatch(c -> "PENDING".equalsIgnoreCase(c.getStatus()) || "IN_PROGRESS".equalsIgnoreCase(c.getStatus()));
+                if (!hasOpenCleaning) {
+                    roomCleaningRequestRepository.save(RoomCleaningRequest.builder()
+                            .room(room)
+                            .requestedBy(confirmer)
+                            .priority("HIGH")
+                            .status("PENDING")
+                            .note("Tự động tạo phiếu dọn phòng sau khi hoàn tất bảo trì #" + requestId)
+                            .build());
+                }
                 log.info("Room {} released from MAINTENANCE to CLEANING after maintenance confirmed", room.getRoomNumber());
             }
         }

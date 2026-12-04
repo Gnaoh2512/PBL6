@@ -53,6 +53,7 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
     private final FinancialCalculator financialCalculator;
     private final AuditLogService auditLogService;
     private final ShiftGuard shiftGuard;
+    private final NotificationService notificationService;
 
     @Override
     @Transactional
@@ -63,18 +64,44 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         Booking booking = bookingRepository.findById(dto.getBookingId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin đặt phòng: " + dto.getBookingId()));
 
+        if (!"CHECKED_IN".equalsIgnoreCase(booking.getStatus())) {
+            throw new IllegalStateException("Chỉ có thể gửi yêu cầu dịch vụ khi đơn đặt phòng đang ở trạng thái CHECKED_IN (hiện tại: " + booking.getStatus() + ")");
+        }
+
+        // Kiểm tra quyền sở hữu booking nếu người tạo là tài khoản khách hàng (chống IDOR)
+        if (account.getRole() != null) {
+            String roleCode = account.getRole().getRoleCode();
+            boolean isCustomerRole = "ROLE_CUSTOMER".equalsIgnoreCase(roleCode) || "CUSTOMER".equalsIgnoreCase(roleCode);
+            if (isCustomerRole) {
+                Customer bookingCust = booking.getCustomer();
+                boolean owns = bookingCust != null && bookingCust.getAccount() != null
+                        && account.getAccountId().equals(bookingCust.getAccount().getAccountId());
+                if (!owns) {
+                    throw new org.springframework.security.access.AccessDeniedException("Bạn không có quyền gửi yêu cầu dịch vụ cho đơn đặt phòng của khách khác");
+                }
+            }
+        }
+
         Customer customer = booking.getCustomer();
         if (customer == null) {
-            customer = customerRepository.findByEmail(account.getEmail())
-                    .orElseGet(() -> customerRepository.findByAccount_AccountId(account.getAccountId())
-                            .orElseThrow(() -> new ResourceNotFoundException("Tài khoản chưa được liên kết thông tin khách hàng")));
+            customer = customerRepository.findByAccount_AccountId(account.getAccountId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Tài khoản chưa được liên kết thông tin khách hàng"));
         }
 
         Room room = roomRepository.findById(dto.getRoomId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin phòng: " + dto.getRoomId()));
 
+        boolean roomBelongsToBooking = bookingRoomRepository.findByBooking_BookingId(booking.getBookingId()).stream()
+                .anyMatch(br -> br.getRoom() != null && room.getRoomId().equals(br.getRoom().getRoomId()));
+        if (!roomBelongsToBooking) {
+            throw new IllegalArgumentException("Phòng " + room.getRoomNumber() + " không thuộc đơn đặt phòng " + booking.getBookingCode());
+        }
+
         com.example.pbl6.entity.Service service = serviceRepository.findById(dto.getServiceId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy dịch vụ: " + dto.getServiceId()));
+        if (Boolean.FALSE.equals(service.getIsActive())) {
+            throw new IllegalArgumentException("Dịch vụ '" + service.getServiceName() + "' hiện đang tạm ngưng cung cấp");
+        }
 
         int qty = dto.getQuantity() != null && dto.getQuantity() > 0 ? dto.getQuantity() : 1;
         BigDecimal fee = service.getUnitPrice() != null
@@ -109,6 +136,11 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         auditLogService.log(account, "YÊU CẦU DỊCH VỤ", "ORDER", "service_request", Long.valueOf(saved.getServiceRequestId()),
                 "Đặt dịch vụ: " + service.getServiceName() + " x" + qty + " cho phòng " + room.getRoomNumber() + " (Đơn đặt: " + booking.getBookingCode() + ")");
 
+        if (saved.getAssignedTo() != null) {
+            notificationService.notify(saved.getAssignedTo().getAccountId(), "New service request",
+                    service.getServiceName() + " for room " + room.getRoomNumber(), "SERVICE_REQUEST",
+                    Long.valueOf(saved.getServiceRequestId()));
+        }
         return loyaltyBenefitSupport.toResponse(saved);
     }
 
@@ -119,10 +151,9 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản: " + username));
 
         return serviceRequestRepository.findAll().stream()
-                .filter(r -> r.getCustomer() != null && (
-                        (r.getCustomer().getAccount() != null && r.getCustomer().getAccount().getAccountId().equals(account.getAccountId()))
-                        || (account.getEmail() != null && account.getEmail().equalsIgnoreCase(r.getCustomer().getEmail()))
-                ))
+                .filter(r -> r.getCustomer() != null
+                        && r.getCustomer().getAccount() != null
+                        && r.getCustomer().getAccount().getAccountId().equals(account.getAccountId()))
                 .sorted(Comparator.comparing(ServiceRequest::getServiceRequestId, Comparator.nullsLast(Comparator.reverseOrder())))
                 .collect(Collectors.collectingAndThen(Collectors.toList(), loyaltyBenefitSupport::toResponses));
     }
@@ -184,7 +215,7 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
     @Override
     @Transactional
     public ServiceRequestResponse completeRequest(Integer requestId, String staffUsername, boolean ownOnly) {
-        ServiceRequest request = serviceRequestRepository.findById(requestId)
+        ServiceRequest request = serviceRequestRepository.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu dịch vụ #" + requestId));
 
         if (ownOnly && (request.getAssignedTo() == null || request.getAssignedTo().getUsername() == null
@@ -212,6 +243,7 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         auditLogService.log("YÊU CẦU DỊCH VỤ", "COMPLETE", "service_request", Long.valueOf(saved.getServiceRequestId()),
                 "Hoàn thành phục vụ yêu cầu dịch vụ #" + requestId + " (Đang giao → Hoàn tất) bởi nhân viên " + staffUsername);
 
+        notifyServiceRequestCustomer(saved);
         return loyaltyBenefitSupport.toResponse(saved);
     }
 
@@ -233,7 +265,7 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
     @Override
     @Transactional
     public ServiceRequestResponse claimRequest(Integer requestId, String actorUsername) {
-        ServiceRequest request = serviceRequestRepository.findById(requestId)
+        ServiceRequest request = serviceRequestRepository.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu dịch vụ #" + requestId));
         Account staff = accountRepository.findByUsername(actorUsername)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản: " + actorUsername));
@@ -250,6 +282,8 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
 
         auditLogService.log(staff, "YÊU CẦU DỊCH VỤ", "CLAIM", "service_request", Long.valueOf(saved.getServiceRequestId()),
                 "Nhân viên " + staff.getFullName() + " (" + staff.getUsername() + ") nhận yêu cầu dịch vụ #" + requestId + " (Chờ xử lý → Đang giao)");
+        notificationService.notify(staff.getAccountId(), "New service request",
+                serviceRequestSummary(saved), "SERVICE_REQUEST", Long.valueOf(saved.getServiceRequestId()));
         return loyaltyBenefitSupport.toResponse(saved);
     }
 
@@ -260,7 +294,7 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
             throw new IllegalArgumentException("Vui lòng chọn nhân viên phục vụ để phân công");
         }
 
-        ServiceRequest request = serviceRequestRepository.findById(requestId)
+        ServiceRequest request = serviceRequestRepository.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu dịch vụ #" + requestId));
 
         String oldStatus = request.getStatus();
@@ -279,13 +313,15 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
 
         auditLogService.log("YÊU CẦU DỊCH VỤ", "ASSIGN", "service_request", Long.valueOf(saved.getServiceRequestId()),
                 "Phân công nhân viên " + staff.getFullName() + " phục vụ yêu cầu dịch vụ #" + requestId + " (" + oldStatus + " → DELIVERING, bởi " + actorUsername + ")");
+        notificationService.notify(staff.getAccountId(), "New service request",
+                serviceRequestSummary(saved), "SERVICE_REQUEST", Long.valueOf(saved.getServiceRequestId()));
         return loyaltyBenefitSupport.toResponse(saved);
     }
 
     @Override
     @Transactional
     public ServiceRequestResponse cancelRequest(Integer requestId, String username) {
-        ServiceRequest request = serviceRequestRepository.findById(requestId)
+        ServiceRequest request = serviceRequestRepository.findByIdForUpdate(requestId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu dịch vụ #" + requestId));
 
         String oldStatus = request.getStatus();
@@ -303,7 +339,24 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
 
         auditLogService.log("YÊU CẦU DỊCH VỤ", "CANCEL", "service_request", Long.valueOf(saved.getServiceRequestId()),
                 "Hủy yêu cầu dịch vụ #" + requestId + " (" + oldStatus + " → CANCELED) bởi " + username);
+        notifyServiceRequestCustomer(saved);
         return loyaltyBenefitSupport.toResponse(saved);
+    }
+
+    private void notifyServiceRequestCustomer(ServiceRequest request) {
+        Customer customer = request.getCustomer();
+        Account account = customer != null ? customer.getAccount() : null;
+        String status = request.getStatus();
+        if (account != null && account.getAccountId() != null && StringUtils.hasText(status)) {
+            notificationService.notify(account.getAccountId(), "Your service request was updated",
+                    "Your request is " + status, "SERVICE_REQUEST", Long.valueOf(request.getServiceRequestId()));
+        }
+    }
+
+    private String serviceRequestSummary(ServiceRequest request) {
+        String serviceName = request.getService() != null ? request.getService().getServiceName() : "Service";
+        String roomNumber = request.getRoom() != null ? request.getRoom().getRoomNumber() : "";
+        return serviceName + (StringUtils.hasText(roomNumber) ? " for room " + roomNumber : "");
     }
 
     /** A cancelled free-benefit request gives the guest that use of the benefit back. */

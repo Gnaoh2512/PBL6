@@ -1,8 +1,12 @@
 package com.example.pbl6.repository;
 
 import com.example.pbl6.entity.Room;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -12,6 +16,11 @@ import java.util.Optional;
 public interface RoomRepository extends JpaRepository<Room, Integer> {
     boolean existsByRoomNumber(String roomNumber);
     List<Room> findByStatus(String status);
+
+    /** Row lock: serialises concurrent bookings on the same room so overlap checks cannot race. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT r FROM Room r WHERE r.roomId = :roomId")
+    Optional<Room> findByIdForUpdate(@Param("roomId") Integer roomId);
 
     @EntityGraph(attributePaths = "roomType")
     Optional<Room> findFirstByStatusIgnoreCaseOrderByRoomNumberAsc(String status);
@@ -26,7 +35,10 @@ public interface RoomRepository extends JpaRepository<Room, Integer> {
             "AND r.roomId NOT IN (" +
             "    SELECT br.room.roomId FROM BookingRoom br " +
             "    JOIN br.booking b " +
-            "    WHERE (b.status IS NULL OR b.status NOT IN ('CANCELED', 'EXPIRED')) " +
+            "    WHERE (b.status IS NULL OR (" +
+            "        UPPER(b.status) NOT IN ('CANCELED', 'EXPIRED', 'NO_SHOW') " +
+            "        AND NOT (UPPER(b.status) = 'PENDING_DEPOSIT' AND b.createdAt < :pendingExpiryThreshold)" +
+            "    )) " +
             "    AND br.plannedCheckin < :checkOutDate " +
             "    AND br.plannedCheckout > :checkInDate" +
             ") " +
@@ -37,6 +49,7 @@ public interface RoomRepository extends JpaRepository<Room, Integer> {
             @org.springframework.data.repository.query.Param("roomTypeId") Integer roomTypeId,
             @org.springframework.data.repository.query.Param("guestCount") Integer guestCount,
             @org.springframework.data.repository.query.Param("minPrice") java.math.BigDecimal minPrice,
-            @org.springframework.data.repository.query.Param("maxPrice") java.math.BigDecimal maxPrice
+            @org.springframework.data.repository.query.Param("maxPrice") java.math.BigDecimal maxPrice,
+            @org.springframework.data.repository.query.Param("pendingExpiryThreshold") java.time.LocalDateTime pendingExpiryThreshold
     );
 }

@@ -4,8 +4,10 @@ import com.example.pbl6.dto.equipment.EquipmentRequest;
 import com.example.pbl6.dto.equipment.EquipmentResponse;
 import com.example.pbl6.entity.Equipment;
 import com.example.pbl6.entity.Room;
+import com.example.pbl6.exception.ConflictException;
 import com.example.pbl6.exception.ResourceNotFoundException;
 import com.example.pbl6.repository.EquipmentRepository;
+import com.example.pbl6.repository.MaintenanceRequestRepository;
 import com.example.pbl6.repository.RoomRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -19,6 +21,7 @@ import java.util.stream.Collectors;
 public class EquipmentServiceImpl implements EquipmentService {
 
     private final EquipmentRepository equipmentRepository;
+    private final MaintenanceRequestRepository maintenanceRequestRepository;
     private final RoomRepository roomRepository;
     private final AuditLogService auditLogService;
 
@@ -107,6 +110,14 @@ public class EquipmentServiceImpl implements EquipmentService {
     public void deleteEquipment(Integer id) {
         Equipment equipment = equipmentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thiết bị #" + id));
+
+        boolean hasActiveMaintenance = maintenanceRequestRepository.findByEquipment_EquipmentId(id).stream()
+                .anyMatch(m -> "OPEN".equalsIgnoreCase(m.getStatus()) || "IN_PROGRESS".equalsIgnoreCase(m.getStatus()));
+        if (hasActiveMaintenance || "UNDER_REPAIR".equalsIgnoreCase(equipment.getStatus())) {
+            throw new ConflictException("Không thể thanh lý thiết bị '" + equipment.getEquipmentName()
+                    + "' vì đang có phiếu bảo trì chưa hoàn tất!");
+        }
+
         equipment.setStatus("RETIRED");
         equipmentRepository.save(equipment);
 

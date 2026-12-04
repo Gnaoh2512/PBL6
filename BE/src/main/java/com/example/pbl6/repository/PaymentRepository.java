@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 @Repository
@@ -25,4 +26,19 @@ public interface PaymentRepository extends JpaRepository<Payment, Integer> {
     List<Payment> findPaymentsForShift(@Param("shiftId") Integer shiftId,
                                        @Param("startTime") LocalDateTime startTime,
                                        @Param("endTime") LocalDateTime endTime);
+
+    @Query("""
+            SELECT p FROM Payment p
+            WHERE p.paidAt >= :start AND p.paidAt < :end
+            ORDER BY p.paidAt ASC
+            """)
+    List<Payment> findByPaidAtRange(@Param("start") LocalDateTime start,
+                                    @Param("end") LocalDateTime end);
+
+    @Query("""
+            SELECT p FROM Payment p
+            LEFT JOIN FETCH p.cashierShift cs
+            WHERE cs.cashierShiftId IN :shiftIds
+            """)
+    List<Payment> findByCashierShiftIds(@Param("shiftIds") Collection<Integer> shiftIds);
 }

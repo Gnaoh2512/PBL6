@@ -183,6 +183,7 @@ CREATE TABLE IF NOT EXISTS voucher (
     max_discount_amount DECIMAL(15, 2) NULL COMMENT 'cap for PERCENT, nullable',
     min_order_amount DECIMAL(15, 2) DEFAULT 0.00,
     usage_limit INT NULL COMMENT 'total uses, null = unlimited',
+    used_count INT NOT NULL DEFAULT 0 COMMENT 'current number of redemptions',
     usage_limit_per_customer INT NULL,
     valid_from DATETIME NULL,
     valid_to DATETIME NULL,
@@ -222,6 +223,8 @@ CREATE TABLE IF NOT EXISTS booking (
     booking_code VARCHAR(50) UNIQUE,
     customer_id INT NOT NULL,
     created_by INT,
+    voucher_id INT NULL,
+    idempotency_key VARCHAR(100) UNIQUE NULL,
     check_in_date DATE,
     check_out_date DATE,
     guest_count INT,
@@ -236,6 +239,7 @@ CREATE TABLE IF NOT EXISTS booking (
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (customer_id) REFERENCES customer(customer_id) ON DELETE RESTRICT,
     FOREIGN KEY (created_by) REFERENCES account(account_id) ON DELETE SET NULL,
+    FOREIGN KEY (voucher_id) REFERENCES voucher(voucher_id) ON DELETE SET NULL,
     FOREIGN KEY (canceled_by) REFERENCES account(account_id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -623,3 +627,29 @@ BEGIN
 END$$
 
 DELIMITER ;
+
+CREATE TABLE IF NOT EXISTS device_token (
+    device_token_id INT AUTO_INCREMENT PRIMARY KEY,
+    account_id INT NOT NULL,
+    fcm_token VARCHAR(512) NOT NULL,
+    platform VARCHAR(20) NOT NULL DEFAULT 'android' COMMENT 'android',
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (account_id) REFERENCES account(account_id) ON DELETE CASCADE,
+    CONSTRAINT uq_device_token UNIQUE (fcm_token(255)),
+    INDEX idx_dt_account (account_id, is_active)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS notification (
+    notification_id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    account_id INT NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    body TEXT,
+    type VARCHAR(50) COMMENT 'MAINTENANCE | CLEANING | SERVICE_REQUEST | BOOKING',
+    target_id BIGINT NULL COMMENT 'id of the related request/booking',
+    is_read BOOLEAN DEFAULT FALSE,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (account_id) REFERENCES account(account_id) ON DELETE CASCADE,
+    INDEX idx_notif_account (account_id, is_read, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

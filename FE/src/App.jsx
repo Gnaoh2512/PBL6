@@ -3,6 +3,8 @@ import AssistantWidget from "./components/assistant/AssistantWidget";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import { ToastProvider } from "./contexts/ToastContext";
+import { NotificationsProvider } from "./contexts/NotificationsContext";
+import NotificationInboxPage from "./pages/notifications/NotificationInboxPage";
 
 // Public Pages
 import HomePage from "./pages/public/HomePage";
@@ -38,6 +40,7 @@ import AdminSchedulesPage from "./pages/admin/AdminSchedulesPage";
 import AdminVouchersPage from "./pages/admin/AdminVouchersPage";
 import AdminEquipmentPage from "./pages/admin/AdminEquipmentPage";
 import AdminLoyaltyPage from "./pages/admin/AdminLoyaltyPage";
+import AdminReportsPage from "./pages/admin/AdminReportsPage";
 
 const STAFF_ROLES = ["RECEPTIONIST", "HOUSEKEEPING", "SERVICE_STAFF", "MAINTENANCE", "MANAGER", "ADMIN"];
 
@@ -78,6 +81,7 @@ export default function App() {
     <BrowserRouter>
       <ToastProvider>
         <AuthProvider>
+          <NotificationsProvider>
           <Routes>
             {/* Public Customer Routes */}
             <Route path="/" element={<HomePage />} />
@@ -92,6 +96,7 @@ export default function App() {
             />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
+            <Route path="/notifications" element={<ProtectedRoute><NotificationInboxPage /></ProtectedRoute>} />
 
             {/* Authenticated guest portal */}
             <Route
@@ -213,6 +218,7 @@ export default function App() {
             >
               <Route index element={<Navigate to="/admin/overview" replace />} />
               <Route path="overview" element={<PortalOverviewPage type="admin" />} />
+              <Route path="reports" element={<AdminReportsPage />} />
               <Route
                 path="profile"
                 element={
@@ -249,6 +255,7 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
           <AssistantWidget />
+          </NotificationsProvider>
         </AuthProvider>
       </ToastProvider>
     </BrowserRouter>

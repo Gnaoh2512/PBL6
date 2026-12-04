@@ -135,13 +135,16 @@ public class CustomerHistoryServiceImpl implements CustomerHistoryService {
 
     private CustomerBookingHistorySummaryResponse mapToSummaryResponse(Booking booking) {
         List<BookingRoom> bookingRooms = bookingRoomRepository.findByBooking_BookingId(booking.getBookingId());
-        Room room = (!bookingRooms.isEmpty() && bookingRooms.get(0).getRoom() != null) ? bookingRooms.get(0).getRoom() : null;
+        BookingRoom firstBr = bookingRooms.isEmpty() ? null : bookingRooms.get(0);
+        Room room = (firstBr != null && firstBr.getRoom() != null) ? firstBr.getRoom() : null;
 
         String roomNumber = room != null ? room.getRoomNumber() : "N/A";
         String roomTypeName = (room != null && room.getRoomType() != null) ? room.getRoomType().getTypeName() : "N/A";
-        BigDecimal basePrice = (room != null && room.getRoomType() != null && room.getRoomType().getBasePrice() != null)
-                ? room.getRoomType().getBasePrice()
-                : BigDecimal.ZERO;
+        BigDecimal basePrice = (firstBr != null && firstBr.getPriceApplied() != null)
+                ? firstBr.getPriceApplied()
+                : ((room != null && room.getRoomType() != null && room.getRoomType().getBasePrice() != null)
+                    ? room.getRoomType().getBasePrice()
+                    : BigDecimal.ZERO);
 
         long nights = financialCalculator.calculateNights(booking.getCheckInDate(), booking.getCheckOutDate());
         BigDecimal totalRoomCharge = financialCalculator.calculateTotalRoomCharge(basePrice, nights);
@@ -190,13 +193,16 @@ public class CustomerHistoryServiceImpl implements CustomerHistoryService {
 
     private CustomerBookingHistoryDetailResponse buildDetailResponse(Booking booking) {
         List<BookingRoom> bookingRooms = bookingRoomRepository.findByBooking_BookingId(booking.getBookingId());
-        Room room = (!bookingRooms.isEmpty() && bookingRooms.get(0).getRoom() != null) ? bookingRooms.get(0).getRoom() : null;
+        BookingRoom firstBr = bookingRooms.isEmpty() ? null : bookingRooms.get(0);
+        Room room = (firstBr != null && firstBr.getRoom() != null) ? firstBr.getRoom() : null;
         RoomType roomType = room != null ? room.getRoomType() : null;
 
         String roomNumber = room != null ? room.getRoomNumber() : "N/A";
         Integer floor = room != null ? room.getFloor() : null;
         String roomTypeName = roomType != null ? roomType.getTypeName() : "N/A";
-        BigDecimal basePrice = roomType != null && roomType.getBasePrice() != null ? roomType.getBasePrice() : BigDecimal.ZERO;
+        BigDecimal basePrice = (firstBr != null && firstBr.getPriceApplied() != null)
+                ? firstBr.getPriceApplied()
+                : (roomType != null && roomType.getBasePrice() != null ? roomType.getBasePrice() : BigDecimal.ZERO);
         String amenities = roomType != null ? roomType.getAmenities() : "";
 
         long nights = financialCalculator.calculateNights(booking.getCheckInDate(), booking.getCheckOutDate());
@@ -230,15 +236,22 @@ public class CustomerHistoryServiceImpl implements CustomerHistoryService {
                 .map(u -> u.getTotalPrice() != null ? u.getTotalPrice() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        // Lấy hóa đơn nếu có
+        // Lấy hóa đơn hợp lệ (lọc bỏ hóa đơn CANCELED) và bao gồm giảm giá hội viên
         List<Invoice> invoices = invoiceRepository.findByBooking_BookingId(booking.getBookingId());
-        Invoice invoice = invoices.isEmpty() ? null : invoices.get(0);
+        Invoice invoice = invoices.stream()
+                .filter(inv -> !"CANCELED".equalsIgnoreCase(inv.getStatus()))
+                .findFirst()
+                .orElse(invoices.isEmpty() ? null : invoices.get(0));
 
         BigDecimal subtotal = roomCharge.add(serviceCharge);
         BigDecimal taxAmount = financialCalculator.calculateTax(subtotal);
-        BigDecimal discountAmount = (invoice != null && invoice.getDiscountAmount() != null)
+        BigDecimal manualDiscount = (invoice != null && invoice.getDiscountAmount() != null)
                 ? invoice.getDiscountAmount()
                 : BigDecimal.ZERO;
+        BigDecimal loyaltyDiscount = (invoice != null && invoice.getLoyaltyDiscountAmount() != null)
+                ? invoice.getLoyaltyDiscountAmount()
+                : BigDecimal.ZERO;
+        BigDecimal discountAmount = manualDiscount.add(loyaltyDiscount);
         BigDecimal totalAmount = subtotal.add(taxAmount).subtract(discountAmount).max(BigDecimal.ZERO);
 
         // Lấy lịch sử giao dịch thanh toán

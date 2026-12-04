@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
+import NotificationLink from "../notifications/NotificationLink";
 
 const RESORT_NAV_ITEMS = [
   { hash: "#about", label: "Về chúng tôi", icon: "bi-info-circle" },
@@ -107,6 +108,7 @@ export default function Navbar({ variant, hideLinks = false, compact = false, bo
             </div>
           </nav>
           <div className="resort-nav-actions">
+            {isAuthenticated && <NotificationLink />}
             {isAuthenticated ? (
               <button className="resort-login" onClick={handlePortalNavigation}>
                 {user?.fullName || user?.username}
@@ -182,6 +184,7 @@ export default function Navbar({ variant, hideLinks = false, compact = false, bo
         <div className="hc-navbar-actions">
           {isAuthenticated && user ? (
             <div className="hc-navbar-user-actions">
+              <NotificationLink />
               <div className="hc-user-badge" onClick={handlePortalNavigation} style={{ cursor: "pointer" }} title="Chuyển đến trang cá nhân">
                 <i className="bi bi-person-circle"></i>
                 <span>{user.fullName || user.username}</span>

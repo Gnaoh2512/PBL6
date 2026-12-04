@@ -73,6 +73,9 @@ public class ServiceAdminServiceImpl implements ServiceAdminService {
     @Override
     @Transactional
     public Service createService(ServiceRequest request) {
+        if (request.getUnitPrice() != null && request.getUnitPrice().compareTo(java.math.BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Đơn giá dịch vụ không được âm");
+        }
         ServiceCategory category = resolveCategory(request);
 
         Service service = Service.builder()
@@ -111,6 +114,9 @@ public class ServiceAdminServiceImpl implements ServiceAdminService {
             service.setServiceName(request.getServiceName());
         }
         if (request.getUnitPrice() != null) {
+            if (request.getUnitPrice().compareTo(java.math.BigDecimal.ZERO) < 0) {
+                throw new IllegalArgumentException("Đơn giá dịch vụ không được âm");
+            }
             service.setUnitPrice(request.getUnitPrice());
         }
         if (request.getUnit() != null) {

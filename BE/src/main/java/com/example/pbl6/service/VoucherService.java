@@ -27,6 +27,16 @@ public interface VoucherService {
     Voucher validateAndUseVoucher(String code, BigDecimal orderAmount);
 
     /**
+     * Kiểm tra tính hợp lệ (kèm giới hạn theo từng khách hàng) và ghi nhận sử dụng voucher
+     */
+    Voucher validateAndUseVoucher(String code, BigDecimal orderAmount, Integer customerId);
+
+    /**
+     * Hoàn trả 1 lượt voucher khi đơn PENDING_DEPOSIT hết hạn hoặc bị hủy
+     */
+    void releaseVoucher(Integer voucherId);
+
+    /**
      * Tạo mới voucher khuyến mãi (Admin)
      */
     VoucherResponse createVoucher(VoucherCreateRequest request);

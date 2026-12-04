@@ -14,6 +14,7 @@ public interface AccountRepository extends JpaRepository<Account, Integer> {
     boolean existsByUsername(String username);
     Optional<Account> findByEmail(String email);
     boolean existsByEmail(String email);
+    List<Account> findByRole_RoleCode(String roleCode);
 
     /** Active non-customer accounts that can be put on the work schedule. */
     @Query("""
@@ -24,4 +25,12 @@ public interface AccountRepository extends JpaRepository<Account, Integer> {
             order by r.roleCode asc, a.fullName asc
             """)
     List<Account> findSchedulableStaff();
+
+    @Query("""
+            select count(a) from Account a
+              join a.role r
+            where upper(r.roleCode) = 'ROLE_ADMIN'
+              and (a.status is null or upper(a.status) = 'ACTIVE')
+            """)
+    long countActiveAdmins();
 }
