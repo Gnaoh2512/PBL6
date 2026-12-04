@@ -192,8 +192,10 @@ def test_cancelled_embedding_is_cleaned_up_and_never_replaced_by_bm25_success(
     retriever, monkeypatch
 ):
     closed = []
+    entered = asyncio.Event()
 
     async def wait(*_):
+        entered.set()
         try:
             await asyncio.Event().wait()
         finally:
@@ -202,9 +204,10 @@ def test_cancelled_embedding_is_cleaned_up_and_never_replaced_by_bm25_success(
     monkeypatch.setattr(retriever.embedder, "query", wait)
 
     async def scenario():
+        task = asyncio.create_task(retriever.retrieve("wifi", TODAY))
+        await entered.wait()
         with pytest.raises(TimeoutError):
-            async with asyncio.timeout(0.02):
-                await retriever.retrieve("wifi", TODAY)
+            await asyncio.wait_for(task, timeout=0.02)
 
     run(scenario())
     assert closed == [True]

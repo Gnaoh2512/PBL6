@@ -67,7 +67,10 @@ public class AssistantSessions {
         session.requests.put(id, new Cached(hash, result, null)); session.busy = false;
         session.history.add(Map.of("role", "user", "content", message));
         String answer = (String) result.get("answer");
-        if (answer.length() <= 2000) session.history.add(Map.of("role", "assistant", "content", answer));
+        if (answer != null) {
+            String bounded = answer.length() <= 2000 ? answer : answer.substring(0, 2000);
+            session.history.add(Map.of("role", "assistant", "content", bounded));
+        }
         while (session.history.size() > 8) session.history.removeFirst();
     }
     public synchronized void fail(Session session, String id, AssistantFault error) {

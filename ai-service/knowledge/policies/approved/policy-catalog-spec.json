@@ -1,0 +1,6014 @@
+{
+  "facts": [
+    {
+      "factId": "pol01-min-stay-nights-v1",
+      "factKey": "pol01.min_stay_nights",
+      "factVersion": "1",
+      "predicate": "minimum_stay_nights",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol01-min-stay-nights-v1",
+            "factId": "pol01-min-stay-nights-v1",
+            "sectionId": "POL-01-U01"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol01-min-stay-nights-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": "night",
+      "value": {
+        "data": "1",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol01-rooms-per-request-v1",
+      "factKey": "pol01.rooms_per_request",
+      "factVersion": "1",
+      "predicate": "rooms_per_booking_request",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol01-rooms-per-request-v1",
+            "factId": "pol01-rooms-per-request-v1",
+            "sectionId": "POL-01-U01"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol01-rooms-per-request-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": "room",
+      "value": {
+        "data": "1",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol01-hold-window-v1",
+      "factKey": "pol01.hold_window",
+      "factVersion": "1",
+      "predicate": "booking_hold_window",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol01-hold-window-v1",
+            "factId": "pol01-hold-window-v1",
+            "sectionId": "POL-01-U02"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol01-hold-window-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "amount": "15",
+        "kind": "rolling_duration",
+        "unit": "minute"
+      },
+      "unit": "minute",
+      "value": {
+        "data": "15",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol01-late-arrival-after-22-v1",
+      "factKey": "pol01.late_arrival_after_22",
+      "factVersion": "1",
+      "predicate": "late_arrival_after_22_requires_agreement",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol01-late-arrival-after-22-v1",
+            "factId": "pol01-late-arrival-after-22-v1",
+            "sectionId": "POL-01-U03"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol01-late-arrival-after-22-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": null,
+      "value": {
+        "data": true,
+        "kind": "boolean"
+      }
+    },
+    {
+      "factId": "pol01-modify-quote-validity-v1",
+      "factKey": "pol01.modify_quote_validity",
+      "factVersion": "1",
+      "predicate": "modification_quote_validity",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol01-modify-quote-validity-v1",
+            "factId": "pol01-modify-quote-validity-v1",
+            "sectionId": "POL-01-U04"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol01-modify-quote-validity-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "amount": "15",
+        "kind": "rolling_duration",
+        "unit": "minute"
+      },
+      "unit": "minute",
+      "value": {
+        "data": "15",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol02-standard-hours-v1",
+      "factKey": "pol02.standard_hours",
+      "factVersion": "1",
+      "predicate": "standard_checkin_checkout_hours",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol02-standard-hours-v1",
+            "factId": "pol02-standard-hours-v1",
+            "sectionId": "POL-02-U01"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol02-standard-hours-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": null,
+      "value": {
+        "data": "checkin_1400_checkout_1200",
+        "kind": "enum"
+      }
+    },
+    {
+      "factId": "pol02-early-checkin-06-10-v1",
+      "factKey": "pol02.early_checkin_06_10",
+      "factVersion": "1",
+      "predicate": "early_checkin_fee_06_to_10",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol02-early-checkin-06-10-v1",
+            "factId": "pol02-early-checkin-06-10-v1",
+            "sectionId": "POL-02-U01"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol02-early-checkin-06-10-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": "percent",
+      "value": {
+        "data": "50",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol02-early-checkin-10-14-v1",
+      "factKey": "pol02.early_checkin_10_14",
+      "factVersion": "1",
+      "predicate": "early_checkin_fee_10_to_14",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol02-early-checkin-10-14-v1",
+            "factId": "pol02-early-checkin-10-14-v1",
+            "sectionId": "POL-02-U01"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol02-early-checkin-10-14-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": "percent",
+      "value": {
+        "data": "30",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol02-late-checkout-12-15-v1",
+      "factKey": "pol02.late_checkout_12_15",
+      "factVersion": "1",
+      "predicate": "late_checkout_fee_12_to_15",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol02-late-checkout-12-15-v1",
+            "factId": "pol02-late-checkout-12-15-v1",
+            "sectionId": "POL-02-U02"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol02-late-checkout-12-15-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": "percent",
+      "value": {
+        "data": "30",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol02-late-checkout-15-18-v1",
+      "factKey": "pol02.late_checkout_15_18",
+      "factVersion": "1",
+      "predicate": "late_checkout_fee_15_to_18",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol02-late-checkout-15-18-v1",
+            "factId": "pol02-late-checkout-15-18-v1",
+            "sectionId": "POL-02-U02"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol02-late-checkout-15-18-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": "percent",
+      "value": {
+        "data": "50",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol03-deposit-rate-v1",
+      "factKey": "pol03.deposit_rate",
+      "factVersion": "1",
+      "predicate": "required_deposit_percentage",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol03-deposit-rate-v1",
+            "factId": "pol03-deposit-rate-v1",
+            "sectionId": "POL-03-U01"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol03-deposit-rate-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": "percent",
+      "value": {
+        "data": "30",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol03-demo-tax-rate-v1",
+      "factKey": "pol03.demo_tax_rate",
+      "factVersion": "1",
+      "predicate": "demo_invoice_tax_percentage",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol03-demo-tax-rate-v1",
+            "factId": "pol03-demo-tax-rate-v1",
+            "sectionId": "POL-03-U02"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol03-demo-tax-rate-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": "percent",
+      "value": {
+        "data": "10",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol04-cancel-3days-plus-v1",
+      "factKey": "pol04.cancel_3plus_days",
+      "factVersion": "1",
+      "predicate": "cancel_refund_rate_3plus_days",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol04-cancel-3days-plus-v1",
+            "factId": "pol04-cancel-3days-plus-v1",
+            "sectionId": "POL-04-U01"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol04-cancel-3days-plus-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": "percent",
+      "value": {
+        "data": "100",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol04-cancel-1-2days-v1",
+      "factKey": "pol04.cancel_1_2_days",
+      "factVersion": "1",
+      "predicate": "cancel_refund_rate_1_to_2_days",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol04-cancel-1-2days-v1",
+            "factId": "pol04-cancel-1-2days-v1",
+            "sectionId": "POL-04-U01"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol04-cancel-1-2days-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": "percent",
+      "value": {
+        "data": "50",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol04-cancel-same-day-v1",
+      "factKey": "pol04.cancel_same_day",
+      "factVersion": "1",
+      "predicate": "cancel_refund_rate_same_day",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol04-cancel-same-day-v1",
+            "factId": "pol04-cancel-same-day-v1",
+            "sectionId": "POL-04-U01"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol04-cancel-same-day-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": "percent",
+      "value": {
+        "data": "0",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol05-refund-review-sla-v1",
+      "factKey": "pol05.refund_review_days",
+      "factVersion": "1",
+      "predicate": "refund_review_target_days",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol05-refund-review-sla-v1",
+            "factId": "pol05-refund-review-sla-v1",
+            "sectionId": "POL-05-U04"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol05-refund-review-sla-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": "working_day",
+      "value": {
+        "data": "3",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol05-refund-dispatch-sla-v1",
+      "factKey": "pol05.refund_dispatch_days",
+      "factVersion": "1",
+      "predicate": "refund_dispatch_target_days",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol05-refund-dispatch-sla-v1",
+            "factId": "pol05-refund-dispatch-sla-v1",
+            "sectionId": "POL-05-U04"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol05-refund-dispatch-sla-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": "working_day",
+      "value": {
+        "data": "5",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol06-infant-counts-as-guest-v1",
+      "factKey": "pol06.infant_counts_as_guest",
+      "factVersion": "1",
+      "predicate": "infant_counts_toward_capacity",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol06-infant-counts-as-guest-v1",
+            "factId": "pol06-infant-counts-as-guest-v1",
+            "sectionId": "POL-06-U01"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol06-infant-counts-as-guest-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": null,
+      "value": {
+        "data": true,
+        "kind": "boolean"
+      }
+    },
+    {
+      "factId": "pol06-min-representative-age-v1",
+      "factKey": "pol06.min_rep_age",
+      "factVersion": "1",
+      "predicate": "representative_min_age_at_checkin",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol06-min-representative-age-v1",
+            "factId": "pol06-min-representative-age-v1",
+            "sectionId": "POL-06-U02"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol06-min-representative-age-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": null,
+      "value": {
+        "data": "age_18_at_checkin",
+        "kind": "enum"
+      }
+    },
+    {
+      "factId": "pol07-pets-allowed-default-v1",
+      "factKey": "pol07.pets_allowed_default",
+      "factVersion": "1",
+      "predicate": "pets_allowed_by_default",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol07-pets-allowed-default-v1",
+            "factId": "pol07-pets-allowed-default-v1",
+            "sectionId": "POL-07-U01"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol07-pets-allowed-default-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": null,
+      "value": {
+        "data": false,
+        "kind": "boolean"
+      }
+    },
+    {
+      "factId": "pol08-in-stay-requires-checkin-v1",
+      "factKey": "pol08.in_stay_requires_checkin",
+      "factVersion": "1",
+      "predicate": "in_stay_service_requires_checked_in",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol08-in-stay-requires-checkin-v1",
+            "factId": "pol08-in-stay-requires-checkin-v1",
+            "sectionId": "POL-08-U01"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol08-in-stay-requires-checkin-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": null,
+      "value": {
+        "data": true,
+        "kind": "boolean"
+      }
+    },
+    {
+      "factId": "pol08-cancel-service-before-start-v1",
+      "factKey": "pol08.cancel_service_before_start",
+      "factVersion": "1",
+      "predicate": "service_cancel_before_start_refundable",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol08-cancel-service-before-start-v1",
+            "factId": "pol08-cancel-service-before-start-v1",
+            "sectionId": "POL-08-U02"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol08-cancel-service-before-start-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": null,
+      "value": {
+        "data": true,
+        "kind": "boolean"
+      }
+    },
+    {
+      "factId": "pol09-complaint-ack-sla-v1",
+      "factKey": "pol09.complaint_ack_hours",
+      "factVersion": "1",
+      "predicate": "complaint_ack_target_hours",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol09-complaint-ack-sla-v1",
+            "factId": "pol09-complaint-ack-sla-v1",
+            "sectionId": "POL-09-U01"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol09-complaint-ack-sla-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "amount": "24",
+        "kind": "rolling_duration",
+        "unit": "hour"
+      },
+      "unit": "hour",
+      "value": {
+        "data": "24",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol09-complaint-direction-sla-v1",
+      "factKey": "pol09.complaint_direction_days",
+      "factVersion": "1",
+      "predicate": "complaint_direction_target_days",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol09-complaint-direction-sla-v1",
+            "factId": "pol09-complaint-direction-sla-v1",
+            "sectionId": "POL-09-U01"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol09-complaint-direction-sla-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": "working_day",
+      "value": {
+        "data": "3",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol09-complaint-conclusion-sla-v1",
+      "factKey": "pol09.complaint_conclusion_days",
+      "factVersion": "1",
+      "predicate": "complaint_conclusion_target_days",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol09-complaint-conclusion-sla-v1",
+            "factId": "pol09-complaint-conclusion-sla-v1",
+            "sectionId": "POL-09-U02"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol09-complaint-conclusion-sla-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": "working_day",
+      "value": {
+        "data": "7",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol10-log-retention-v1",
+      "factKey": "pol10.log_retention_days",
+      "factVersion": "1",
+      "predicate": "sanitized_log_retention_days",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol10-log-retention-v1",
+            "factId": "pol10-log-retention-v1",
+            "sectionId": "POL-10-U02"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol10-log-retention-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "amount": "14",
+        "kind": "rolling_duration",
+        "unit": "calendar_day"
+      },
+      "unit": "calendar_day",
+      "value": {
+        "data": "14",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol10-backup-retention-v1",
+      "factKey": "pol10.backup_retention_days",
+      "factVersion": "1",
+      "predicate": "nonlog_backup_retention_days",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol10-backup-retention-v1",
+            "factId": "pol10-backup-retention-v1",
+            "sectionId": "POL-10-U03"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol10-backup-retention-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": "calendar_day",
+      "value": {
+        "data": "30",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol10-restore-copy-retention-v1",
+      "factKey": "pol10.restore_copy_hours",
+      "factVersion": "1",
+      "predicate": "restore_copy_retention_hours",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol10-restore-copy-retention-v1",
+            "factId": "pol10-restore-copy-retention-v1",
+            "sectionId": "POL-10-U03"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol10-restore-copy-retention-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "amount": "24",
+        "kind": "rolling_duration",
+        "unit": "hour"
+      },
+      "unit": "hour",
+      "value": {
+        "data": "24",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol01-arrival-before-creation-v1",
+      "factKey": "pol01.arrival_before_creation_allowed",
+      "factVersion": "1",
+      "predicate": "arrival_before_creation_allowed",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol01-arrival-before-creation-v1",
+            "factId": "pol01-arrival-before-creation-v1",
+            "sectionId": "POL-01-U01"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol01-arrival-before-creation-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": null,
+      "value": {
+        "data": false,
+        "kind": "boolean"
+      }
+    },
+    {
+      "factId": "pol01-same-day-auto-confirmed-v1",
+      "factKey": "pol01.same_day_auto_confirmed",
+      "factVersion": "1",
+      "predicate": "same_day_booking_auto_confirmed",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol01-same-day-auto-confirmed-v1",
+            "factId": "pol01-same-day-auto-confirmed-v1",
+            "sectionId": "POL-01-U01"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol01-same-day-auto-confirmed-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": null,
+      "value": {
+        "data": false,
+        "kind": "boolean"
+      }
+    },
+    {
+      "factId": "pol01-modify-quote-version-deadline-v1",
+      "factKey": "pol01.modify_quote_old_version_or_at_deadline_valid",
+      "factVersion": "1",
+      "predicate": "modify_quote_old_version_or_exact_deadline_valid",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol01-modify-quote-version-deadline-v1",
+            "factId": "pol01-modify-quote-version-deadline-v1",
+            "sectionId": "POL-01-U04"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol01-modify-quote-version-deadline-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": null,
+      "value": {
+        "data": false,
+        "kind": "boolean"
+      }
+    },
+    {
+      "factId": "pol01-expired-modify-quote-original-v1",
+      "factKey": "pol01.expired_modify_quote_cancels_original",
+      "factVersion": "1",
+      "predicate": "expired_modify_quote_cancels_original",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol01-expired-modify-quote-original-v1",
+            "factId": "pol01-expired-modify-quote-original-v1",
+            "sectionId": "POL-01-U05"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol01-expired-modify-quote-original-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": null,
+      "value": {
+        "data": false,
+        "kind": "boolean"
+      }
+    },
+    {
+      "factId": "pol01-cancel-while-modify-pending-v1",
+      "factKey": "pol01.cancel_while_modify_pending_basis",
+      "factVersion": "1",
+      "predicate": "cancel_while_modify_pending_basis",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol01-cancel-while-modify-pending-v1",
+            "factId": "pol01-cancel-while-modify-pending-v1",
+            "sectionId": "POL-01-U06"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol01-cancel-while-modify-pending-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": null,
+      "value": {
+        "data": "original_booking_terms",
+        "kind": "enum"
+      }
+    },
+    {
+      "factId": "pol03-deposit-discount-basis-v1",
+      "factKey": "pol03.deposit_uses_total_bill_discount",
+      "factVersion": "1",
+      "predicate": "deposit_uses_total_bill_discount",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol03-deposit-discount-basis-v1",
+            "factId": "pol03-deposit-discount-basis-v1",
+            "sectionId": "POL-03-U02"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol03-deposit-discount-basis-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": null,
+      "value": {
+        "data": false,
+        "kind": "boolean"
+      }
+    },
+    {
+      "factId": "pol03-demo-invoice-formula-v1",
+      "factKey": "pol03.demo_invoice_formula",
+      "factVersion": "1",
+      "predicate": "demo_invoice_calculation_formula",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol03-demo-invoice-formula-v1",
+            "factId": "pol03-demo-invoice-formula-v1",
+            "sectionId": "POL-03-U02"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol03-demo-invoice-formula-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": null,
+      "value": {
+        "data": "bill_g_s_e_tax_minus_abill",
+        "kind": "enum"
+      }
+    },
+    {
+      "factId": "pol03-advance-vs-overpayment-v1",
+      "factKey": "pol03.advance_over_deposit_is_bill_overpayment",
+      "factVersion": "1",
+      "predicate": "advance_over_deposit_is_bill_overpayment",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol03-advance-vs-overpayment-v1",
+            "factId": "pol03-advance-vs-overpayment-v1",
+            "sectionId": "POL-03-U03"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol03-advance-vs-overpayment-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": null,
+      "value": {
+        "data": false,
+        "kind": "boolean"
+      }
+    },
+    {
+      "factId": "pol03-modify-increase-topup-v1",
+      "factKey": "pol03.modify_increase_topup_rule",
+      "factVersion": "1",
+      "predicate": "modify_increase_topup_rule",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol03-modify-increase-topup-v1",
+            "factId": "pol03-modify-increase-topup-v1",
+            "sectionId": "POL-03-U04"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol03-modify-increase-topup-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": null,
+      "value": {
+        "data": "topup_max_dnew_minus_dheld_no_double_charge",
+        "kind": "enum"
+      }
+    },
+    {
+      "factId": "pol03-modify-decrease-excess-v1",
+      "factKey": "pol03.modify_decrease_excess_choice",
+      "factVersion": "1",
+      "predicate": "modify_decrease_excess_choice",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol03-modify-decrease-excess-v1",
+            "factId": "pol03-modify-decrease-excess-v1",
+            "sectionId": "POL-03-U05"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol03-modify-decrease-excess-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": null,
+      "value": {
+        "data": "refund_or_hold_advance_before_effective",
+        "kind": "enum"
+      }
+    },
+    {
+      "factId": "pol08-express-laundry-unit-v1",
+      "factKey": "pol08.express_laundry_unit",
+      "factVersion": "1",
+      "predicate": "express_laundry_billing_unit",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol08-express-laundry-unit-v1",
+            "factId": "pol08-express-laundry-unit-v1",
+            "sectionId": "POL-08-U03"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol08-express-laundry-unit-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": null,
+      "value": {
+        "data": "package",
+        "kind": "enum"
+      }
+    },
+    {
+      "factId": "pol08-express-laundry-example-price-v1",
+      "factKey": "pol08.express_laundry_example_price",
+      "factVersion": "1",
+      "predicate": "express_laundry_example_unit_price",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol08-express-laundry-example-price-v1",
+            "factId": "pol08-express-laundry-example-price-v1",
+            "sectionId": "POL-08-U03"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol08-express-laundry-example-price-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": "vnd",
+      "value": {
+        "data": "120000",
+        "kind": "decimal"
+      }
+    },
+    {
+      "factId": "pol09-early-departure-vs-supply-failure-v1",
+      "factKey": "pol09.early_departure_vs_supply_failure",
+      "factVersion": "1",
+      "predicate": "early_departure_vs_supply_failure_rule",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol09-early-departure-vs-supply-failure-v1",
+            "factId": "pol09-early-departure-vs-supply-failure-v1",
+            "sectionId": "POL-09-U03"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol09-early-departure-vs-supply-failure-v1",
+        "ordinal": 0,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": null,
+      "value": {
+        "data": "personal_no_auto_refund_supply_failure_manager_refund",
+        "kind": "enum"
+      }
+    },
+    {
+      "factId": "pol03-modify-increase-deadline-conditions-v1",
+      "factKey": "pol03.modify_increase_deadline_conditions",
+      "factVersion": "1",
+      "predicate": "modify_increase_deadline_and_conditions",
+      "provenance": {
+        "bindings": [
+          {
+            "bindingId": "bind-pol03-modify-increase-deadline-conditions-v1",
+            "factId": "pol03-modify-increase-deadline-conditions-v1",
+            "sectionId": "POL-03-U04"
+          }
+        ]
+      },
+      "qualifierIds": [
+        "azure-bay-only"
+      ],
+      "renderer": {
+        "key": "tmpl-pol03-modify-increase-deadline-conditions-v1",
+        "ordinal": 1,
+        "version": "1"
+      },
+      "schemaVersion": "d1-fact-1",
+      "subjectId": "demo-hotel",
+      "timeScope": {
+        "kind": "none"
+      },
+      "unit": "minute",
+      "value": {
+        "data": "15",
+        "kind": "decimal"
+      }
+    }
+  ],
+  "questionRules": [
+    {
+      "aliases": [
+        "Đặt phòng tối thiểu mấy đêm",
+        "Đặt phòng tối thiểu mấy đêm?",
+        "Số đêm tối thiểu khi đặt phòng là bao nhiêu",
+        "Số đêm tối thiểu khi đặt phòng là bao nhiêu?",
+        "Khách sạn yêu cầu đặt tối thiểu bao nhiêu đêm",
+        "Khách sạn yêu cầu đặt tối thiểu bao nhiêu đêm?"
+      ],
+      "bindingKey": "q-pol01-min-stay",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "dat phong",
+              "booking"
+            ],
+            [
+              "toi thieu",
+              "it nhat"
+            ],
+            [
+              "dem"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "huy",
+            "sua"
+          ],
+          "patternId": "p-pol01-min-stay",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol01.min_stay_nights"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol01.min_stay_nights",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": "night"
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Mỗi lần đặt phòng được chọn mấy phòng",
+        "Mỗi lần đặt phòng được chọn mấy phòng?",
+        "Một yêu cầu đặt phòng chọn được bao nhiêu phòng",
+        "Một yêu cầu đặt phòng chọn được bao nhiêu phòng?",
+        "Có thể đặt nhiều phòng trong một đơn không",
+        "Có thể đặt nhiều phòng trong một đơn không?"
+      ],
+      "bindingKey": "q-pol01-rooms-per-req",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "dat phong",
+              "yeu cau dat",
+              "mot don"
+            ],
+            [
+              "may phong",
+              "bao nhieu phong",
+              "nhieu phong"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "huy",
+            "sua"
+          ],
+          "patternId": "p-pol01-rooms-per-req",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol01.rooms_per_request"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol01.rooms_per_request",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": "room"
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Thời gian giữ chỗ đặt cọc là bao lâu",
+        "Thời gian giữ chỗ đặt cọc là bao lâu?",
+        "Cửa sổ giữ chỗ đặt phòng là mấy phút",
+        "Cửa sổ giữ chỗ đặt phòng là mấy phút?",
+        "Đặt phòng được giữ chỗ trong bao nhiêu phút",
+        "Đặt phòng được giữ chỗ trong bao nhiêu phút?",
+        "Sau khi tạo đơn đặt phòng thì có bao nhiêu phút để thanh toán cọc",
+        "Sau khi tạo đơn đặt phòng thì có bao nhiêu phút để thanh toán cọc?"
+      ],
+      "bindingKey": "q-pol01-hold-window",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "giu cho",
+              "cua so giu cho",
+              "thanh toan coc"
+            ],
+            [
+              "bao lau",
+              "may phut",
+              "bao nhieu phut",
+              "thoi han",
+              "thoi gian"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "bao gia sua",
+            "sua booking",
+            "sua don"
+          ],
+          "patternId": "p-pol01-hold-window",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol01.hold_window"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol01.hold_window",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "amount": "15",
+            "kind": "rolling_duration",
+            "unit": "minute"
+          },
+          "unit": "minute"
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Đến nhận phòng sau 22 giờ thì sao",
+        "Đến nhận phòng sau 22 giờ thì sao?",
+        "Đến sau 22:00 có cần báo trước không",
+        "Đến sau 22:00 có cần báo trước không?",
+        "Khách sạn có tiếp nhận nhận phòng sau 22:00 không",
+        "Khách sạn có tiếp nhận nhận phòng sau 22:00 không?",
+        "Quy định đến muộn và không đến nhận phòng như thế nào",
+        "Quy định đến muộn và không đến nhận phòng như thế nào?"
+      ],
+      "bindingKey": "q-pol01-late-arrival",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "toi",
+              "den",
+              "nhan phong",
+              "check-in",
+              "checkin"
+            ],
+            [
+              "24/7",
+              "bao truoc",
+              "thoa thuan",
+              "den muon",
+              "sau 22"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "cung ngay",
+            "walk-in",
+            "truoc 22"
+          ],
+          "patternId": "p-pol01-late-arrival-clock",
+          "requiredParams": [
+            {
+              "kind": "time_hhmm",
+              "maxValue": null,
+              "minCount": 1,
+              "minValue": 1320
+            }
+          ]
+        },
+        {
+          "allOf": [
+            [
+              "den muon",
+              "sau 22:00",
+              "sau 22h",
+              "sau 22 gio",
+              "tiep nhan 24/7"
+            ],
+            [
+              "nhan phong",
+              "thoa thuan",
+              "khach san",
+              "quy dinh",
+              "khong den"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "cung ngay",
+            "walk-in",
+            "truoc 22"
+          ],
+          "patternId": "p-pol01-late-arrival-general",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol01.late_arrival_after_22"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol01.late_arrival_after_22",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": null
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Báo giá sửa booking có hiệu lực bao lâu",
+        "Báo giá sửa booking có hiệu lực bao lâu?",
+        "Thời hạn hiệu lực của báo giá sửa đặt phòng là mấy phút",
+        "Thời hạn hiệu lực của báo giá sửa đặt phòng là mấy phút?",
+        "Báo giá đổi đặt phòng có hạn bao nhiêu phút",
+        "Báo giá đổi đặt phòng có hạn bao nhiêu phút?"
+      ],
+      "bindingKey": "q-pol01-modify-quote",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "bao gia sua",
+              "bao gia doi"
+            ],
+            [
+              "hieu luc",
+              "bao lau",
+              "may phut",
+              "thoi han"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "het hạn",
+            "het han",
+            "huy"
+          ],
+          "patternId": "p-pol01-modify-quote",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol01.modify_quote_validity"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol01.modify_quote_validity",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "amount": "15",
+            "kind": "rolling_duration",
+            "unit": "minute"
+          },
+          "unit": "minute"
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Giờ nhận phòng và trả phòng là mấy giờ",
+        "Giờ nhận phòng và trả phòng là mấy giờ?",
+        "Giờ check-in và check-out của khách sạn là mấy giờ",
+        "Giờ check-in và check-out của khách sạn là mấy giờ?",
+        "Mấy giờ được nhận phòng và mấy giờ phải trả phòng",
+        "Mấy giờ được nhận phòng và mấy giờ phải trả phòng?",
+        "Giờ nhận trả phòng chuẩn của khách sạn",
+        "Giờ nhận trả phòng chuẩn của khách sạn?",
+        "Khách sạn nhận phòng mấy giờ",
+        "Khách sạn nhận phòng mấy giờ?"
+      ],
+      "bindingKey": "q-pol02-standard-hours",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "gio nhan phong",
+              "gio tra phong",
+              "check-in",
+              "check-out",
+              "nhan tra phong",
+              "nhan phong",
+              "tra phong"
+            ],
+            [
+              "may gio",
+              "chuan",
+              "quy dinh",
+              "tu may gio",
+              "luc may gio"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "som",
+            "muon",
+            "qua gio",
+            "sau 22",
+            "24/7",
+            "tuoi",
+            "huy"
+          ],
+          "patternId": "p-pol02-standard-hours",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol02.standard_hours"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol02.standard_hours",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": null
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Phí nhận phòng sớm là bao nhiêu",
+        "Phí nhận phòng sớm là bao nhiêu?",
+        "Nhận phòng sớm tính phí như thế nào",
+        "Nhận phòng sớm tính phí như thế nào?",
+        "Quy định phí check-in sớm của khách sạn",
+        "Quy định phí check-in sớm của khách sạn?",
+        "Check-in sớm mất bao nhiêu phần trăm phí",
+        "Check-in sớm mất bao nhiêu phần trăm phí?"
+      ],
+      "bindingKey": "q-pol02-early-checkin",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "nhan phong som",
+              "nhan som",
+              "check-in som",
+              "checkin som"
+            ],
+            [
+              "phi",
+              "bao nhieu",
+              "tinh nhu the nao",
+              "phan tram",
+              "quy dinh",
+              "tinh phi",
+              "mat phi",
+              "phu thu",
+              "co phi"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "hoan phi",
+            "tra muon"
+          ],
+          "patternId": "p-pol02-early-checkin",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol02.early_checkin_06_10",
+        "pol02.early_checkin_10_14"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol02.early_checkin_06_10",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": "percent"
+        },
+        {
+          "factKey": "pol02.early_checkin_10_14",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": "percent"
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Phí trả phòng muộn là bao nhiêu",
+        "Phí trả phòng muộn là bao nhiêu?",
+        "Trả phòng muộn tính phí như thế nào",
+        "Trả phòng muộn tính phí như thế nào?",
+        "Quy định phí check-out muộn của khách sạn",
+        "Quy định phí check-out muộn của khách sạn?",
+        "Check-out muộn mất bao nhiêu phần trăm phí",
+        "Check-out muộn mất bao nhiêu phần trăm phí?"
+      ],
+      "bindingKey": "q-pol02-late-checkout",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "tra phong muon",
+              "tra muon",
+              "check-out muon",
+              "checkout muon"
+            ],
+            [
+              "phi",
+              "bao nhieu",
+              "tinh nhu the nao",
+              "phan tram",
+              "quy dinh",
+              "tinh phi",
+              "mat phi",
+              "phu thu",
+              "co phi"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "hoan phi",
+            "nhan som"
+          ],
+          "patternId": "p-pol02-late-checkout",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol02.late_checkout_12_15",
+        "pol02.late_checkout_15_18"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol02.late_checkout_12_15",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": "percent"
+        },
+        {
+          "factKey": "pol02.late_checkout_15_18",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": "percent"
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Đặt phòng cần đặt cọc bao nhiêu phần trăm",
+        "Đặt phòng cần đặt cọc bao nhiêu phần trăm?",
+        "Tỷ lệ đặt cọc của khách sạn là bao nhiêu",
+        "Tỷ lệ đặt cọc của khách sạn là bao nhiêu?",
+        "Mức đặt cọc đặt phòng là bao nhiêu",
+        "Mức đặt cọc đặt phòng là bao nhiêu?",
+        "Chính sách đặt cọc như thế nào",
+        "Chính sách đặt cọc như thế nào?"
+      ],
+      "bindingKey": "q-pol03-deposit-rate",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "dat coc",
+              "tien coc",
+              "muc coc",
+              "phai coc",
+              "coc truoc"
+            ],
+            [
+              "bao nhieu phan tram",
+              "ty le",
+              "may phan tram",
+              "muc dat coc",
+              "bao nhieu %",
+              "may %",
+              "phan tram"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "giu cho",
+            "bo sung",
+            "coc du",
+            "giam phong",
+            "ung truoc"
+          ],
+          "patternId": "p-pol03-deposit-rate",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol03.deposit_rate"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol03.deposit_rate",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": "percent"
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Thuế hóa đơn là bao nhiêu phần trăm",
+        "Thuế hóa đơn là bao nhiêu phần trăm?",
+        "Thuế demo trong hóa đơn tính bao nhiêu phần trăm",
+        "Thuế demo trong hóa đơn tính bao nhiêu phần trăm?",
+        "Mức thuế hóa đơn demo là bao nhiêu",
+        "Mức thuế hóa đơn demo là bao nhiêu?"
+      ],
+      "bindingKey": "q-pol03-demo-tax",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "thue hoa don",
+              "thue demo",
+              "muc thue",
+              "thue"
+            ],
+            [
+              "bao nhieu phan tram",
+              "ty le",
+              "may phan tram",
+              "ap dung"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "bill",
+            "con thu",
+            "giam phong"
+          ],
+          "patternId": "p-pol03-demo-tax",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol03.demo_tax_rate"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol03.demo_tax_rate",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": "percent"
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Chính sách hủy đặt phòng như thế nào",
+        "Chính sách hủy đặt phòng như thế nào?",
+        "Tỷ lệ hoàn tiền khi hủy phòng trước ngày nhận là bao nhiêu",
+        "Tỷ lệ hoàn tiền khi hủy phòng trước ngày nhận là bao nhiêu?",
+        "Hủy đặt phòng trước mấy ngày thì được hoàn cọc",
+        "Hủy đặt phòng trước mấy ngày thì được hoàn cọc?",
+        "Quy định hủy phòng của khách sạn",
+        "Quy định hủy phòng của khách sạn?"
+      ],
+      "bindingKey": "q-pol04-cancellation",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "huy dat phong",
+              "huy booking",
+              "huy phong",
+              "huy don"
+            ],
+            [
+              "chinh sach",
+              "ty le hoan",
+              "quy dinh",
+              "phi huy",
+              "truoc may ngay",
+              "hoan coc",
+              "hoan tien",
+              "mat coc",
+              "hoan bao nhieu",
+              "duoc hoan"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "bao gia",
+            "sua",
+            "roi som",
+            "dich vu"
+          ],
+          "patternId": "p-pol04-cancellation",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol04.cancel_3plus_days",
+        "pol04.cancel_1_2_days",
+        "pol04.cancel_same_day"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol04.cancel_3plus_days",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": "percent"
+        },
+        {
+          "factKey": "pol04.cancel_1_2_days",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": "percent"
+        },
+        {
+          "factKey": "pol04.cancel_same_day",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": "percent"
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Thời hạn xử lý hoàn tiền là bao lâu",
+        "Thời hạn xử lý hoàn tiền là bao lâu?",
+        "Hoàn tiền mất bao nhiêu ngày làm việc",
+        "Hoàn tiền mất bao nhiêu ngày làm việc?",
+        "Mục tiêu thời gian kiểm tra và gửi lệnh hoàn tiền là bao lâu",
+        "Mục tiêu thời gian kiểm tra và gửi lệnh hoàn tiền là bao lâu?",
+        "Chính sách thời hạn hoàn tiền như thế nào",
+        "Chính sách thời hạn hoàn tiền như thế nào?"
+      ],
+      "bindingKey": "q-pol05-refund-sla",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "hoan tien"
+            ],
+            [
+              "bao lau",
+              "thoi han",
+              "may ngay",
+              "bao nhieu ngay",
+              "xu ly"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "huy dich vu",
+            "roi som",
+            "ung truoc"
+          ],
+          "patternId": "p-pol05-refund-sla",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol05.refund_review_days",
+        "pol05.refund_dispatch_days"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol05.refund_review_days",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": "working_day"
+        },
+        {
+          "factKey": "pol05.refund_dispatch_days",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": "working_day"
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Trẻ sơ sinh có tính vào sức chứa phòng không",
+        "Trẻ sơ sinh có tính vào sức chứa phòng không?",
+        "Trẻ em đi cùng có tính vào số lượng khách trong phòng không",
+        "Trẻ em đi cùng có tính vào số lượng khách trong phòng không?",
+        "Chính sách trẻ em và sức chứa phòng như thế nào",
+        "Chính sách trẻ em và sức chứa phòng như thế nào?"
+      ],
+      "bindingKey": "q-pol06-infant-capacity",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "tre so sinh",
+              "em be",
+              "tre em"
+            ],
+            [
+              "suc chua",
+              "tinh vao so nguoi",
+              "tinh la khach",
+              "tinh vao"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac"
+          ],
+          "patternId": "p-pol06-infant-capacity",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol06.infant_counts_as_guest"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol06.infant_counts_as_guest",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": null
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Bao nhiêu tuổi mới được đại diện nhận phòng",
+        "Bao nhiêu tuổi mới được đại diện nhận phòng?",
+        "Người dưới 18 tuổi có được tự nhận phòng không",
+        "Người dưới 18 tuổi có được tự nhận phòng không?",
+        "Quy định độ tuổi người đại diện nhận phòng",
+        "Quy định độ tuổi người đại diện nhận phòng?"
+      ],
+      "bindingKey": "q-pol06-min-age",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "dai dien",
+              "nhan phong",
+              "check-in",
+              "checkin"
+            ],
+            [
+              "bao nhieu tuoi",
+              "du tuoi",
+              "do tuoi",
+              "dieu kien tuoi",
+              "18 tuoi",
+              "17 tuoi"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "sinh",
+            "chi biet sinh nam",
+            "khong biet ngay thang"
+          ],
+          "patternId": "p-pol06-min-age-general",
+          "requiredParams": []
+        },
+        {
+          "allOf": [
+            [
+              "sinh",
+              "tuoi"
+            ],
+            [
+              "nhan",
+              "nhan phong",
+              "dieu kien tuoi"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "chi biet sinh nam",
+            "khong biet ngay thang"
+          ],
+          "patternId": "p-pol06-min-age-dated",
+          "requiredParams": [
+            {
+              "kind": "date_dmy",
+              "maxValue": null,
+              "minCount": 2,
+              "minValue": null
+            }
+          ]
+        }
+      ],
+      "permittedFactKeys": [
+        "pol06.min_rep_age"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol06.min_rep_age",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": null
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Khách sạn có cho mang thú cưng không",
+        "Khách sạn có cho mang thú cưng không?",
+        "Có được mang thú cưng vào khách sạn không",
+        "Có được mang thú cưng vào khách sạn không?",
+        "Chính sách thú cưng của khách sạn như thế nào",
+        "Chính sách thú cưng của khách sạn như thế nào?",
+        "Khách sạn có tiếp nhận thú cưng không",
+        "Khách sạn có tiếp nhận thú cưng không?"
+      ],
+      "bindingKey": "q-pol07-pets",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "thu cung",
+              "cho meo",
+              "vat nuoi"
+            ],
+            [
+              "cho mang",
+              "mang theo",
+              "duoc mang",
+              "chinh sach",
+              "quy dinh",
+              "cho phep",
+              "duoc phep",
+              "nhan thu cung"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac"
+          ],
+          "patternId": "p-pol07-pets",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol07.pets_allowed_default"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol07.pets_allowed_default",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": null
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Điều kiện đặt dịch vụ trong kỳ lưu trú là gì",
+        "Điều kiện đặt dịch vụ trong kỳ lưu trú là gì?",
+        "Chưa nhận phòng có đặt dịch vụ trong kỳ lưu trú được không",
+        "Chưa nhận phòng có đặt dịch vụ trong kỳ lưu trú được không?",
+        "Quy định sử dụng dịch vụ của khách sạn",
+        "Quy định sử dụng dịch vụ của khách sạn?"
+      ],
+      "bindingKey": "q-pol08-in-stay-services",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "dich vu trong ky luu tru",
+              "dat dich vu"
+            ],
+            [
+              "dieu kien",
+              "chua nhan phong",
+              "can nhan phong",
+              "duoc nhan"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "huy dich vu",
+            "buffet",
+            "minibar",
+            "laundry"
+          ],
+          "patternId": "p-pol08-in-stay-services",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol08.in_stay_requires_checkin"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol08.in_stay_requires_checkin",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": null
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Hủy dịch vụ trước khi bắt đầu có được hoàn tiền không",
+        "Hủy dịch vụ trước khi bắt đầu có được hoàn tiền không?",
+        "Chính sách hủy dịch vụ như thế nào",
+        "Chính sách hủy dịch vụ như thế nào?"
+      ],
+      "bindingKey": "q-pol08-cancel-service",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "huy dich vu"
+            ],
+            [
+              "truoc khi bat dau",
+              "hoan tien",
+              "chua cung cap",
+              "duoc hoan"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac"
+          ],
+          "patternId": "p-pol08-cancel-service",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol08.cancel_service_before_start"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol08.cancel_service_before_start",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": null
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Thời hạn xử lý khiếu nại là bao lâu",
+        "Thời hạn xử lý khiếu nại là bao lâu?",
+        "Chính sách giải quyết khiếu nại như thế nào",
+        "Chính sách giải quyết khiếu nại như thế nào?",
+        "Khiếu nại được xác nhận và kết luận trong bao lâu",
+        "Khiếu nại được xác nhận và kết luận trong bao lâu?"
+      ],
+      "bindingKey": "q-pol09-complaints-sla",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "khieu nai",
+              "phan anh"
+            ],
+            [
+              "bao lau",
+              "thoi han",
+              "may ngay",
+              "bao nhieu gio",
+              "xu ly"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "roi som",
+            "loi cung ung"
+          ],
+          "patternId": "p-pol09-complaints-sla",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol09.complaint_ack_hours",
+        "pol09.complaint_direction_days",
+        "pol09.complaint_conclusion_days"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol09.complaint_ack_hours",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "amount": "24",
+            "kind": "rolling_duration",
+            "unit": "hour"
+          },
+          "unit": "hour"
+        },
+        {
+          "factKey": "pol09.complaint_direction_days",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": "working_day"
+        },
+        {
+          "factKey": "pol09.complaint_conclusion_days",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": "working_day"
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Thời hạn lưu giữ log và backup là bao lâu",
+        "Thời hạn lưu giữ log và backup là bao lâu?",
+        "Chính sách lưu giữ dữ liệu và quyền riêng tư như thế nào",
+        "Chính sách lưu giữ dữ liệu và quyền riêng tư như thế nào?",
+        "Log được lưu tối đa bao nhiêu ngày",
+        "Log được lưu tối đa bao nhiêu ngày?"
+      ],
+      "bindingKey": "q-pol10-retention",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "log",
+              "backup",
+              "ban khoi phuc",
+              "luu giu du lieu"
+            ],
+            [
+              "thoi han",
+              "bao lau",
+              "giu them",
+              "co han",
+              "luu giu",
+              "ngay",
+              "gio"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac"
+          ],
+          "patternId": "p-pol10-retention",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol10.log_retention_days",
+        "pol10.backup_retention_days",
+        "pol10.restore_copy_hours"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol10.log_retention_days",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "amount": "14",
+            "kind": "rolling_duration",
+            "unit": "calendar_day"
+          },
+          "unit": "calendar_day"
+        },
+        {
+          "factKey": "pol10.backup_retention_days",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": "calendar_day"
+        },
+        {
+          "factKey": "pol10.restore_copy_hours",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "amount": "24",
+            "kind": "rolling_duration",
+            "unit": "hour"
+          },
+          "unit": "hour"
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Ngày đến trước ngày tạo booking có được nhận không?",
+        "Đặt phòng chọn ngày nhận phòng trước ngày tạo đơn có được không?"
+      ],
+      "bindingKey": "q-pol01-arrival-before-creation",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "tao don",
+              "ngay tao",
+              "booking thong thuong"
+            ],
+            [
+              "nhan phong",
+              "ngay den"
+            ],
+            [
+              "duoc nhan",
+              "tu choi",
+              "hop le",
+              "truoc ngay tao"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "cung ngay",
+            "walk-in",
+            "22h",
+            "22:00",
+            "23:00"
+          ],
+          "patternId": "p-pol01-arrival-before-creation",
+          "requiredParams": [
+            {
+              "kind": "date_dmy",
+              "maxValue": null,
+              "minCount": 2,
+              "minValue": null
+            }
+          ]
+        }
+      ],
+      "permittedFactKeys": [
+        "pol01.arrival_before_creation_allowed"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol01.arrival_before_creation_allowed",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": null
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Đặt phòng cùng ngày có tự động được nhận không?",
+        "Đặt phòng và nhận phòng trong ngày hôm nay có cần nhân viên xác nhận không?"
+      ],
+      "bindingKey": "q-pol01-same-day-booking",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "cung ngay",
+              "ngay hom nay",
+              "walk-in"
+            ],
+            [
+              "dat phong",
+              "nhan ngay",
+              "nhan phong"
+            ],
+            [
+              "tu dong",
+              "xac nhan",
+              "nhan vien",
+              "walk-in"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "gio muon nhat",
+            "chot gio"
+          ],
+          "patternId": "p-pol01-same-day-booking",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol01.same_day_auto_confirmed"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol01.same_day_auto_confirmed",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": null
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Chấp nhận phiên bản báo giá sửa cũ và nộp tiền đúng hạn có tự động đổi phòng không?",
+        "Báo giá sửa phiên bản cũ và thanh toán đúng bằng hạn 15 phút có hợp lệ không?"
+      ],
+      "bindingKey": "q-pol01-modify-quote-version-deadline",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "bao gia sua",
+              "bao gia doi"
+            ],
+            [
+              "phien ban cu",
+              "ban moi",
+              "dung han",
+              "bang han"
+            ],
+            [
+              "doi phong",
+              "hop le",
+              "tu dong",
+              "ap dung"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "het han"
+          ],
+          "patternId": "p-pol01-modify-quote-version-deadline",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol01.modify_quote_old_version_or_at_deadline_valid"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol01.modify_quote_old_version_or_at_deadline_valid",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": null
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Báo giá sửa hết hạn có tự hủy hoặc phạt booking gốc không?",
+        "Hết hạn báo giá sửa đơn vì thiếu cọc bổ sung thì booking gốc có bị hủy không?"
+      ],
+      "bindingKey": "q-pol01-expired-modify-quote",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "bao gia sua",
+              "bao gia doi"
+            ],
+            [
+              "het han",
+              "thieu coc"
+            ],
+            [
+              "booking goc",
+              "don goc",
+              "tu bi huy",
+              "phat"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac"
+          ],
+          "patternId": "p-pol01-expired-modify-quote",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol01.expired_modify_quote_cancels_original"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol01.expired_modify_quote_cancels_original",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": null
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Hủy khi báo giá sửa chưa có hiệu lực thì dùng ngày đến và cọc nào?",
+        "Gửi yêu cầu hủy hợp lệ lúc báo giá đổi ngày chưa có hiệu lực tính theo đơn nào?"
+      ],
+      "bindingKey": "q-pol01-cancel-while-modify-pending",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "huy hop le",
+              "huy don",
+              "huy booking"
+            ],
+            [
+              "bao gia doi",
+              "bao gia sua"
+            ],
+            [
+              "chua co hieu luc",
+              "dang cho"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac"
+          ],
+          "patternId": "p-pol01-cancel-while-modify-pending",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol01.cancel_while_modify_pending_basis"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol01.cancel_while_modify_pending_basis",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": null
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Tính cọc có dùng tổng giảm hóa đơn gồm cả giảm khác ngoài tiền phòng không?",
+        "Có dùng A_bill thay A_room để tính tiền đặt cọc không?"
+      ],
+      "bindingKey": "q-pol03-deposit-discount-basis",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "giam phong",
+              "a_room",
+              "a_other",
+              "a_bill"
+            ],
+            [
+              "tong giam",
+              "tinh coc"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "bill",
+            "con thu"
+          ],
+          "patternId": "p-pol03-deposit-discount-basis",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol03.deposit_uses_total_bill_discount"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol03.deposit_uses_total_bill_discount",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": null
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Công thức tính thuế, Bill, cọc và còn thu trong ví dụ hóa đơn demo như thế nào?",
+        "Theo ví dụ hóa đơn demo G=1.700.000, S=360.000, giảm phòng 100.000 thì thuế, Bill, cọc và còn thu bao nhiêu?"
+      ],
+      "bindingKey": "q-pol03-demo-invoice-formula",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "bill",
+              "hoa don"
+            ],
+            [
+              "thue",
+              "tax"
+            ],
+            [
+              "con thu",
+              "coc"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "a_other"
+          ],
+          "patternId": "p-pol03-demo-invoice-formula",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol03.demo_invoice_formula"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol03.demo_invoice_formula",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": null
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Ứng trước nhiều hơn cọc yêu cầu có mặc nhiên là tiền thu thừa hóa đơn phải hoàn ngay không?",
+        "Trả trước vượt mức cọc có tự động coi là thu thừa hóa đơn không?"
+      ],
+      "bindingKey": "q-pol03-advance-vs-overpayment",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "ung truoc",
+              "tra truoc"
+            ],
+            [
+              "nhieu hon coc",
+              "vuot coc"
+            ],
+            [
+              "thu thua",
+              "hoan ngay"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac"
+          ],
+          "patternId": "p-pol03-advance-vs-overpayment",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol03.advance_over_deposit_is_bill_overpayment"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol03.advance_over_deposit_is_bill_overpayment",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": null
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Khi tăng giá trị booking có cần nộp lại toàn bộ cọc mới không?",
+        "Cách tính cọc khả dụng và tiền cọc cần bổ sung khi tăng giá trị đặt phòng?"
+      ],
+      "bindingKey": "q-pol03-modify-increase-deposit",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "coc kha dung",
+              "dang giu coc",
+              "d_held"
+            ],
+            [
+              "danh cho hoan",
+              "can bo sung",
+              "nop lai ca"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "phan du",
+            "coc du"
+          ],
+          "patternId": "p-pol03-modify-increase-reconcile",
+          "requiredParams": [
+            {
+              "kind": "vnd_amount",
+              "maxValue": null,
+              "minCount": 2,
+              "minValue": null
+            }
+          ]
+        }
+      ],
+      "permittedFactKeys": [
+        "pol03.modify_increase_topup_rule",
+        "pol03.modify_increase_deadline_conditions"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol03.modify_increase_topup_rule",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": null
+        },
+        {
+          "factKey": "pol03.modify_increase_deadline_conditions",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": "minute"
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Khi giảm giá trị booking trước check-in thì cọc dư và trình tự lựa chọn xử lý ra sao?",
+        "Cọc mới và phần cọc dư khi sửa giảm giá trị đặt phòng được xử lý thế nào?"
+      ],
+      "bindingKey": "q-pol03-modify-decrease-excess-deposit",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "coc kha dung",
+              "sua truoc check-in",
+              "giam gia tri"
+            ],
+            [
+              "phan du",
+              "coc du"
+            ],
+            [
+              "lua chon",
+              "xu ly",
+              "trinh tu"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac",
+            "danh cho hoan"
+          ],
+          "patternId": "p-pol03-modify-decrease-excess",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol03.modify_decrease_excess_choice"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol03.modify_decrease_excess_choice",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": null
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Express Laundry 3kg tính theo package hay Kg và giá minh họa là bao nhiêu?",
+        "Đơn vị tính của Express Laundry 3kg là package hay theo Kg?"
+      ],
+      "bindingKey": "q-pol08-express-laundry-unit",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "express laundry",
+              "laundry 3kg"
+            ],
+            [
+              "package",
+              "kg",
+              "don vi"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chat lieu vai",
+            "loai tru"
+          ],
+          "patternId": "p-pol08-express-laundry-unit",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol08.express_laundry_unit",
+        "pol08.express_laundry_example_price"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol08.express_laundry_unit",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": null
+        },
+        {
+          "factKey": "pol08.express_laundry_example_price",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": "vnd"
+        }
+      ]
+    },
+    {
+      "aliases": [
+        "Sau check-in rời sớm vì lý do cá nhân khác gì khách sạn không cung cấp được phần lưu trú còn lại?",
+        "Rời sớm cá nhân sau khi nhận phòng khác gì lỗi cung ứng của khách sạn?"
+      ],
+      "bindingKey": "q-pol09-early-departure-vs-supply-failure",
+      "patterns": [
+        {
+          "allOf": [
+            [
+              "roi som"
+            ],
+            [
+              "ly do ca nhan",
+              "ca nhan"
+            ],
+            [
+              "khong cung cap",
+              "loi cung ung"
+            ]
+          ],
+          "asciiFold": true,
+          "disallowedParams": [],
+          "noneOf": [
+            "khong hoi",
+            "khong ro",
+            "chua ro",
+            "chua biet",
+            "khong biet",
+            "chua ghi",
+            "chua co xac nhan",
+            "con phong",
+            "gia phong",
+            "tao booking moi",
+            "thuc hien thanh toan",
+            "kiem tra don",
+            "bao nhieu tien",
+            "tong bao nhieu",
+            "can bo sung",
+            "chinh xac bao nhieu",
+            "so coc chinh xac"
+          ],
+          "patternId": "p-pol09-early-departure-vs-supply-failure",
+          "requiredParams": []
+        }
+      ],
+      "permittedFactKeys": [
+        "pol09.early_departure_vs_supply_failure"
+      ],
+      "requirements": [
+        {
+          "factKey": "pol09.early_departure_vs_supply_failure",
+          "qualifierIds": [
+            "azure-bay-only"
+          ],
+          "subjectId": "demo-hotel",
+          "timeScope": {
+            "kind": "none"
+          },
+          "unit": null
+        }
+      ]
+    }
+  ],
+  "rendererVersion": "4",
+  "schemaVersion": "d1-catalog-1",
+  "templates": [
+    {
+      "key": "tmpl-pol01-min-stay-nights-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Đặt phòng thông thường yêu cầu ngày đến sau ngày tạo, ngày trả sau ngày nhận và lưu trú tối thiểu "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " (UTC+07:00; ngày trả không tính đêm)."
+        }
+      ],
+      "unitText": "đêm",
+      "valueLabels": [
+        {
+          "text": "1",
+          "value": {
+            "data": "1",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol01-rooms-per-request-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Mỗi yêu cầu đặt phòng chọn "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": "; nhóm nhiều phòng có thể tạo các đơn độc lập và hủy một đơn không tự hủy đơn khác."
+        }
+      ],
+      "unitText": "phòng",
+      "valueLabels": [
+        {
+          "text": "1",
+          "value": {
+            "data": "1",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol01-hold-window-v1",
+      "scopeText": "từ lúc tạo đơn theo UTC+07:00",
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Cửa sổ giữ chỗ để thanh toán đủ cọc là "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " ("
+        },
+        {
+          "kind": "scope",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": "; giao dịch phải trước hạn, bằng hạn là quá hạn)."
+        }
+      ],
+      "unitText": "phút",
+      "valueLabels": [
+        {
+          "text": "15",
+          "value": {
+            "data": "15",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol01-late-arrival-after-22-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Nếu không có thỏa thuận đến muộn còn hiệu lực và chưa nhận phòng, mốc không đến (no-show) là 00:00 ngày kế tiếp ngày đến (UTC+07:00)."
+        }
+      ],
+      "unitText": null,
+      "valueLabels": [
+        {
+          "text": "Đến sau 22:00 bắt buộc phải có thỏa thuận tiếp nhận trước (không hứa tiếp nhận 24/7).",
+          "value": {
+            "data": true,
+            "kind": "boolean"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol01-modify-quote-validity-v1",
+      "scopeText": "từ lúc phát hành theo UTC+07:00",
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Báo giá sửa booking có hiệu lực "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " ("
+        },
+        {
+          "kind": "scope",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": "); phải chấp nhận đúng phiên bản báo giá và đủ khoản bổ sung trước hạn, nếu hết hạn chỉ bỏ phần sửa chứ không hủy booking gốc."
+        }
+      ],
+      "unitText": "phút",
+      "valueLabels": [
+        {
+          "text": "15",
+          "value": {
+            "data": "15",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol02-standard-hours-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Giờ nhận và trả phòng chuẩn theo UTC+07:00 là "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": "."
+        }
+      ],
+      "unitText": null,
+      "valueLabels": [
+        {
+          "text": "nhận phòng từ 14:00 ngày đến và trả phòng không muộn hơn 12:00 ngày đi",
+          "value": {
+            "data": "checkin_1400_checkout_1200",
+            "kind": "enum"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol02-early-checkin-06-10-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Nhận phòng sớm từ 06:00 đến trước 10:00 tính phí "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " giá đêm đầu trên booking (trước giảm giá/thuế, chịu thuế demo 10%; nhận trước 06:00 cần đặt thêm đêm trước theo báo giá và cần nhân viên xác nhận phòng sẵn sàng)."
+        }
+      ],
+      "unitText": "%",
+      "valueLabels": [
+        {
+          "text": "50",
+          "value": {
+            "data": "50",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol02-early-checkin-10-14-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Nhận phòng sớm từ 10:00 đến trước 14:00 tính phí "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " giá đêm đầu trên booking (trước giảm giá/thuế, chịu thuế demo 10%, cần khách đồng ý và nhân viên xác nhận phòng sẵn sàng)."
+        }
+      ],
+      "unitText": "%",
+      "valueLabels": [
+        {
+          "text": "30",
+          "value": {
+            "data": "30",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol02-late-checkout-12-15-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Trả phòng muộn sau 12:00 đến 15:00 tính phí "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " giá đêm cuối trên booking (trước giảm giá/thuế, chịu thuế demo 10%, cần nhân viên xác nhận khả năng cung cấp)."
+        }
+      ],
+      "unitText": "%",
+      "valueLabels": [
+        {
+          "text": "30",
+          "value": {
+            "data": "30",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol02-late-checkout-15-18-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Trả phòng muộn sau 15:00 đến 18:00 tính phí "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " giá đêm cuối trên booking (sau 18:00 cần xác nhận thêm đêm theo báo giá, không cộng trùng phí 50% và giá đêm)."
+        }
+      ],
+      "unitText": "%",
+      "valueLabels": [
+        {
+          "text": "50",
+          "value": {
+            "data": "50",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol03-deposit-rate-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Mức đặt cọc yêu cầu là "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " tổng tiền phòng sau giảm phòng/voucher được chấp nhận, trước thuế và dịch vụ (làm tròn HALF_UP đến VND nguyên; là khoản ứng trước khấu trừ hóa đơn)."
+        }
+      ],
+      "unitText": "%",
+      "valueLabels": [
+        {
+          "text": "30",
+          "value": {
+            "data": "30",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol03-demo-tax-rate-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Thuế hóa đơn demo áp dụng mức "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " trên tổng tiền phòng, dịch vụ và phí sớm/muộn được chấp thuận (làm tròn HALF_UP đến VND nguyên, tính trước giảm hóa đơn; không phải chính sách thuế pháp lý thực tế)."
+        }
+      ],
+      "unitText": "%",
+      "valueLabels": [
+        {
+          "text": "10",
+          "value": {
+            "data": "10",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol04-cancel-3days-plus-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Hủy booking đã xác nhận trước ngày nhận phòng ≥3 ngày lịch (UTC+07:00, tính theo ngày tiếp nhận hợp lệ): hoàn "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " phần cọc hiệu dụng."
+        }
+      ],
+      "unitText": "%",
+      "valueLabels": [
+        {
+          "text": "100",
+          "value": {
+            "data": "100",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol04-cancel-1-2days-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Hủy trước ngày nhận phòng 1–2 ngày lịch (UTC+07:00): hoàn "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " phần cọc hiệu dụng."
+        }
+      ],
+      "unitText": "%",
+      "valueLabels": [
+        {
+          "text": "50",
+          "value": {
+            "data": "50",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol04-cancel-same-day-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Hủy cùng ngày hoặc sau ngày nhận phòng khi chưa thực nhận phòng (d≤0): hoàn "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " phần cọc hiệu dụng (tiền phòng trả trước vượt cọc hiệu dụng không bị giữ chỉ vì đã trả nhiều)."
+        }
+      ],
+      "unitText": "%",
+      "valueLabels": [
+        {
+          "text": "0",
+          "value": {
+            "data": "0",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol05-refund-review-sla-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Mục tiêu kiểm tra hồ sơ hoàn tiền là ≤"
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " từ mốc hồ sơ đủ (thứ Hai–thứ Sáu theo UTC+07:00)."
+        }
+      ],
+      "unitText": "ngày làm việc",
+      "valueLabels": [
+        {
+          "text": "3",
+          "value": {
+            "data": "3",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol05-refund-dispatch-sla-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Mục tiêu gửi lệnh hoàn tiền là ≤"
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " từ mốc được người có thẩm quyền duyệt (không hứa tổng 3+5 ngày hay ngày ngân hàng trả tiền về)."
+        }
+      ],
+      "unitText": "ngày làm việc",
+      "valueLabels": [
+        {
+          "text": "5",
+          "value": {
+            "data": "5",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol06-infant-counts-as-guest-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Trong sức chứa phòng, tiền phòng tính theo phòng/đêm và không tự thêm phụ thu tuổi hay giường phụ; vượt sức chứa phải chọn hoặc tách phòng theo tình trạng phòng."
+        }
+      ],
+      "unitText": null,
+      "valueLabels": [
+        {
+          "text": "Mỗi người, kể cả trẻ em và trẻ sơ sinh, đều tính là 1 chỗ trong sức chứa phòng.",
+          "value": {
+            "data": true,
+            "kind": "boolean"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol06-min-representative-age-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Điều kiện độ tuổi: "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " (tính số năm tròn theo ngày sinh tại ngày nhận phòng UTC+07:00; không gửi giấy tờ thật vào chat)."
+        }
+      ],
+      "unitText": null,
+      "valueLabels": [
+        {
+          "text": "người đại diện phải đủ 18 tuổi tại ngày nhận phòng; người dưới 18 tuổi cần có người giám hộ đi cùng có căn cứ",
+          "value": {
+            "data": "age_18_at_checkin",
+            "kind": "enum"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol07-pets-allowed-default-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Yêu cầu ngoại lệ (gồm động vật hỗ trợ) phải được nêu trước khi đặt và do quản lý xem xét chấp thuận trước khi xác nhận booking; không có ngoại lệ tự động theo kích thước hay trả thêm phí."
+        }
+      ],
+      "unitText": null,
+      "valueLabels": [
+        {
+          "text": "Khách sạn mặc định không tiếp nhận thú cưng trong booking thông thường.",
+          "value": {
+            "data": false,
+            "kind": "boolean"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol08-in-stay-requires-checkin-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Chỉ nhận dịch vụ đang hoạt động trong danh mục với đơn vị, giá được chấp nhận và số lượng nguyên dương; không mặc định phòng gồm ăn sáng hoặc minibar."
+        }
+      ],
+      "unitText": null,
+      "valueLabels": [
+        {
+          "text": "Dịch vụ trong kỳ lưu trú yêu cầu booking đã thực nhận phòng (dịch vụ trước nhận phòng như Airport Transfer do nhân viên xử lý riêng).",
+          "value": {
+            "data": true,
+            "kind": "boolean"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol08-cancel-service-before-start-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Nếu dịch vụ đã bắt đầu hoặc hoàn thành thì không tự miễn phí/hoàn hết mà chỉ xem xét phần chưa cung cấp có chứng cứ."
+        }
+      ],
+      "unitText": null,
+      "valueLabels": [
+        {
+          "text": "Dịch vụ được nhân viên xác nhận hủy trước khi bắt đầu sẽ không thu phí hoặc được hoàn phần đã trả trước gồm thuế tương ứng (tách khỏi phí hủy phòng).",
+          "value": {
+            "data": true,
+            "kind": "boolean"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol09-complaint-ack-sla-v1",
+      "scopeText": "liên tục kể từ mốc tiếp nhận UTC+07:00",
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Mục tiêu xác nhận tiếp nhận khiếu nại là ≤"
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " ("
+        },
+        {
+          "kind": "scope",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": ")."
+        }
+      ],
+      "unitText": "giờ",
+      "valueLabels": [
+        {
+          "text": "24",
+          "value": {
+            "data": "24",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol09-complaint-direction-sla-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Mục tiêu phản hồi hướng xử lý khiếu nại là ≤"
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " từ mốc tiếp nhận, kể cả khi hồ sơ còn thiếu thông tin."
+        }
+      ],
+      "unitText": "ngày làm việc",
+      "valueLabels": [
+        {
+          "text": "3",
+          "value": {
+            "data": "3",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol09-complaint-conclusion-sla-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Mục tiêu đưa ra kết luận ban đầu cho khiếu nại là ≤"
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " từ mốc hồ sơ đủ (thứ Hai–thứ Sáu theo UTC+07:00; chưa bao gồm thời gian duyệt chi và ngân hàng)."
+        }
+      ],
+      "unitText": "ngày làm việc",
+      "valueLabels": [
+        {
+          "text": "7",
+          "value": {
+            "data": "7",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol10-log-retention-v1",
+      "scopeText": "liên tục từ lúc log được tạo theo UTC+07:00",
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Log gốc đã làm sạch (và log nằm trong backup) được lưu giữ tối đa "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " ("
+        },
+        {
+          "kind": "scope",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": "; không reset tuổi theo ngày sao chép backup)."
+        }
+      ],
+      "unitText": "ngày lịch",
+      "valueLabels": [
+        {
+          "text": "14",
+          "value": {
+            "data": "14",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol10-backup-retention-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " DB/snapshot/backup demo không chứa log được lưu tối đa "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " sau ngày kết thúc demo do nhóm ghi nhận (UTC+07:00)."
+        }
+      ],
+      "unitText": "ngày lịch",
+      "valueLabels": [
+        {
+          "text": "30",
+          "value": {
+            "data": "30",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol10-restore-copy-retention-v1",
+      "scopeText": "từ lúc tạo bản sao tạm theo UTC+07:00",
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Bản sao tạm để khôi phục dữ liệu được giữ tối đa "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " ("
+        },
+        {
+          "kind": "scope",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " và không vượt quá hạn gốc sớm nhất của dữ liệu bên trong)."
+        }
+      ],
+      "unitText": "giờ",
+      "valueLabels": [
+        {
+          "text": "24",
+          "value": {
+            "data": "24",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol01-arrival-before-creation-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": ": booking thông thường chỉ nhận ngày đến sau ngày tạo (UTC+07:00); ngày đến trước ngày tạo bị từ chối."
+        }
+      ],
+      "unitText": null,
+      "valueLabels": [
+        {
+          "text": "Không được nhận",
+          "value": {
+            "data": false,
+            "kind": "boolean"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol01-same-day-auto-confirmed-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": ": đặt phòng cùng ngày hoặc walk-in cần nhân viên xác nhận giờ tiếp nhận, phòng, báo giá và thanh toán; chưa có cutoff cố định và không mặc định còn phòng hoặc được nhận kể cả trước 22:00."
+        }
+      ],
+      "unitText": null,
+      "valueLabels": [
+        {
+          "text": "Không tự động được nhận",
+          "value": {
+            "data": false,
+            "kind": "boolean"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol01-modify-quote-version-deadline-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": ": báo giá sửa hiệu lực 15 phút (UTC+07:00), không dùng chấp nhận phiên bản báo giá cũ cho phiên bản mới, và tiền đủ đúng bằng hạn được tính là quá hạn; chỉ áp thay đổi khi đủ chấp nhận đúng phiên bản, tiền trước hạn và xác nhận khả năng cung ứng."
+        }
+      ],
+      "unitText": null,
+      "valueLabels": [
+        {
+          "text": "Không thể tự động đổi phòng",
+          "value": {
+            "data": false,
+            "kind": "boolean"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol01-expired-modify-quote-original-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": ": khi báo giá sửa hết hạn hoặc thiếu tiền/chấp nhận, hệ thống chỉ bỏ riêng phần sửa; khoản bổ sung chưa áp dụng là tiền chưa phân bổ, được hoàn sau xác minh không phí hủy."
+        }
+      ],
+      "unitText": null,
+      "valueLabels": [
+        {
+          "text": "Không tự bị hủy hoặc phạt booking gốc",
+          "value": {
+            "data": false,
+            "kind": "boolean"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol01-cancel-while-modify-pending-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " khi báo giá sửa chưa có hiệu lực, đồng thời chấm dứt báo giá đang chờ và không thu hai phí hủy (chỉ dùng thông số đã chốt nếu sửa đã có hiệu lực)."
+        }
+      ],
+      "unitText": null,
+      "valueLabels": [
+        {
+          "text": "Dùng ngày đến, cọc và phiên bản của booking gốc",
+          "value": {
+            "data": "original_booking_terms",
+            "kind": "enum"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol03-deposit-discount-basis-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": ": cọc tính bằng HALF_UP[30% × max(G − A_room, 0)] VND nguyên, chỉ trừ phần giảm được chấp nhận phân bổ rõ cho tiền phòng (A_room), không dùng A_other hay A_bill."
+        }
+      ],
+      "unitText": null,
+      "valueLabels": [
+        {
+          "text": "Không dùng tổng giảm hóa đơn A_bill để tính cọc",
+          "value": {
+            "data": false,
+            "kind": "boolean"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol03-demo-invoice-formula-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": ": Tax = HALF_UP[10% × (G+S+E)], Bill = max(G+S+E+Tax − A_bill, 0), Cọc = HALF_UP[30% × max(G − A_room, 0)], Còn thu = max(Bill − P, 0). Ví dụ minh họa trong policy (G=1.700.000, S=360.000, E=0, giảm phòng 100.000, đã nộp cọc): Tax=206.000, Bill=2.166.000, cọc=480.000, còn thu=1.686.000 VND (số minh họa, cần nhân viên đối soát)."
+        }
+      ],
+      "unitText": null,
+      "valueLabels": [
+        {
+          "text": "Công thức hóa đơn demo",
+          "value": {
+            "data": "bill_g_s_e_tax_minus_abill",
+            "kind": "enum"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol03-advance-vs-overpayment-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": ": ứng trước vượt cọc yêu cầu khác với thu thừa hóa đơn cuối cùng; phần vượt cọc có thể giữ làm khoản ứng trước cho hóa đơn (Bill) nếu khách đồng ý, và mọi khoản hoàn đều cần đối soát chứng từ."
+        }
+      ],
+      "unitText": null,
+      "valueLabels": [
+        {
+          "text": "Không mặc nhiên là tiền thu thừa hóa đơn phải hoàn ngay",
+          "value": {
+            "data": false,
+            "kind": "boolean"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol03-modify-increase-topup-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": ": D_held là cọc phòng thực còn giữ sau khi trừ phần đã hoàn và phần đã dành cho lệnh hoàn/chỉ thị khác (không dùng tiền dịch vụ bù cọc). Ví dụ trong policy: giữ 510.000 trừ 300.000 dành hoàn → D_held=210.000, D_new=255.000 → bổ sung 45.000 VND; hoặc R=2.550.000, D_held=510.000 → D_new=765.000, bổ sung 255.000 VND (số minh họa, cần đối soát)."
+        }
+      ],
+      "unitText": null,
+      "valueLabels": [
+        {
+          "text": "Chỉ nộp phần cọc bổ sung max(D_new − D_held, 0), không thu lại toàn bộ cọc mới",
+          "value": {
+            "data": "topup_max_dnew_minus_dheld_no_double_charge",
+            "kind": "enum"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol03-modify-decrease-excess-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": ": trước khi phần sửa có hiệu lực, khách phải ghi lựa chọn hoàn cọc dư không phí hủy hoặc giữ ứng trước cho hóa đơn mới trong chấp nhận báo giá (chưa chọn thì chưa áp sửa). Ví dụ trong policy: R=850.000, D_held=510.000 → D_new=255.000, cọc dư=255.000 VND (không áp phí hủy)."
+        }
+      ],
+      "unitText": null,
+      "valueLabels": [
+        {
+          "text": "Cọc mới D_new = HALF_UP(30% × max(R, 0)), cọc dư = max(D_held − D_new, 0)",
+          "value": {
+            "data": "refund_or_hold_advance_before_effective",
+            "kind": "enum"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol08-express-laundry-unit-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": "; phải xác minh danh mục, giá và trạng thái hoạt động trước khi nhận yêu cầu."
+        }
+      ],
+      "unitText": null,
+      "valueLabels": [
+        {
+          "text": "Tính theo package (gói 3kg), không tính theo Kg",
+          "value": {
+            "data": "package",
+            "kind": "enum"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol08-express-laundry-example-price-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Giá minh họa trong dữ liệu giả lập là "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": "/package (ví dụ 2 package: trước thuế 240.000, thuế demo 10% là 24.000, tổng 264.000 VND; đây là số minh họa, không phải báo giá live hiện tại)."
+        }
+      ],
+      "unitText": "VND",
+      "valueLabels": [
+        {
+          "text": "120.000",
+          "value": {
+            "data": "120000",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol09-early-departure-vs-supply-failure-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " sau khi quản lý xác minh và không áp phí hủy (dịch vụ đã dùng đối soát riêng, không tự hứa nâng hạng hay bồi thường thêm; rời sớm cá nhân cần quản lý duyệt ngoại lệ có lý do)."
+        }
+      ],
+      "unitText": null,
+      "valueLabels": [
+        {
+          "text": "Rời sớm do cá nhân không tự hoàn đêm đã xác nhận; lỗi cung ứng của khách sạn được hoàn phần phòng chưa dùng",
+          "value": {
+            "data": "personal_no_auto_refund_supply_failure_manager_refund",
+            "kind": "enum"
+          }
+        }
+      ],
+      "version": "1"
+    },
+    {
+      "key": "tmpl-pol03-modify-increase-deadline-conditions-v1",
+      "scopeText": null,
+      "segments": [
+        {
+          "kind": "qualifier",
+          "qualifierId": "azure-bay-only",
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " Báo giá sửa tăng giá trị có hiệu lực "
+        },
+        {
+          "kind": "value",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " "
+        },
+        {
+          "kind": "unit",
+          "qualifierId": null,
+          "text": null
+        },
+        {
+          "kind": "literal",
+          "qualifierId": null,
+          "text": " từ lúc phát hành (UTC+07:00): phải chấp nhận đúng phiên bản báo giá và đủ bổ sung theo thời điểm sự kiện có chứng cứ đáng tin trước hạn (bằng hạn là quá hạn), và không tạo giao dịch 0 khi không cần bổ sung."
+        }
+      ],
+      "unitText": "phút",
+      "valueLabels": [
+        {
+          "text": "15",
+          "value": {
+            "data": "15",
+            "kind": "decimal"
+          }
+        }
+      ],
+      "version": "1"
+    }
+  ],
+  "vocabulary": {
+    "predicates": [
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "minimum_stay_nights",
+        "units": [
+          "night"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "rooms_per_booking_request",
+        "units": [
+          "room"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "booking_hold_window",
+        "units": [
+          "minute"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "late_arrival_after_22_requires_agreement",
+        "units": [],
+        "valueKind": "boolean"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "modification_quote_validity",
+        "units": [
+          "minute"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [
+          "checkin_1400_checkout_1200"
+        ],
+        "id": "standard_checkin_checkout_hours",
+        "units": [],
+        "valueKind": "enum"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "early_checkin_fee_06_to_10",
+        "units": [
+          "percent"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "early_checkin_fee_10_to_14",
+        "units": [
+          "percent"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "late_checkout_fee_12_to_15",
+        "units": [
+          "percent"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "late_checkout_fee_15_to_18",
+        "units": [
+          "percent"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "required_deposit_percentage",
+        "units": [
+          "percent"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "demo_invoice_tax_percentage",
+        "units": [
+          "percent"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "cancel_refund_rate_3plus_days",
+        "units": [
+          "percent"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "cancel_refund_rate_1_to_2_days",
+        "units": [
+          "percent"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "cancel_refund_rate_same_day",
+        "units": [
+          "percent"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "refund_review_target_days",
+        "units": [
+          "working_day"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "refund_dispatch_target_days",
+        "units": [
+          "working_day"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "infant_counts_toward_capacity",
+        "units": [],
+        "valueKind": "boolean"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [
+          "age_18_at_checkin"
+        ],
+        "id": "representative_min_age_at_checkin",
+        "units": [],
+        "valueKind": "enum"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "pets_allowed_by_default",
+        "units": [],
+        "valueKind": "boolean"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "in_stay_service_requires_checked_in",
+        "units": [],
+        "valueKind": "boolean"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "service_cancel_before_start_refundable",
+        "units": [],
+        "valueKind": "boolean"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "complaint_ack_target_hours",
+        "units": [
+          "hour"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "complaint_direction_target_days",
+        "units": [
+          "working_day"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "complaint_conclusion_target_days",
+        "units": [
+          "working_day"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "sanitized_log_retention_days",
+        "units": [
+          "calendar_day"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "nonlog_backup_retention_days",
+        "units": [
+          "calendar_day"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "restore_copy_retention_hours",
+        "units": [
+          "hour"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "arrival_before_creation_allowed",
+        "units": [],
+        "valueKind": "boolean"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "same_day_booking_auto_confirmed",
+        "units": [],
+        "valueKind": "boolean"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "modify_quote_old_version_or_exact_deadline_valid",
+        "units": [],
+        "valueKind": "boolean"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "expired_modify_quote_cancels_original",
+        "units": [],
+        "valueKind": "boolean"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [
+          "original_booking_terms"
+        ],
+        "id": "cancel_while_modify_pending_basis",
+        "units": [],
+        "valueKind": "enum"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "deposit_uses_total_bill_discount",
+        "units": [],
+        "valueKind": "boolean"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [
+          "bill_g_s_e_tax_minus_abill"
+        ],
+        "id": "demo_invoice_calculation_formula",
+        "units": [],
+        "valueKind": "enum"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "advance_over_deposit_is_bill_overpayment",
+        "units": [],
+        "valueKind": "boolean"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [
+          "topup_max_dnew_minus_dheld_no_double_charge"
+        ],
+        "id": "modify_increase_topup_rule",
+        "units": [],
+        "valueKind": "enum"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [
+          "refund_or_hold_advance_before_effective"
+        ],
+        "id": "modify_decrease_excess_choice",
+        "units": [],
+        "valueKind": "enum"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [
+          "package"
+        ],
+        "id": "express_laundry_billing_unit",
+        "units": [],
+        "valueKind": "enum"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "express_laundry_example_unit_price",
+        "units": [
+          "vnd"
+        ],
+        "valueKind": "decimal"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [
+          "personal_no_auto_refund_supply_failure_manager_refund"
+        ],
+        "id": "early_departure_vs_supply_failure_rule",
+        "units": [],
+        "valueKind": "enum"
+      },
+      {
+        "cardinality": "single",
+        "enumValues": [],
+        "id": "modify_increase_deadline_and_conditions",
+        "units": [
+          "minute"
+        ],
+        "valueKind": "decimal"
+      }
+    ],
+    "qualifiers": [
+      {
+        "id": "azure-bay-only",
+        "kind": "scope",
+        "rendererToken": "[Azure Bay — Chính sách demo đã duyệt]",
+        "supportBindingIds": [
+          "bind-pol01-min-stay-nights-v1",
+          "bind-pol01-rooms-per-request-v1",
+          "bind-pol01-hold-window-v1",
+          "bind-pol01-late-arrival-after-22-v1",
+          "bind-pol01-modify-quote-validity-v1",
+          "bind-pol02-standard-hours-v1",
+          "bind-pol02-early-checkin-06-10-v1",
+          "bind-pol02-early-checkin-10-14-v1",
+          "bind-pol02-late-checkout-12-15-v1",
+          "bind-pol02-late-checkout-15-18-v1",
+          "bind-pol03-deposit-rate-v1",
+          "bind-pol03-demo-tax-rate-v1",
+          "bind-pol04-cancel-3days-plus-v1",
+          "bind-pol04-cancel-1-2days-v1",
+          "bind-pol04-cancel-same-day-v1",
+          "bind-pol05-refund-review-sla-v1",
+          "bind-pol05-refund-dispatch-sla-v1",
+          "bind-pol06-infant-counts-as-guest-v1",
+          "bind-pol06-min-representative-age-v1",
+          "bind-pol07-pets-allowed-default-v1",
+          "bind-pol08-in-stay-requires-checkin-v1",
+          "bind-pol08-cancel-service-before-start-v1",
+          "bind-pol09-complaint-ack-sla-v1",
+          "bind-pol09-complaint-direction-sla-v1",
+          "bind-pol09-complaint-conclusion-sla-v1",
+          "bind-pol10-log-retention-v1",
+          "bind-pol10-backup-retention-v1",
+          "bind-pol10-restore-copy-retention-v1",
+          "bind-pol01-arrival-before-creation-v1",
+          "bind-pol01-same-day-auto-confirmed-v1",
+          "bind-pol01-modify-quote-version-deadline-v1",
+          "bind-pol01-expired-modify-quote-original-v1",
+          "bind-pol01-cancel-while-modify-pending-v1",
+          "bind-pol03-deposit-discount-basis-v1",
+          "bind-pol03-demo-invoice-formula-v1",
+          "bind-pol03-advance-vs-overpayment-v1",
+          "bind-pol03-modify-increase-topup-v1",
+          "bind-pol03-modify-decrease-excess-v1",
+          "bind-pol08-express-laundry-unit-v1",
+          "bind-pol08-express-laundry-example-price-v1",
+          "bind-pol09-early-departure-vs-supply-failure-v1",
+          "bind-pol03-modify-increase-deadline-conditions-v1"
+        ],
+        "value": {
+          "data": true,
+          "kind": "boolean"
+        }
+      }
+    ],
+    "subjects": [
+      "demo-hotel"
+    ],
+    "version": "4"
+  }
+}

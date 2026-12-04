@@ -4,14 +4,12 @@ import json
 from datetime import date
 
 import httpx
-import pytest
 from fastapi.testclient import TestClient
 from indexing_support import FakeEmbedding, MemoryQdrant
 
 from app.indexing import ChunkingConfig
 from app.ingestion.documents import load_chunks
 from app.ingestion.snapshot import ROOT, SOURCES
-from app.ingestion.snapshot import build as build_bm25_snapshot
 from app.ingestion.vector_pipeline import PairedIndex
 from app.main import create_app
 from app.orchestration.verification.artifacts import load_verification_gate
@@ -23,7 +21,7 @@ from app.schemas.verification import VerificationContext
 from app.settings import Settings
 from tests.evaluation.build_production_catalog import (
     AUTHORITY,
-    BASE_DEMO_CATALOG,
+    POLICY_CATALOG_SPEC,
     POLICY_TODAY,
     build_production_catalog,
 )
@@ -81,24 +79,35 @@ def test_production_corpus_loads_all_14_approved_documents_and_matches_database(
         assert "có bãi đỗ xe" not in text
 
 
-@pytest.mark.skipif(not BASE_DEMO_CATALOG.is_file(), reason="Base catalog artifact unavailable")
+def _copy_production_corpus(tmp_path):
+    for rel in SOURCES["production"]:
+        dst = tmp_path / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes((ROOT / rel).read_bytes())
+    return tmp_path
+
+
 def test_production_catalog_bm25_and_hybrid_gate_answer_db_and_policy_and_abstain_unverified(
     tmp_path,
 ):
-    # 1. Verify BM25 production catalog end-to-end
+    assert POLICY_CATALOG_SPEC.is_file()
+    isolated_root = _copy_production_corpus(tmp_path)
+
+    # 1. Verify BM25 production catalog end-to-end on a clean root without pre-existing .local/
     data, raw_catalog, raw_sources, snap_dir = build_production_catalog(
-        retrieval_mode="bm25", today=POLICY_TODAY
+        retrieval_mode="bm25", root=isolated_root, today=POLICY_TODAY
     )
     assert snap_dir is not None
     assert data["mode"] == "production"
     assert len(data["facts"]) == 49
     assert len(data["questionRules"]) == 38
 
-    rel_dir = ROOT / ".local/grounding/production/azure-bay-production-2026-12-02-v1"
-    if not rel_dir.exists():
-        pytest.skip("Production release artifacts not yet materialized in .local/grounding")
+    rel_dir = isolated_root / ".local/grounding/production/azure-bay-production-2026-12-02-v1"
+    rel_dir.mkdir(parents=True, exist_ok=True)
+    (rel_dir / "catalog.json").write_bytes(raw_catalog)
+    (rel_dir / "sources.json").write_bytes(raw_sources)
 
-    index = KnowledgeIndex(snap_dir, "production", POLICY_TODAY, root=ROOT)
+    index = KnowledgeIndex(snap_dir, "production", POLICY_TODAY, root=isolated_root)
     grounding = GroundingConfig(
         catalog_path=rel_dir / "catalog.json",
         catalog_sha256=digest(raw_catalog),
@@ -203,29 +212,35 @@ def test_production_catalog_bm25_and_hybrid_gate_answer_db_and_policy_and_abstai
         assert payload["final"]["citations"] == []
 
     # 2. Verify hybrid PairedIndex production catalog build also passes strict validation
-    for rel in SOURCES["production"]:
-        dst = tmp_path / rel
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        dst.write_bytes((ROOT / rel).read_bytes())
-    paired = PairedIndex("production", FakeEmbedding(), MemoryQdrant(), root=tmp_path)
+    paired = PairedIndex("production", FakeEmbedding(), MemoryQdrant(), root=isolated_root)
     paired.rebuild(POLICY_TODAY)
     hybrid_data, _, _, _ = build_production_catalog(
-        retrieval_mode="hybrid", root=tmp_path, today=POLICY_TODAY, index=paired
+        retrieval_mode="hybrid", root=isolated_root, today=POLICY_TODAY, index=paired
     )
     assert hybrid_data["mode"] == "production"
     assert len(hybrid_data["facts"]) == 49
     assert len(hybrid_data["sources"]) == 14
 
 
-@pytest.mark.skipif(not BASE_DEMO_CATALOG.is_file(), reason="Base catalog artifact unavailable")
-def test_production_fastapi_app_startup_ready_and_turn_end_to_end(monkeypatch):
-    snap_dir = build_bm25_snapshot("production", POLICY_TODAY, root=ROOT)
-    rel_dir = ROOT / ".local/grounding/production/azure-bay-production-2026-12-02-v1"
-    if not (rel_dir / "catalog.json").is_file():
-        pytest.skip("Production release artifacts not yet materialized in .local/grounding")
+def test_production_fastapi_app_startup_ready_and_turn_end_to_end(monkeypatch, tmp_path):
+    isolated_root = _copy_production_corpus(tmp_path)
+    _, raw_catalog, raw_sources, snap_dir = build_production_catalog(
+        retrieval_mode="bm25", root=isolated_root, today=POLICY_TODAY
+    )
+    assert snap_dir is not None
+    rel_dir = isolated_root / ".local/grounding/production/azure-bay-production-2026-12-02-v1"
+    rel_dir.mkdir(parents=True, exist_ok=True)
+    (rel_dir / "catalog.json").write_bytes(raw_catalog)
+    (rel_dir / "sources.json").write_bytes(raw_sources)
 
-    catalog_sha = digest((rel_dir / "catalog.json").read_bytes())
-    sources_sha = digest((rel_dir / "sources.json").read_bytes())
+    catalog_sha = digest(raw_catalog)
+    sources_sha = digest(raw_sources)
+    monkeypatch.setattr(
+        "app.main.KnowledgeIndex",
+        lambda path, mode, today, *, source_pack="d1_fixture": KnowledgeIndex(
+            path, mode, today, root=isolated_root, source_pack=source_pack
+        ),
+    )
 
     responses = [
         {"ok": True},  # startup probe

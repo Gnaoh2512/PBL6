@@ -39,9 +39,8 @@ from app.retrieval.index import KnowledgeIndex  # noqa: E402
 from app.schemas.verification import CatalogData, QuestionRule, Source, Template  # noqa: E402
 
 POLICY_TODAY = date(2026, 12, 2)
-BASE_DEMO_CATALOG = (
-    ROOT / ".local/grounding/demo_synthetic/azure-bay-policies-2026-11-28-v1/catalog.json"
-)
+POLICY_CATALOG_SPEC = ROOT / "knowledge/policies/approved/policy-catalog-spec.json"
+BASE_DEMO_CATALOG = POLICY_CATALOG_SPEC
 DEFAULT_RELEASE = "azure-bay-production-2026-12-02-v1"
 AUTHORITY = "user-azure-bay"
 DECISION_ID = "dec-azure-bay-production-2026-12-02-v1"
@@ -762,7 +761,7 @@ def build_production_catalog(
     retrieval_mode: str = "bm25",
     root: Path = ROOT,
     today: date = POLICY_TODAY,
-    base_catalog_path: Path = BASE_DEMO_CATALOG,
+    base_catalog_path: Path = POLICY_CATALOG_SPEC,
     release: str = DEFAULT_RELEASE,
     index=None,
 ) -> tuple[dict, bytes, bytes, Path | None]:

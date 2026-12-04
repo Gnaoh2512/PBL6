@@ -137,18 +137,6 @@
   outline-offset: 2px;
 }
 
-/* Demo disclosure strip */
-.assistant-demo {
-  font-size: 11.5px;
-  font-weight: 500;
-  color: #6b4e13;
-  background: #fff7e0;
-  border-bottom: 1px solid #f2e0b2;
-  padding: 6px 14px;
-  margin: 0;
-  text-align: center;
-}
-
 /* Message area */
 .assistant-messages {
   flex: 1;
@@ -395,17 +383,6 @@
 
 .assistant-action-link:hover {
   background: #d3e7eb;
-}
-
-.assistant-citations {
-  font-size: 11px;
-  color: #4d6773;
-  padding-left: 16px;
-  margin: 8px 0 0;
-}
-
-.assistant-citations li {
-  margin: 2px 0;
 }
 
 /* Loading & Error */

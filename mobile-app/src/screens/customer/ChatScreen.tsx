@@ -86,7 +86,8 @@ export default function ChatScreen() {
       setMessages((old) => [...old, { role: 'assistant', text: cleanAnswer(data.answer), cards: data.cards, actions: (data.actions || []).filter((a) => a && ACTION_TYPES.includes(a.type) && typeof a.label === 'string') }]);
     } catch (e: any) {
       if (!active.current) return;
-      if (e?.code === 'CONVERSATION_NOT_FOUND') conversation.current = null;
+      const errCode = e?.response?.data?.code || e?.response?.data?.error?.code || e?.code;
+      if (errCode === 'CONVERSATION_NOT_FOUND') conversation.current = null;
       setError(errorMessage(e));
     } finally { pending.current = false; if (active.current) setBusy(false); }
   };

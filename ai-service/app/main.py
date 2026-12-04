@@ -150,12 +150,13 @@ def create_app(settings: Settings | None = None, *, faq=None) -> FastAPI:
         if retrieval:
             try:
                 today = datetime.now(timezone(timedelta(hours=7))).date()
-                await asyncio.to_thread(state["faq"].index.validate, today)
                 if state["faq"].verification_gate is None:
                     raise DependencyError()
-                await asyncio.to_thread(state["faq"].verification_gate.catalog.check_current)
                 if hasattr(state["faq"].index, "ready_async"):
                     await state["faq"].index.ready_async(today)
+                else:
+                    await asyncio.to_thread(state["faq"].index.validate, today)
+                await asyncio.to_thread(state["faq"].verification_gate.catalog.check_current)
             except DependencyError:
                 retrieval = False
         llm = state["faq"] is not None and not dependency_latched()
@@ -190,8 +191,14 @@ def create_app(settings: Settings | None = None, *, faq=None) -> FastAPI:
                     request.state.request_id, 504, "DEADLINE_EXCEEDED", retryable=True
                 )
             except DependencyError as error:
+                if error.code == "DEPENDENCY_UNAVAILABLE":
+                    state["dependency_failed"] = True
+                    state["dependency_failed_at"] = monotonic()
                 status = {"DEADLINE_EXCEEDED": 504, "AI_PROTOCOL_ERROR": 502}.get(error.code, 503)
-                return error_response(request.state.request_id, status, error.code, retryable=True)
+                retryable = error.code not in {"AI_PROTOCOL_ERROR", "BUDGET_EXCEEDED"}
+                return error_response(
+                    request.state.request_id, status, error.code, retryable=retryable
+                )
         if state["faq"] is not None and not dependency_latched():
             try:
                 return await state["faq"].run(payload)
@@ -204,7 +211,10 @@ def create_app(settings: Settings | None = None, *, faq=None) -> FastAPI:
                     state["dependency_failed"] = True
                     state["dependency_failed_at"] = monotonic()
                 status = {"DEADLINE_EXCEEDED": 504, "AI_PROTOCOL_ERROR": 502}.get(error.code, 503)
-                return error_response(request.state.request_id, status, error.code, retryable=True)
+                retryable = error.code not in {"AI_PROTOCOL_ERROR", "BUDGET_EXCEEDED"}
+                return error_response(
+                    request.state.request_id, status, error.code, retryable=retryable
+                )
         return error_response(
             request.state.request_id, 503, "DEPENDENCY_UNAVAILABLE", retryable=True
         )

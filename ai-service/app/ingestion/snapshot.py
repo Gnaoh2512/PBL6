@@ -109,8 +109,15 @@ def document(root: Path, name: str, mode: str, today: date, *, source_pack: str 
         raise ValueError("Source is unapproved or outside effective dates")
     if mode == "demo_synthetic" and meta.get("synthetic") is not True:
         raise ValueError("Demo source must be synthetic")
-    if mode == "production" and meta.get("synthetic") is True:
-        raise ValueError("Synthetic source rejected")
+    if mode == "production":
+        if meta.get("synthetic") is True:
+            raise ValueError("Synthetic source rejected")
+        if (
+            meta.get("status", "approved") != "approved"
+            or not isinstance(meta.get("approved_by"), str)
+            or not meta["approved_by"].strip()
+        ):
+            raise ValueError("Production source must record approval status and authority")
     sections = re.split(r"(?m)^## ", parts[2])[1:]
     chunks = []
     for section in sections:
@@ -179,7 +186,14 @@ def build(mode: str, today: date, root: Path = ROOT, *, source_pack: str = "d1_f
             json.dumps(manifest, sort_keys=True), encoding="utf8"
         )
         # Rename only a complete snapshot. The temporary directory is managed by tempfile.
-        temporary.rename(target)
+        try:
+            temporary.rename(target)
+        except OSError:
+            if not target.exists():
+                raise
+            from app.retrieval.index import KnowledgeIndex
+
+            KnowledgeIndex(target, mode, today, root, source_pack=source_pack)
     return target
 
 

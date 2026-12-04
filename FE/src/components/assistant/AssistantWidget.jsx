@@ -24,6 +24,22 @@ const ASSISTANT_ERROR_MESSAGES = {
   FORBIDDEN: 'Nguồn website hiện tại chưa được cho phép trong assistant.origins của backend.',
 };
 
+function createMessageId() {
+  if (typeof crypto !== 'undefined') {
+    if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    if (typeof crypto.getRandomValues === 'function') {
+      const bytes = new Uint8Array(16);
+      crypto.getRandomValues(bytes);
+      bytes[6] = (bytes[6] & 0x0f) | 0x40;
+      bytes[8] = (bytes[8] & 0x3f) | 0x80;
+      const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+    }
+  }
+  const rand = len => Array.from({ length: len }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+  return `${rand(8)}-${rand(4)}-4${rand(3)}-a${rand(3)}-${rand(12)}`;
+}
+
 function getAssistantErrorMessage(error) {
   return ASSISTANT_ERROR_MESSAGES[error?.code]
     || (error?.name === 'AbortError' ? 'Yêu cầu đã bị hủy hoặc hết thời gian chờ.' : error?.message)
@@ -343,7 +359,7 @@ export function AssistantChat({ routeKey = '', isCustomer = false }) {
       const old = parseFloat(widget.current.style.getPropertyValue('--assistant-clearance')) || 0;
       const top = box.top + old, bottom = box.bottom + old;
       let clearance = 0;
-      document.querySelectorAll('a[href="/booking"], .search-rooms, .booking-search-card button, .booking-customer-card button').forEach(action => {
+      document.querySelectorAll('a[href="/booking"], .search-rooms, .booking-search-card button, .booking-customer-card button, .portal-tabbar').forEach(action => {
         const rect = action.getBoundingClientRect();
         if (rect.width && rect.left < box.right && rect.right > box.left && rect.top < bottom && rect.bottom > top)
           clearance = Math.max(clearance, bottom - rect.top + 12);
@@ -381,7 +397,7 @@ export function AssistantChat({ routeKey = '', isCustomer = false }) {
       if (!active.current || controller.signal.aborted) return;
       const result = await apiCall('/api/assistant/chat', {
         method: 'POST', credentials: 'same-origin', signal: controller.signal,
-        body: { conversationId: conversation.current, clientMessageId: crypto.randomUUID(), message },
+        body: { conversationId: conversation.current, clientMessageId: createMessageId(), message },
         silentError: true
       });
       if (!active.current || controller.signal.aborted) return;

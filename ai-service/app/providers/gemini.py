@@ -1,4 +1,4 @@
-"""Bounded Gemini REST adapter: no retries, tools, URL context or browser credentials."""
+"""Bounded Gemini REST adapter: optional bounded transient retries (429/503), no tools, URL context or browser credentials."""
 
 import asyncio
 import json
