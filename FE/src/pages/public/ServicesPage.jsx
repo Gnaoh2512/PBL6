@@ -4,13 +4,13 @@ import Navbar from "../../components/layout/Navbar";
 import Footer from "../../components/layout/Footer";
 import Modal from "../../components/common/Modal";
 import VietQrPaymentModal from "../../components/payment/VietQrPaymentModal";
-import { apiCall, formatVND, formatDateTime, getCategoryName, getCategoryTone } from "../../services/api";
+import { apiCall, formatVND, getCategoryName, getCategoryTone } from "../../services/api";
 import { useToast } from "../../contexts/ToastContext";
 import "../../styles/GuestPages.css";
 import "./ServicesPage.css";
 import Paginated from "../../components/common/TablePagination";
-import { renderServiceStatusBadge } from "../../components/common/ServiceStatusBadge";
-import { bookingStatusLabel, benefitTypeLabel } from "../../utils/labels";
+import ServiceHistoryList from "../../components/common/ServiceHistoryList";
+import { benefitTypeLabel } from "../../utils/labels";
 
 // "Cà phê" -> "ca phe", so searching works with or without Vietnamese accents.
 const normalizeText = (value = "") =>
@@ -451,7 +451,6 @@ export default function ServicesPage({ portal = false }) {
         <div className="svc-folio-banner">
           <div className="svc-folio-banner-head">
             <span className="svc-folio-code">{folio.bookingCode}</span>
-            <span className={`hc-badge hc-badge-booking-${folio.bookingStatus || "CONFIRMED"}`}>{folio.bookingStatus ? bookingStatusLabel(folio.bookingStatus) : "Đang lưu trú"}</span>
           </div>
           <div className="svc-folio-meta">
             Khách hàng: <strong>{folio.customerName || "—"}</strong>
@@ -469,61 +468,7 @@ export default function ServicesPage({ portal = false }) {
         {usages.length === 0 ? (
           <div className="svc-folio-empty">Chưa có dịch vụ nào được gọi thêm</div>
         ) : (
-          <div style={{ overflowX: "auto", margin: "0 -22px" }}>
-            <Paginated items={usages}>
-              {(pageRows, pager) => (
-                <>
-                  <table className="hc-table">
-                    <thead>
-                      <tr>
-                        <th>Dịch vụ</th>
-                        <th className="u-text-center">Trạng thái</th>
-                        <th className="u-text-center">SL</th>
-                        <th className="u-text-right">Đơn giá</th>
-                        <th className="u-text-right">Thành tiền</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {pageRows.map((u, idx) => {
-                        const canceled = u.status === "CANCELED" || u.status === "CANCELLED";
-                        const isBenefit = Boolean(u.loyaltyBenefit);
-                        return (
-                          <tr key={u.usageId ?? `benefit-${u.serviceRequestId ?? idx}`}>
-                            <td>
-                              <strong>{u.serviceName || u.benefitName}</strong>
-                              {isBenefit && (
-                                <span className="hc-badge hc-badge-primary" style={{ marginLeft: "6px" }}>
-                                  <i className="bi bi-gem"></i> Đặc quyền
-                                </span>
-                              )}
-                              <div className="guest-cell-sub">{formatDateTime(u.orderTime || u.usedAt)}</div>
-                            </td>
-                            <td className="u-text-center">{renderServiceStatusBadge(u.status)}</td>
-                            <td className="u-text-center">{u.quantity}</td>
-                            <td className="u-text-right">{isBenefit ? "—" : formatVND(u.unitPrice || u.unitPriceApplied)}</td>
-                            <td className="u-fw-600 u-text-right">
-                              {canceled ? (
-                                <span style={{ textDecoration: "line-through", color: "var(--hc-text-muted)" }} title="Dịch vụ đã hủy, không tính tiền">
-                                  {isBenefit ? "Miễn phí" : formatVND(u.totalAmount || u.totalPrice)}
-                                </span>
-                              ) : isBenefit ? (
-                                <span className="u-text-success" title="Miễn phí theo đặc quyền hội viên">
-                                  Miễn phí
-                                </span>
-                              ) : (
-                                formatVND(u.totalAmount || u.totalPrice)
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                  {pager}
-                </>
-              )}
-            </Paginated>
-          </div>
+          <ServiceHistoryList items={usages} showUnitPrice />
         )}
 
         <div className="svc-sum">

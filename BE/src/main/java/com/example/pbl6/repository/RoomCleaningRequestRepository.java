@@ -19,6 +19,7 @@ public interface RoomCleaningRequestRepository extends JpaRepository<RoomCleanin
     Optional<RoomCleaningRequest> findByIdForUpdate(@Param("id") Integer id);
     List<RoomCleaningRequest> findByRoom_RoomId(Integer roomId);
     List<RoomCleaningRequest> findByStatus(String status);
+    List<RoomCleaningRequest> findByStatusIn(java.util.Collection<String> statuses);
     List<RoomCleaningRequest> findByPriority(String priority);
 
     @Query("SELECT r FROM RoomCleaningRequest r WHERE r.requestedAt >= :start AND r.requestedAt < :end")

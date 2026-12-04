@@ -1,5 +1,6 @@
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 
 beforeAll(() => {
   Object.defineProperty(window, "matchMedia", {
@@ -119,7 +120,7 @@ afterEach(() => {
 it("renders KPIs, charts, rankings, and operations summary from the report API", async () => {
   mocks.apiCall.mockResolvedValue({ success: true, data: SAMPLE_REPORT });
 
-  render(<AdminReportsPage />);
+  render(<MemoryRouter><AdminReportsPage /></MemoryRouter>);
 
   await waitFor(() => {
     expect(screen.getByText("Deluxe Ocean")).toBeTruthy();
@@ -145,28 +146,31 @@ it("renders KPIs, charts, rankings, and operations summary from the report API",
 it("displays an error alert when the backend rejects the request", async () => {
   mocks.apiCall.mockRejectedValue(new Error("Bạn không có quyền thực hiện thao tác này (403 Forbidden)"));
 
-  render(<AdminReportsPage />);
+  render(<MemoryRouter><AdminReportsPage /></MemoryRouter>);
 
   await waitFor(() => {
     expect(screen.getByRole("alert").textContent).toContain("403 Forbidden");
   });
 });
 
-it("blocks inverted custom date range locally without calling backend", async () => {
+it("date pickers keep the custom range valid (end picker cannot go before the start date)", async () => {
   mocks.apiCall.mockResolvedValue({ success: true, data: SAMPLE_REPORT });
 
-  render(<AdminReportsPage />);
+  render(<MemoryRouter><AdminReportsPage /></MemoryRouter>);
   await waitFor(() => {
     expect(screen.getByText("Deluxe Ocean")).toBeTruthy();
   });
 
-  const fromInput = screen.getByLabelText("Từ ngày");
-  const toInput = screen.getByLabelText("Đến ngày");
-  fireEvent.change(fromInput, { target: { value: "2026-11-25" } });
-  fireEvent.change(toInput, { target: { value: "2026-11-05" } });
-  fireEvent.submit(fromInput.closest("form"));
-
-  expect(screen.getByRole("alert").textContent).toContain("Ngày bắt đầu không được sau ngày kết thúc");
+  fireEvent.click(screen.getByRole("button", { name: /^Đến ngày/ }));
+  await waitFor(() => {
+    expect(screen.getByRole("dialog", { name: "Đến ngày" })).toBeTruthy();
+  });
+  const prevMonth = screen.getByRole("button", { name: "Tháng trước" });
+  if (!prevMonth.disabled && document.querySelectorAll(".fp-day:disabled").length === 0) {
+    fireEvent.click(prevMonth);
+  }
+  const disabledDays = document.querySelectorAll(".fp-day:disabled").length;
+  expect(disabledDays > 0 || prevMonth.disabled).toBe(true);
   expect(mocks.apiCall).toHaveBeenCalledTimes(1);
 });
 
@@ -193,7 +197,7 @@ it("renders zero-data period cleanly without crashing", async () => {
     },
   });
 
-  render(<AdminReportsPage />);
+  render(<MemoryRouter><AdminReportsPage /></MemoryRouter>);
   await waitFor(() => {
     expect(screen.getByText("Chưa có đêm phòng nào được bán trong kỳ.")).toBeTruthy();
   });

@@ -517,7 +517,7 @@
           <div class="kpi">
             <div class="kpi-label">Production Corpus</div>
             <div class="kpi-val">14 tài liệu</div>
-            <div class="kpi-note">60 chunks · 49 facts · 38 rules</div>
+            <div class="kpi-note">59 chunks · 49 facts · 38 rules</div>
           </div>
           <div class="kpi">
             <div class="kpi-label">Kiểm thử Offline</div>
@@ -819,14 +819,14 @@ npm run dev</code></pre>
       <section id="knowledge">
         <h2>8. Corpus Production 14 tài liệu &amp; Verification Gate</h2>
         <p>
-          Danh sách allowlist <code>SOURCES["production"]</code> gồm đúng <strong>14 tài liệu đã duyệt</strong> (<code>approved: true</code>, <code>approved_by: "user-azure-bay"</code>, <code>effective_from: 2026-12-02</code>, <code>synthetic: false</code>), tạo ra <strong>60 chunks</strong>, <strong>49 facts</strong> và <strong>38 question rules</strong>:
+          Danh sách allowlist <code>SOURCES["production"]</code> gồm đúng <strong>14 tài liệu đã duyệt</strong> (<code>approved: true</code>, <code>approved_by: "user-azure-bay"</code>, <code>effective_from: 2026-12-02</code>, <code>synthetic: false</code>), tạo ra <strong>59 chunks</strong>, <strong>49 facts</strong> và <strong>38 question rules</strong>:
         </p>
         <div class="cards-2">
           <div class="mini-card">
             <h4>4 tài liệu Danh mục gắn Database (<code>dummy_data.sql</code> V4)</h4>
             <p>
               <code>knowledge/faq/general.md</code> · <code>room-catalog.md</code> · <code>booking-guide.md</code> · <code>knowledge/services/usage-guide.md</code>.<br />
-              Khớp 4 hạng phòng (<code>Standard</code>, <code>Deluxe</code>, <code>Suite</code>, <code>VIP</code>), 15 dịch vụ active, 4 hạng Loyalty (<code>Seashell</code>, <code>Starfish</code>, <code>Coral</code>, <code>Pearl</code>). Không bịa đặt tiện ích không có trong DB (hồ bơi, phòng gym, bãi đỗ xe → tự động fail-closed <code>insufficient_evidence</code>).
+              Khớp 3 hạng phòng (<code>Standard</code>, <code>Deluxe</code>, <code>Suite</code>), 15 dịch vụ active, 4 hạng Loyalty (<code>Seashell</code>, <code>Starfish</code>, <code>Coral</code>, <code>Pearl</code>). Không bịa đặt tiện ích không có trong DB (hồ bơi, phòng gym, bãi đỗ xe → tự động fail-closed <code>insufficient_evidence</code>).
             </p>
           </div>
           <div class="mini-card">

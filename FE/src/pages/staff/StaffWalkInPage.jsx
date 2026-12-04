@@ -163,9 +163,11 @@ export default function StaffWalkInPage() {
 
   return (
     <div className="ops-page">
-      <div className="hc-page-title u-text-left">
-        <h2 className="u-text-left">Đặt Phòng Tại Quầy (Walk-in Booking)</h2>
-        <p>Xử lý khách vãng lai nhận phòng ngay tại sảnh lễ tân với tùy chọn check-in tức thì</p>
+      <div className="hc-page-title">
+        <div>
+          <h2>Đặt Phòng Tại Quầy (Walk-in Booking)</h2>
+          <p>Xử lý khách vãng lai nhận phòng ngay tại sảnh lễ tân với tùy chọn check-in tức thì</p>
+        </div>
       </div>
 
       <div className="walkin-layout">
@@ -173,7 +175,7 @@ export default function StaffWalkInPage() {
         <div className="hc-card">
           <div className="hc-card-header">
             <div className="hc-card-title">
-              <i className="bi bi-pencil-square text-primary u-mr-8"></i>
+              <i className="bi bi-pencil-square"></i>
               Phiếu Đăng Ký Lưu Trú Walk-in
             </div>
           </div>

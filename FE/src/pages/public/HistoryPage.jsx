@@ -7,7 +7,7 @@ import { apiCall, formatVND, formatDate, formatDateTime, getAuthUser } from "../
 import { useToast } from "../../contexts/ToastContext";
 import SelectMenu from "../../components/common/SelectMenu";
 import Paginated from "../../components/common/TablePagination";
-import { renderServiceStatusBadge } from "../../components/common/ServiceStatusBadge";
+import ServiceHistoryList from "../../components/common/ServiceHistoryList";
 import { bookingStatusLabel } from "../../utils/labels";
 
 const BOOKING_STATUS_LABEL = {
@@ -169,7 +169,13 @@ export default function HistoryPage({ portal = false }) {
     }
   };
 
-  const filteredBookings = bookings.filter((b) => {
+  const BOOKING_RANK = { CHECKED_IN: 0, CONFIRMED: 1, PENDING: 2, PENDING_DEPOSIT: 2, CHECKED_OUT: 3, CANCELED: 4 };
+  const sortedBookings = [...bookings].sort(
+    (a, b) =>
+      (BOOKING_RANK[getBookingStatus(a)] ?? 9) - (BOOKING_RANK[getBookingStatus(b)] ?? 9) ||
+      (Date.parse(b.createdAt || b.checkInDate || "") || 0) - (Date.parse(a.createdAt || a.checkInDate || "") || 0),
+  ); // đơn đang lưu trú / sắp tới lên đầu
+  const filteredBookings = sortedBookings.filter((b) => {
     const currentStatus = getBookingStatus(b);
     const matchStatus = statusFilter === "ALL" || currentStatus === statusFilter;
     const query = searchQuery.trim().toLowerCase();
@@ -200,9 +206,11 @@ export default function HistoryPage({ portal = false }) {
             <Link to="/booking" className="hc-btn hc-btn-primary">
               <i className="bi bi-calendar-plus"></i> Đặt thêm phòng
             </Link>
-            <button type="button" className="hc-btn hc-btn-outline" onClick={handleRefresh} disabled={loading || (activeTab === "PHONE" && !phoneInput.trim())}>
-              <i className="bi bi-arrow-clockwise"></i> Làm mới
-            </button>
+            {!portal && (
+              <button type="button" className="hc-btn hc-btn-outline" onClick={handleRefresh} disabled={loading || (activeTab === "PHONE" && !phoneInput.trim())}>
+                <i className="bi bi-arrow-clockwise"></i> Làm mới
+              </button>
+            )}
           </div>
         </div>
 
@@ -455,54 +463,7 @@ export default function HistoryPage({ portal = false }) {
               </div>
 
               {bookingDetail.servicesUsed && bookingDetail.servicesUsed.length > 0 ? (
-                <Paginated items={bookingDetail.servicesUsed}>
-                  {(pageRows, pager) => (
-                    <>
-                      <div className="u-scroll-x">
-                        <table className="hc-table hc-table-blue" style={{ fontSize: "12px" }}>
-                          <thead>
-                            <tr>
-                              <th className="u-text-left">Dịch vụ</th>
-                              <th className="u-text-left">Trạng thái</th>
-                              <th className="u-text-left">SL</th>
-                              <th className="u-text-left">Thành tiền</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {pageRows.map((u, idx) => (
-                              <tr key={u.usageId ?? `benefit-${u.serviceRequestId ?? idx}`}>
-                                <td>
-                                  <strong>{u.serviceName}</strong>
-                                  {u.loyaltyBenefit && (
-                                    <span className="hc-badge hc-badge-primary" style={{ marginLeft: "6px" }}>
-                                      <i className="bi bi-gem"></i> Đặc quyền
-                                    </span>
-                                  )}
-                                  <div className="guest-cell-sub">
-                                    {u.categoryName && <span>{u.categoryName} · </span>}
-                                    {formatDateTime(u.usedAt || u.orderTime)}
-                                  </div>
-                                </td>
-                                <td className="u-text-left">{renderServiceStatusBadge(u.status)}</td>
-                                <td className="u-text-left">{u.quantity}</td>
-                                <td className="u-fw-600 u-text-left">
-                                  {u.status === "CANCELED" || u.status === "CANCELLED" ? (
-                                    <span style={{ textDecoration: "line-through", color: "var(--hc-text-muted)" }}>{u.loyaltyBenefit ? "Miễn phí" : formatVND(u.totalAmount || u.totalPrice)}</span>
-                                  ) : u.loyaltyBenefit ? (
-                                    <span className="u-text-success">Miễn phí</span>
-                                  ) : (
-                                    formatVND(u.totalAmount || u.totalPrice)
-                                  )}
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                      {pager}
-                    </>
-                  )}
-                </Paginated>
+                <ServiceHistoryList items={bookingDetail.servicesUsed} />
               ) : (
                 <div style={{ background: "var(--hc-bg)", padding: "16px", borderRadius: "var(--hc-radius-md)", textAlign: "center", border: "1px dashed var(--hc-border)" }}>
                   <p style={{ color: "var(--hc-text-secondary)", margin: 0, fontSize: "13px" }}>Chưa có dịch vụ nào được đăng ký trong lần đặt phòng này.</p>

@@ -11,8 +11,8 @@ effective_from: 2026-12-02
 effective_to: null
 synthetic: false
 source_ref: "database:hotel_management/room_type,service,service_category,loyalty_tier,tier_benefit"
-observed_at: "2026-12-02"
-updated_at: "2026-12-02"
+observed_at: "2026-12-04"
+updated_at: "2026-12-04"
 ---
 
 # Câu hỏi thường gặp — Azure Bay
@@ -21,18 +21,17 @@ updated_at: "2026-12-02"
 
 ## FAQ-01 — Khách sạn có những hạng phòng nào và sức chứa bao nhiêu?
 
-Azure Bay có 4 hạng phòng trong cơ sở dữ liệu: `Standard` (sức chứa `2` khách), `Deluxe` (sức chứa `2` khách), `Suite` (sức chứa `3` khách) và `VIP` (sức chứa `2` khách). Tổng số người lưu trú (kể cả trẻ sơ sinh) phải nằm trong sức chứa xác nhận của hạng phòng.
+Azure Bay có 3 hạng phòng trong cơ sở dữ liệu: `Standard` (sức chứa `2` khách), `Deluxe` (sức chứa `2` khách) và `Suite` (sức chứa `3` khách). Tổng số người lưu trú (kể cả trẻ sơ sinh) phải nằm trong sức chứa xác nhận của hạng phòng.
 
-Nguồn: bảng `room_type`, ID `1`, `2`, `3`, `4`.
+Nguồn: bảng `room_type`, ID `1`, `2`, `3`.
 
 ## FAQ-02 — Các hạng phòng có Wi-Fi không?
 
-Cả 4 hạng phòng (`Standard`, `Deluxe`, `Suite` và `VIP`) đều ghi nhận tiện nghi `Wi-Fi` trong bảng `room_type`. Tài liệu công khai không lưu mật khẩu Wi-Fi; khách nhận thông tin truy cập trực tiếp tại quầy lễ tân hoặc trong phòng khi nhận phòng.
+Cả 3 hạng phòng (`Standard`, `Deluxe` và `Suite`) đều ghi nhận tiện nghi `Wi-Fi` trong bảng `room_type`. Tài liệu công khai không lưu mật khẩu Wi-Fi; khách nhận thông tin truy cập trực tiếp tại quầy lễ tân hoặc trong phòng khi nhận phòng.
 
-## FAQ-03 — Hạng phòng nào có hướng biển, ban công, bồn tắm hoặc lounge?
+## FAQ-03 — Hạng phòng nào có ban công, minibar, khu vực tiếp khách hoặc bồn tắm?
 
 Theo danh mục `room_type`:
-- Hạng `VIP` (ID `4`) ghi nhận hướng biển (`sea view`) và quyền sử dụng lounge (`lounge access`).
 - Hạng `Deluxe` (ID `2`) ghi nhận ban công (`balcony`) và `minibar`.
 - Hạng `Suite` (ID `3`) ghi nhận khu vực tiếp khách (`living area`) và bồn tắm (`bathtub`).
 - Hạng `Standard` (ID `1`) ghi nhận Wi-Fi, TV và điều hòa (`air conditioning`).

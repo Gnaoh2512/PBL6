@@ -10,7 +10,7 @@ The assistant is disabled by default; when enabled, `AssistantToolBroker` expose
 To avoid stale Recommendation classes in existing build output, use a separate directory:
 `./mvnw.cmd -o -Plocal-h2 -Dassistant.build.directory=target-assistant-d1 -DskipTests package`.
 Run `java -jar target-assistant-d1/pbl6-0.0.1-SNAPSHOT.jar --spring.profiles.active=local`.
-Browser requests use an allowlisted Origin (localhost/127.0.0.1 on 3000 or 9090).
+Browser requests use an allowlisted Origin (localhost/127.0.0.1 on 3000 or 8080).
 `DELETE /api/assistant/session` invalidates the chat session, not the customer JWT.
 
 The default profile uses MySQL. For a local setup without MySQL or Docker, use the `local-h2`
@@ -24,15 +24,15 @@ From `BE` in PowerShell:
 java -jar .\target\pbl6-0.0.1-SNAPSHOT.jar --spring.profiles.active=local
 ```
 
-The backend listens on `http://127.0.0.1:9090`. Check the room catalogue with:
+The backend listens on `http://127.0.0.1:8080`. Check the room catalogue with:
 
 ```powershell
-Invoke-RestMethod http://127.0.0.1:9090/api/public/rooms/room-types
+Invoke-RestMethod http://127.0.0.1:8080/api/public/rooms/room-types
 ```
 
 The local profile and catalogue are for development. They do not replace the production MySQL
 configuration or the main SQL seed data. The AI service can point to this backend with
-`BACKEND_API_URL=http://127.0.0.1:9090`.
+`BACKEND_API_URL=http://127.0.0.1:8080`.
 
 ## Run against MySQL on port 3306
 
@@ -50,6 +50,6 @@ Do not commit database passwords. From `BE`:
 java -jar .\target\pbl6-0.0.1-SNAPSHOT.jar
 ```
 
-Check `http://127.0.0.1:9090/api/public/rooms/room-types`. The AI service (`../ai-service/`)
+Check `http://127.0.0.1:8080/api/public/rooms/room-types`. The AI service (`../ai-service/`)
 never connects to MySQL directly; Spring Boot orchestrates read-only tool calls via `AssistantToolBroker`
 and serves the chat API at `POST /api/assistant/chat` and `DELETE /api/assistant/session`. See `../ai-service/README.md`.

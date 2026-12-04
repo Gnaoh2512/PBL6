@@ -36,7 +36,7 @@ public class AssistantConfig {
             @Value("${assistant.corpus-mode:production}") String mode,
             @Value("${assistant.service-token:}") String token,
             @Value("${assistant.url:http://127.0.0.1:8006}") String url,
-            @Value("${assistant.origins:http://localhost:3000,http://127.0.0.1:3000,http://localhost:9090,http://127.0.0.1:9090}") String origins,
+            @Value("${assistant.origins:http://localhost:3000,http://127.0.0.1:3000,http://localhost:8080,http://127.0.0.1:8080}") String origins,
             Environment environment) {
         this.enabled = enabled; this.businessToolsEnabled = businessToolsEnabled; this.bookingToolsEnabled = bookingToolsEnabled; this.mode = mode; this.serviceToken = token;
         boolean local = environment.acceptsProfiles(Profiles.of("local"));

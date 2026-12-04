@@ -1,20 +1,15 @@
 /* Admin Reports & Statistics — aligned with Azure Bay sharp-corner --hc-* tokens */
 
+/* Layout comes from .ops-page (page padding, hc-page-title, hc-card headers) */
 .rp-page {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+  display: block;
 }
-
-.rp-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
+.rp-page > *:not(.hc-page-title) {
+  margin-bottom: 24px;
 }
 
 .rp-header-actions {
+  align-items: center;
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
@@ -22,46 +17,19 @@
 
 /* Filter bar */
 .rp-filter-card {
-  padding: 16px 20px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  /* print-hiding hook only; header spacing comes from TableCardHeader */
 }
 
 .rp-presets {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
-}
-
-.rp-preset-btn {
-  padding: 7px 14px;
-  border: 1px solid var(--hc-border);
-  border-radius: var(--hc-radius-sm);
-  background: var(--hc-surface);
-  color: var(--hc-text-secondary);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.rp-preset-btn:hover {
-  border-color: var(--hc-primary);
-  color: var(--hc-primary);
-}
-
-.rp-preset-btn.active {
-  background: var(--hc-primary);
-  border-color: var(--hc-primary);
-  color: #fff;
 }
 
 .rp-date-form {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 10px;
 }
@@ -75,20 +43,20 @@
   color: var(--hc-text-muted);
 }
 
-.rp-date-field input[type="date"] {
-  padding: 7px 10px;
-  border: 1px solid var(--hc-border);
-  border-radius: var(--hc-radius-sm);
-  background: var(--hc-surface);
-  color: var(--hc-text);
-  font-size: 13px;
-  font-family: inherit;
+.rp-date-arrow {
+  flex: none;
+  color: var(--hc-text-muted);
 }
 
-.rp-period-meta {
-  font-size: 12px;
-  color: var(--hc-text-secondary);
-  margin-top: -12px;
+.rp-date-pick {
+  width: 168px;
+}
+/* compact trigger so it lines up with the sm buttons next to it */
+.rp-date-pick .fp-trigger {
+  min-height: 34px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  font-size: 13px;
 }
 
 /* KPI Grid (4 columns) */
@@ -179,23 +147,6 @@
   align-items: start;
 }
 
-.rp-card-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--hc-border-light);
-}
-
-.rp-card-head h2 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--hc-text);
-}
-
 .rp-card-sub {
   font-size: 12px;
   color: var(--hc-text-muted);
@@ -204,27 +155,20 @@
 .rp-card-body {
   padding: 18px 20px;
 }
-
-.rp-seg-tabs {
-  display: inline-flex;
-  border: 1px solid var(--hc-border);
-  border-radius: var(--hc-radius-sm);
-  overflow: hidden;
+.rp-card-body.is-flush {
+  padding: 0;
 }
 
-.rp-seg-tabs button {
-  padding: 5px 11px;
-  border: 0;
-  background: var(--hc-surface);
-  color: var(--hc-text-secondary);
+/* "Kỳ báo cáo" card: period text on its own line under the header row */
+.rp-period-strip {
+  padding: 10px 24px;
   font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
+  color: var(--hc-text-secondary);
+  background: var(--hc-bg);
+  border-top: 1px solid var(--hc-border-light);
 }
-
-.rp-seg-tabs button.active {
-  background: var(--hc-primary);
-  color: #fff;
+.rp-period-strip strong {
+  color: var(--hc-text);
 }
 
 /* SVG Bar Chart */
@@ -429,9 +373,25 @@
   color: var(--hc-text-muted);
 }
 
-.rp-num {
+/* beat ".hc-table th { text-align: left }" so numeric headers line up with their values */
+.hc-table th.rp-num,
+.hc-table td.rp-num {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+.rp-table-card .hc-table th:first-child,
+.rp-table-card .hc-table td:first-child {
+  padding-left: 24px;
+}
+.rp-table-card .hc-table th:last-child,
+.rp-table-card .hc-table td:last-child {
+  padding-right: 24px;
+}
+
+@media (max-width: 1280px) {
+  .rp-date-form {
+    flex-wrap: wrap;
+  }
 }
 
 @media (max-width: 1180px) {
@@ -458,7 +418,7 @@
   .portal-mobile-tabs,
   .rp-header-actions,
   .rp-filter-card,
-  .rp-seg-tabs,
+  .hc-tab-group,
   .assistant-widget-root {
     display: none !important;
   }

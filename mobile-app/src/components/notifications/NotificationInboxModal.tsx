@@ -76,7 +76,7 @@ export default function NotificationInboxModal() {
   };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={close} statusBarTranslucent>
+    <Modal visible={visible} transparent animationType="none" onRequestClose={close} statusBarTranslucent>
       <View style={s.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel="Đóng thông báo" />
       </View>
@@ -94,15 +94,16 @@ export default function NotificationInboxModal() {
           </TouchableOpacity>
         </View>
 
-        <ScrollView style={s.list} showsVerticalScrollIndicator={false} onScroll={({ nativeEvent: e }) => {
+        <ScrollView style={s.list} contentContainerStyle={s.listContent} showsVerticalScrollIndicator={false} onScroll={({ nativeEvent: e }) => {
           if (e.layoutMeasurement.height + e.contentOffset.y >= e.contentSize.height - 80) loadMore();
         }} scrollEventThrottle={200}>
           {loading ? (
             <View style={s.state}><ActivityIndicator color={COLORS.primary} /></View>
           ) : items.length === 0 ? (
             <View style={s.state}>
-              <Ionicons name="notifications-outline" size={44} color={COLORS.textMuted} style={{ opacity: 0.3, marginBottom: 12 }} />
-              <AppText style={{ color: COLORS.textMuted, textAlign: 'center' }}>Bạn chưa có thông báo nào.</AppText>
+              <View style={s.emptyIcon}><Ionicons name="notifications-outline" size={34} color={COLORS.primary} /></View>
+              <AppText style={s.emptyTitle}>Chưa có thông báo nào</AppText>
+              <AppText style={s.emptyHint}>Cập nhật về đặt phòng và dịch vụ của bạn sẽ xuất hiện tại đây.</AppText>
             </View>
           ) : (
             items.map((item) => (
@@ -143,16 +144,20 @@ export default function NotificationInboxModal() {
 }
 
 const s = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(15,38,45,0.45)' },
-  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '86%', paddingTop: 8, backgroundColor: '#fff', borderTopLeftRadius: 2, borderTopRightRadius: 2, shadowColor: 'rgb(15,38,45)', shadowOpacity: 0.2, shadowRadius: 40, shadowOffset: { width: 0, height: -12 }, elevation: 24 },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(15,38,45,0.5)' },
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, minHeight: '60%', maxHeight: '90%', paddingTop: 8, backgroundColor: '#fff', borderTopLeftRadius: 2, borderTopRightRadius: 2, shadowColor: 'rgb(15,38,45)', shadowOpacity: 0.2, shadowRadius: 40, shadowOffset: { width: 0, height: -12 }, elevation: 24 },
   handle: { width: 38, height: 4, alignSelf: 'center', marginBottom: 10, borderRadius: 2, backgroundColor: '#d5dedd' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 6, paddingBottom: 14, paddingLeft: 18, paddingRight: 8, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight },
   headIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.primarySubtle },
-  title: { color: COLORS.primaryDark, fontFamily: FONTS.family.headingSemiBold, fontSize: FONTS.sizes.lg },
+  title: { color: COLORS.primaryDark, fontFamily: FONTS.family.headingSemiBold, fontSize: FONTS.sizes.xl },
   sub: { marginTop: 1, color: COLORS.textMuted, fontSize: 12 },
-  close: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  list: { flexGrow: 0 },
-  state: { alignItems: 'center', paddingVertical: 58, paddingHorizontal: 20 },
+  close: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  list: { flexGrow: 1, flexShrink: 1 },
+  listContent: { flexGrow: 1 },
+  state: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 48, paddingHorizontal: 32 },
+  emptyIcon: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', marginBottom: 6, backgroundColor: COLORS.primarySubtle },
+  emptyTitle: { color: COLORS.text, fontSize: 16, fontFamily: FONTS.family.bodySemiBold },
+  emptyHint: { maxWidth: 270, color: COLORS.textMuted, fontSize: 13, lineHeight: 20, textAlign: 'center' },
   item: { flexDirection: 'row', alignItems: 'flex-start', gap: 14, paddingVertical: 16, paddingHorizontal: 20, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight, backgroundColor: '#fff' },
   itemUnread: { backgroundColor: '#f4fbfc' },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.primarySubtle },

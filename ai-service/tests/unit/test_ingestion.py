@@ -73,7 +73,7 @@ def test_production_corpus_is_approved_and_rejects_unapproved_drafts(tmp_path):
     today = date(2026, 12, 2)
     path = build("production", today, ROOT)
     index = KnowledgeIndex(path, "production", today, ROOT)
-    hits = index.search("hang phong Standard Deluxe Suite VIP", today)
+    hits = index.search("hang phong Standard Deluxe Suite", today)
     assert hits and all(h.corpusMode == "production" for h in hits)
 
     # Mutating any production source to unapproved must fail closed before building.

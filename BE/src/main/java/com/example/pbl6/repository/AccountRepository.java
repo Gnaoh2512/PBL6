@@ -16,6 +16,15 @@ public interface AccountRepository extends JpaRepository<Account, Integer> {
     boolean existsByEmail(String email);
     List<Account> findByRole_RoleCode(String roleCode);
 
+    /** Active accounts holding any of the given role codes (used to reach admin/manager). */
+    @Query("""
+            select a from Account a
+              join a.role r
+            where upper(r.roleCode) in :roleCodes
+              and (a.status is null or upper(a.status) not in ('INACTIVE', 'LOCKED'))
+            """)
+    List<Account> findActiveByRoleCodes(@org.springframework.data.repository.query.Param("roleCodes") java.util.Collection<String> roleCodes);
+
     /** Active non-customer accounts that can be put on the work schedule. */
     @Query("""
             select a from Account a

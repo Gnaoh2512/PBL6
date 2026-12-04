@@ -1,16 +1,23 @@
 import React, { useState, useEffect } from "react";
+import useConfirm from "../../components/common/useConfirm";
 import Modal from "../../components/common/Modal";
 import { apiCall, formatVND, formatDate } from "../../services/api";
 import { useToast } from "../../contexts/ToastContext";
 import SelectMenu from "../../components/common/SelectMenu";
 import DatePicker from "../../components/common/DatePicker";
 import Paginated from "../../components/common/TablePagination";
+import TableCardHeader from "../../components/common/TableCardHeader";
+import SearchInput from "../../components/common/SearchInput";
 
 export default function AdminVouchersPage() {
   const { addToast } = useToast();
+  const [confirm, confirmModal] = useConfirm();
 
   const [vouchers, setVouchers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [typeFilter, setTypeFilter] = useState("ALL");
   const [detailId, setDetailId] = useState(null);
   const [editForm, setEditForm] = useState(null);
   const [savingEdit, setSavingEdit] = useState(false);
@@ -60,7 +67,7 @@ export default function AdminVouchersPage() {
     try {
       const res = await apiCall("/api/admin/vouchers", { silentError: true });
       if (res && res.success) {
-        setVouchers(res.data || []);
+        setVouchers([...(res.data || [])].sort((a, b) => Number(b.isActive === true) - Number(a.isActive === true))); // voucher đang hoạt động lên đầu
       }
     } catch {
       // silent
@@ -70,6 +77,8 @@ export default function AdminVouchersPage() {
   };
 
   const handleToggleVoucher = async (voucherId) => {
+    const target = vouchers.find((item) => item.voucherId === voucherId);
+    if (target && isVoucherActive(target) && !(await confirm({ title: "Tắt voucher", message: `Voucher "${target.code || target.voucherCode || ""}" sẽ ngừng áp dụng được ngay lập tức cho mọi khách hàng.`, confirmLabel: "Tắt voucher" }))) return;
     try {
       const res = await apiCall(`/api/admin/vouchers/${voucherId}/toggle`, { method: "PATCH" });
       if (res && res.success) {
@@ -180,6 +189,31 @@ export default function AdminVouchersPage() {
 
   const isVoucherActive = (v) => v.isActive === true;
 
+  const todayStr = new Date().toISOString().split("T")[0];
+  const isExpired = (v) => Boolean(v.endDate) && String(v.endDate).slice(0, 10) < todayStr;
+  const isPercentVoucher = (v) => v.discountType === "PERCENT" || v.discountType === "PERCENTAGE";
+  const filteredVouchers = vouchers.filter((v) => {
+    const q = search.trim().toLowerCase();
+    if (q && !`${v.code || ""} ${v.voucherName || ""}`.toLowerCase().includes(q)) return false;
+    if (statusFilter === "ACTIVE" && !(isVoucherActive(v) && !isExpired(v))) return false;
+    if (statusFilter === "INACTIVE" && isVoucherActive(v)) return false;
+    if (statusFilter === "EXPIRED" && !isExpired(v)) return false;
+    if (typeFilter === "PERCENT" && !isPercentVoucher(v)) return false;
+    if (typeFilter === "FIXED" && isPercentVoucher(v)) return false;
+    return true;
+  });
+  const STATUS_FILTER_OPTIONS = [
+    { value: "ALL", label: "Tất cả trạng thái" },
+    { value: "ACTIVE", label: "Đang áp dụng" },
+    { value: "INACTIVE", label: "Đã tắt" },
+    { value: "EXPIRED", label: "Đã hết hạn" },
+  ];
+  const TYPE_FILTER_OPTIONS = [
+    { value: "ALL", label: "Tất cả loại giảm" },
+    { value: "PERCENT", label: "Giảm theo %" },
+    { value: "FIXED", label: "Giảm số tiền cố định" },
+  ];
+
   return (
     <div className="ops-page">
       <div className="hc-page-title u-bar">
@@ -194,28 +228,28 @@ export default function AdminVouchersPage() {
       </div>
 
       <div className="hc-card">
-        <div className="hc-card-header">
-          <div className="hc-card-title">
-            <i className="bi bi-ticket-detailed text-primary u-mr-8"></i>
-            Danh Sách Voucher Khuyến Mãi
+        <TableCardHeader onRefresh={loadVouchers} loading={loading}>
+          <SearchInput type="search" wrapClassName="tc-grow" placeholder="Tìm theo mã hoặc tên chương trình..." aria-label="Tìm voucher" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <div>
+            <SelectMenu value={statusFilter} onChange={setStatusFilter} options={STATUS_FILTER_OPTIONS} ariaLabel="Lọc trạng thái" icon="bi-funnel" />
           </div>
-          <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={loadVouchers}>
-            <i className="bi bi-arrow-clockwise"></i> Làm mới
-          </button>
-        </div>
+          <div>
+            <SelectMenu value={typeFilter} onChange={setTypeFilter} options={TYPE_FILTER_OPTIONS} ariaLabel="Lọc loại giảm" icon="bi-percent" />
+          </div>
+        </TableCardHeader>
 
         <div className="hc-card-body flush u-scroll-x">
           {loading ? (
             <div className="hc-loading-spinner">
               <div className="hc-spinner"></div>
             </div>
-          ) : vouchers.length === 0 ? (
+          ) : filteredVouchers.length === 0 ? (
             <div className="hc-empty-state">
               <i className="bi bi-ticket"></i>
-              <p>Chưa có mã voucher nào. Nhấn &quot;Tạo Voucher Mới&quot; để bắt đầu.</p>
+              <p>{vouchers.length === 0 ? "Chưa có mã voucher nào. Nhấn \"Tạo Voucher Mới\" để bắt đầu." : "Không có voucher nào phù hợp với bộ lọc."}</p>
             </div>
           ) : (
-            <Paginated items={vouchers}>
+            <Paginated items={filteredVouchers}>
               {(pageRows, pager) => (
                 <>
                   <table className="hc-table">
@@ -559,6 +593,7 @@ export default function AdminVouchersPage() {
           </div>
         </form>
       </Modal>
+      {confirmModal}
     </div>
   );
 }

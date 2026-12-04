@@ -2,9 +2,11 @@ import React, { useCallback, useEffect, useState } from "react";
 import { apiCall } from "../../services/api";
 import { useToast } from "../../contexts/ToastContext";
 import { useAuth } from "../../contexts/AuthContext";
+import useConfirm from "../../components/common/useConfirm";
 import Modal from "../../components/common/Modal";
 import SelectMenu from "../../components/common/SelectMenu";
 import SearchInput from "../../components/common/SearchInput";
+import TableCardHeader from "../../components/common/TableCardHeader";
 import Paginated from "../../components/common/TablePagination";
 
 const STATUS_LABELS = {
@@ -67,8 +69,9 @@ const EMPTY_FORM = {
   note: "",
 };
 
-export default function AdminEquipmentPage() {
+export default function AdminEquipmentPage({ embedded = false }) {
   const { addToast } = useToast();
+  const [confirm, confirmModal] = useConfirm();
   const { hasRole } = useAuth();
   // Manager/admin own the asset register; maintenance can edit details; receptionist can only read + change status
   const canCreate = hasRole(["ADMIN", "MANAGER"]);
@@ -162,6 +165,7 @@ export default function AdminEquipmentPage() {
   };
 
   const handleStatusChange = async (item, newStatus) => {
+    if (newStatus !== "WORKING" && !(await confirm({ title: "Đổi trạng thái thiết bị", message: `Thiết bị "${item.equipmentName || item.name || ""}" sẽ được chuyển sang "${STATUS_LABELS[newStatus] || newStatus}" và không còn sử dụng được cho đến khi được đánh dấu hoạt động lại.`, confirmLabel: "Xác nhận" }))) return;
     try {
       const res = await apiCall(`/api/admin/equipment/${item.equipmentId}/status?status=${encodeURIComponent(newStatus)}`, { method: "PATCH" });
       if (res?.success) {
@@ -203,36 +207,43 @@ export default function AdminEquipmentPage() {
     .map(([v, label]) => ({ value: v, label }));
 
   return (
-    <div className="ops-page">
-      <div className="hc-page-title u-bar">
-        <div>
-          <h2>Thiết Bị &amp; Tài Sản</h2>
-          <p>Theo dõi và quản lý tình trạng cơ sở vật chất, thiết bị trong khách sạn.</p>
+    <div className={`ops-page${embedded ? " ops-embedded" : ""}`}>
+      {!embedded && (
+        <div className="hc-page-title u-bar">
+          <div>
+            <h2>Thiết Bị &amp; Tài Sản</h2>
+            <p>Theo dõi và quản lý tình trạng cơ sở vật chất, thiết bị trong khách sạn.</p>
+          </div>
+          {canCreate && (
+            <button type="button" className="hc-btn hc-btn-primary" onClick={openCreate}>
+              <i className="bi bi-plus-lg"></i> Thêm Thiết Bị
+            </button>
+          )}
         </div>
-        {canCreate && (
-          <button type="button" className="hc-btn hc-btn-primary" onClick={openCreate}>
-            <i className="bi bi-plus-lg"></i> Thêm Thiết Bị
-          </button>
-        )}
-      </div>
+      )}
 
       <div className="hc-card">
-        <div className="hc-card-body u-row-ruled m-fields">
-          <SearchInput
-            type="search"
-            wrapClassName="u-flex-240"
-            placeholder="Tìm theo tên, số serial..."
-            aria-label="Tìm thiết bị"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-          <div style={{ flex: "0 0 200px" }}>
+        <TableCardHeader
+          icon={embedded ? "bi-cpu" : undefined}
+          title={embedded ? "Thiết bị & tài sản" : undefined}
+          onRefresh={loadData}
+          loading={loading}
+          actions={
+            canCreate && embedded ? (
+              <button type="button" className="hc-btn hc-btn-primary hc-btn-sm" onClick={openCreate}>
+                <i className="bi bi-plus-lg"></i> Thêm thiết bị
+              </button>
+            ) : null
+          }
+        >
+          <SearchInput type="search" wrapClassName="tc-grow" placeholder="Tìm theo tên, số serial..." aria-label="Tìm thiết bị" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <div>
             <SelectMenu value={statusFilter} onChange={setStatusFilter} options={statusOptions} ariaLabel="Lọc trạng thái" icon="bi-funnel" />
           </div>
-          <div style={{ flex: "0 0 200px" }}>
+          <div>
             <SelectMenu value={roomFilter} onChange={setRoomFilter} options={roomOptions} ariaLabel="Lọc vị trí" icon="bi-geo-alt" />
           </div>
-        </div>
+        </TableCardHeader>
 
         {loadError && !loading && (
           <div
@@ -398,6 +409,7 @@ export default function AdminEquipmentPage() {
           </div>
         </form>
       </Modal>
+      {confirmModal}
     </div>
   );
 }

@@ -3,6 +3,8 @@ package com.example.pbl6.controller;
 import com.example.pbl6.common.ApiResponse;
 import com.example.pbl6.dto.billing.CancelBookingRequest;
 import com.example.pbl6.dto.billing.CancellationRefundResponse;
+import com.example.pbl6.dto.billing.LiveFolioResponse;
+import com.example.pbl6.dto.billing.SettlementRequest;
 import com.example.pbl6.service.CustomerBillingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 public class StaffBillingController {
 
     private final CustomerBillingService billingService;
+    private final com.example.pbl6.service.CashierShiftService cashierShiftService;
 
     /**
      * Lễ tân thực hiện Check-in nhận phòng cho khách
@@ -32,6 +35,27 @@ public class StaffBillingController {
         String staffUsername = userDetails != null ? userDetails.getUsername() : "staff";
         billingService.checkInGuest(bookingCode, staffUsername);
         return ResponseEntity.ok(ApiResponse.ok("Check-in thành công cho khách. Phòng đã chuyển sang trạng thái OCCUPIED.", null));
+    }
+
+    /**
+     * Check-out tại quầy: thu toàn bộ số dư còn lại bằng tiền mặt, xuất hóa đơn, trả phòng và chuyển phòng sang dọn dẹp.
+     */
+    @PostMapping("/bookings/{bookingCode}/check-out")
+    public ResponseEntity<ApiResponse<LiveFolioResponse>> checkOutGuest(
+            @PathVariable String bookingCode,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        // Checkout collects cash, so a cashier shift must be open
+        if (cashierShiftService.findSharedOpenShiftEntity().isEmpty()) {
+            throw new IllegalStateException("Chưa mở ca thu ngân. Vui lòng mở ca thu ngân trước khi thực hiện check-out.");
+        }
+        String staffUsername = userDetails != null ? userDetails.getUsername() : "staff";
+        SettlementRequest request = SettlementRequest.builder()
+                .paymentMethod("CASH")
+                .note("Thanh toán tiền mặt & check-out tại quầy")
+                .build();
+        LiveFolioResponse folio = billingService.settleCheckout(bookingCode, request, staffUsername);
+        return ResponseEntity.ok(ApiResponse.ok("Check-out thành công. Phòng đã chuyển sang trạng thái dọn dẹp.", folio));
     }
 
     /**

@@ -16,14 +16,14 @@ Spring Boot giữ xác thực, quyền sở hữu booking và dữ liệu nghi�
 
 ## Tài liệu
 
-| File | Nội dung |
-| --- | --- |
-| [AGENTS.md](AGENTS.md) | Quy tắc làm việc của agent |
-| [Kiến trúc](docs/architecture.md) | Sơ đồ luồng, cây thư mục và ranh giới dữ liệu |
-| [Hợp đồng API](docs/API.md) | Endpoint/tool đề xuất, dữ liệu trao đổi, xác thực, phiên và mã lỗi |
-| [Giao diện](docs/UI.md) | Widget góc dưới bên phải, desktop/mobile |
-| [Process và tiến độ](docs/PROCESS.md) | Checklist, bằng chứng, giới hạn và bước tiếp theo |
-| [Đánh giá](docs/EVALUATION.md) | Chất lượng RAG/tool, phân quyền và hiệu năng |
+| File                                  | Nội dung                                                           |
+| ------------------------------------- | ------------------------------------------------------------------ |
+| [AGENTS.md](AGENTS.md)                | Quy tắc làm việc của agent                                         |
+| [Kiến trúc](docs/architecture.md)     | Sơ đồ luồng, cây thư mục và ranh giới dữ liệu                      |
+| [Hợp đồng API](docs/API.md)           | Endpoint/tool đề xuất, dữ liệu trao đổi, xác thực, phiên và mã lỗi |
+| [Giao diện](docs/UI.md)               | Widget góc dưới bên phải, desktop/mobile                           |
+| [Process và tiến độ](docs/PROCESS.md) | Checklist, bằng chứng, giới hạn và bước tiếp theo                  |
+| [Đánh giá](docs/EVALUATION.md)        | Chất lượng RAG/tool, phân quyền và hiệu năng                       |
 
 ## Khởi chạy
 
@@ -44,17 +44,17 @@ Python không kết nối MySQL hoặc dùng SDK LLM. Qdrant phục vụ paired 
 
 ## Hành vi hiện có
 
-| Request | Kết quả |
-| --- | --- |
-| GET /health | 200, status=alive |
-| GET /ready | 503 khi thiếu dependency; 200 sau valid index/catalog/source receipts và startup probe thật |
-| POST /internal/assistant/turn thiếu cấu hình token | 503 AI_NOT_CONFIGURED |
-| Cùng route, có cấu hình nhưng thiếu/sai credential hoặc gửi USER_JWT | 401 UNAUTHORIZED |
-| Start hợp lệ với đúng token | 503 khi chưa sẵn sàng; khi ready chạy FAQ (trả `final` có nguồn/từ chối) hoặc đề xuất `tool_calls` + `continuationId` (D2–D4) |
-| Resume đúng schema | Tiêu thụ nguyên tử `ContinuationStore` single-use để render tất định (D2–D3) hoặc ghép policy qua Verification Gate (D4); trả `409 CONTINUATION_NOT_FOUND` nếu ID lạ/hết TTL/replay/lệch turn |
-| Payload sai/ID không khớp header | 422 VALIDATION_ERROR |
-| JSON sai cú pháp có Content-Type application/json | 400 INVALID_JSON |
-| Body nội bộ vượt 128 KiB kể cả gửi chunk | 413 PAYLOAD_TOO_LARGE |
+| Request                                                              | Kết quả                                                                                                                                                                                       |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET /health                                                          | 200, status=alive                                                                                                                                                                             |
+| GET /ready                                                           | 503 khi thiếu dependency; 200 sau valid index/catalog/source receipts và startup probe thật                                                                                                   |
+| POST /internal/assistant/turn thiếu cấu hình token                   | 503 AI_NOT_CONFIGURED                                                                                                                                                                         |
+| Cùng route, có cấu hình nhưng thiếu/sai credential hoặc gửi USER_JWT | 401 UNAUTHORIZED                                                                                                                                                                              |
+| Start hợp lệ với đúng token                                          | 503 khi chưa sẵn sàng; khi ready chạy FAQ (trả `final` có nguồn/từ chối) hoặc đề xuất `tool_calls` + `continuationId` (D2–D4)                                                                 |
+| Resume đúng schema                                                   | Tiêu thụ nguyên tử `ContinuationStore` single-use để render tất định (D2–D3) hoặc ghép policy qua Verification Gate (D4); trả `409 CONTINUATION_NOT_FOUND` nếu ID lạ/hết TTL/replay/lệch turn |
+| Payload sai/ID không khớp header                                     | 422 VALIDATION_ERROR                                                                                                                                                                          |
+| JSON sai cú pháp có Content-Type application/json                    | 400 INVALID_JSON                                                                                                                                                                              |
+| Body nội bộ vượt 128 KiB kể cả gửi chunk                             | 413 PAYLOAD_TOO_LARGE                                                                                                                                                                         |
 
 Các payload lỗi trả requestId và error.code/message/retryable, không phản chiếu nội dung đầu vào. [API.md](docs/API.md) mô tả hợp đồng `start`/`resume`/`final`, business/booking tools D2–D4 và các ràng buộc bảo mật. Nếu gửi X-Request-ID thì phải khớp requestId trong body; server sinh ID nếu header thiếu, do đó request turn với body khác ID sẽ bị từ chối.
 
@@ -73,7 +73,7 @@ Corpus production (`knowledge/faq/`, `knowledge/services/`, `knowledge/policies/
 
 ## D1 đang triển khai
 
-Widget bật tường minh bằng `VITE_ASSISTANT_ENABLED=true` trong process Vite. Spring mặc định disabled; xem BE/README.local.md cho cấu hình local demo. Frontend không gọi Python trực tiếp, không có provider key trong biến VITE_*.
+Widget bật tường minh bằng `VITE_ASSISTANT_ENABLED=true` trong process Vite. Spring mặc định disabled; xem BE/README.local.md cho cấu hình local demo. Frontend không gọi Python trực tiếp, không có provider key trong biến VITE\_\*.
 
 ## Kiểm chứng D1
 
@@ -157,7 +157,7 @@ Không có live run trong D1.10; D1 vẫn chưa được đóng nghiệm thu.
 - Python: các lệnh pytest/Ruff/pip check ở trên; thêm `tests/evaluation/run_d1.py --retrieval-only` cho baseline synthetic hoặc `--live` khi có GEMINI_API_KEY. Báo cáo trong `.local/assistant-evaluation/` đã ignore; có đáp án synthetic để người đánh giá rà grounding, không chứa prompt/credential.
 - Spring: `mvnw.cmd -o -Plocal-h2 -Dassistant.build.directory=target-assistant-d1 -Dtest=AssistantControllerTest,AssistantClientTest,AssistantSessionsTest,PublicRoomControllerTest,AuthControllerTest,CustomerHistoryServiceTest package`.
 - FE: `npm ci --ignore-scripts`, `npm test`, `npm run lint`, `npm run build -- --outDir dist-assistant-check`. Không ghi đè BE/static. Dependency test khóa theo Node 20.19.4; không nâng Node trong D1.
-- E2E: sau Spring package, chạy `npm run test:e2e` từ FE. Playwright tự chạy Vite/Java/FastAPI test server trên 3000/19090/18006 và dừng chúng sau test. Nếu cổng đã có tiến trình, không tái sử dụng hoặc dừng dịch vụ của người dùng. Test provider ở tests/integration/serve_d1_fake.py có nhãn rõ và không thể bật bằng cấu hình runtime thông thường.
+- E2E: sau Spring package, chạy `npm run test:e2e` từ FE. Playwright tự chạy Vite/Java/FastAPI test server trên 3000/18080/18006 và dừng chúng sau test. Nếu cổng đã có tiến trình, không tái sử dụng hoặc dừng dịch vụ của người dùng. Test provider ở tests/integration/serve_d1_fake.py có nhãn rõ và không thể bật bằng cấu hình runtime thông thường.
 - Lần đầu cần `npx playwright install chromium`; browser và helper được cài vào cache người dùng, không vào Git. Ảnh desktop/mobile trong FE/test-results đã ignore.
 - E2E fake kiểm chứng wiring/boundary/UI; không chứng minh Gemini thật hoặc grounding. `--live` thiếu key báo not_run, không đánh dấu D1 done. Chưa có corpus production được duyệt.
 
@@ -170,13 +170,13 @@ Adapter Gemini REST và FAQ orchestration đã gắn vào route. GEMINI_API_KEY 
 
 ### 1. Cờ bật/tắt (Feature Flags & Kill Switches)
 
-| Tầng | Biến môi trường / Property | Mặc định | Tác dụng |
-| --- | --- | --- | --- |
-| Spring (`BE`) | `AI_ASSISTANT_ENABLED` (`assistant.enabled`) | `false` | Công tắc tổng bật/tắt `/api/assistant/*` (tắt nhanh trả `503 AI_NOT_CONFIGURED`) |
-| Spring (`BE`) | `AI_BUSINESS_TOOLS_ENABLED` (`assistant.business-tools-enabled`) | `true` | Bật/tắt D2 business tools (`search_rooms`, `list_services`) |
-| Spring (`BE`) | `AI_BOOKING_TOOLS_ENABLED` (`assistant.booking-tools-enabled`) | `true` | Bật/tắt D3/D4 booking tools cá nhân (`list_my_bookings`, `get_my_booking`, kết hợp policy) |
-| Spring (`BE`) | `AI_CORPUS_MODE` (`assistant.corpus-mode`) | `production` | Chế độ corpus (`demo_synthetic` chỉ được Spring chấp nhận ở profile `local`) |
-| React (`FE`) | `VITE_ASSISTANT_ENABLED` | `false` | Bật/tắt hiển thị widget góc dưới bên phải (tự ẩn trên `/admin*`, `/staff*`) |
+| Tầng          | Biến môi trường / Property                                       | Mặc định     | Tác dụng                                                                                   |
+| ------------- | ---------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------ |
+| Spring (`BE`) | `AI_ASSISTANT_ENABLED` (`assistant.enabled`)                     | `false`      | Công tắc tổng bật/tắt `/api/assistant/*` (tắt nhanh trả `503 AI_NOT_CONFIGURED`)           |
+| Spring (`BE`) | `AI_BUSINESS_TOOLS_ENABLED` (`assistant.business-tools-enabled`) | `true`       | Bật/tắt D2 business tools (`search_rooms`, `list_services`)                                |
+| Spring (`BE`) | `AI_BOOKING_TOOLS_ENABLED` (`assistant.booking-tools-enabled`)   | `true`       | Bật/tắt D3/D4 booking tools cá nhân (`list_my_bookings`, `get_my_booking`, kết hợp policy) |
+| Spring (`BE`) | `AI_CORPUS_MODE` (`assistant.corpus-mode`)                       | `production` | Chế độ corpus (`demo_synthetic` chỉ được Spring chấp nhận ở profile `local`)               |
+| React (`FE`)  | `VITE_ASSISTANT_ENABLED`                                         | `false`      | Bật/tắt hiển thị widget góc dưới bên phải (tự ẩn trên `/admin*`, `/staff*`)                |
 
 ### 2. Thứ tự khởi chạy (Production hoặc Local)
 
@@ -205,7 +205,7 @@ Adapter Gemini REST và FAQ orchestration đã gắn vào route. GEMINI_API_KEY 
    .\.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8006
    ```
    Kiểm tra `GET http://127.0.0.1:8006/ready` trả `200 {"status": "ready"}`.
-4. **Spring Boot (`:9090`)**: đặt `SPRING_PROFILES_ACTIVE=local` (nếu dùng `demo_synthetic`), `AI_ASSISTANT_ENABLED=true`, `AI_SERVICE_AUTH_TOKEN` trùng với `ai-service/.env`, `AI_SERVICE_URL=http://127.0.0.1:8006`, và datasource MySQL.
+4. **Spring Boot (`:8080`)**: đặt `SPRING_PROFILES_ACTIVE=local` (nếu dùng `demo_synthetic`), `AI_ASSISTANT_ENABLED=true`, `AI_SERVICE_AUTH_TOKEN` trùng với `ai-service/.env`, `AI_SERVICE_URL=http://127.0.0.1:8006`, và datasource MySQL.
 5. **Frontend (`:3000`)**: từ `FE/`, đặt `$env:VITE_ASSISTANT_ENABLED='true'; npm run dev`.
 
 ### 3. Lệnh kiểm chứng chuẩn cho D1–D4

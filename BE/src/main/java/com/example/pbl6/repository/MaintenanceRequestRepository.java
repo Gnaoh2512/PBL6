@@ -21,6 +21,7 @@ public interface MaintenanceRequestRepository extends JpaRepository<MaintenanceR
     List<MaintenanceRequest> findByEquipment_EquipmentId(Integer equipmentId);
     List<MaintenanceRequest> findByRoom_RoomId(Integer roomId);
     List<MaintenanceRequest> findByStatus(String status);
+    List<MaintenanceRequest> findByStatusIn(java.util.Collection<String> statuses);
     List<MaintenanceRequest> findByPriority(String priority);
 
     @Query("SELECT m FROM MaintenanceRequest m WHERE m.reportedAt >= :start AND m.reportedAt < :end")

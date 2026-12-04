@@ -34,19 +34,19 @@ def test_production_corpus_loads_all_14_approved_documents_and_matches_database(
     assert len(SOURCES["production"]) == 14
     chunks, sources = load_chunks(ROOT, "production", POLICY_TODAY, ChunkingConfig())
     assert len(sources) == 14
-    assert len(chunks) == 60
+    assert len(chunks) == 59
     assert all(c.corpus_mode == "production" and c.approved for c in chunks)
     assert all(not c.source_ref.startswith("synthetic:") for c in chunks)
     assert all(len(c.content) <= 2000 for c in chunks)
-    assert len({c.chunk_id for c in chunks}) == 60
-    assert len({c.section_id for c in chunks}) == 60
+    assert len({c.chunk_id for c in chunks}) == 59
+    assert len({c.section_id for c in chunks}) == 59
 
     # Cross-check physical room types and services documented in knowledge against dummy_data.sql
     sql = DUMMY_DATA_SQL.read_text(encoding="utf-8")
     room_doc = (ROOT / "knowledge/faq/room-catalog.md").read_text(encoding="utf-8")
     service_doc = (ROOT / "knowledge/services/usage-guide.md").read_text(encoding="utf-8")
 
-    for room_type in ("Standard", "Deluxe", "Suite", "VIP"):
+    for room_type in ("Standard", "Deluxe", "Suite"):
         assert f"'{room_type}'" in sql
         assert room_type in room_doc
 
@@ -149,7 +149,7 @@ def test_production_catalog_bm25_and_hybrid_gate_answer_db_and_policy_and_abstai
     cases = [
         ("Khách sạn có những hạng phòng nào?", "q-cat-room-types", "Standard"),
         ("Phòng có Wi-Fi không?", "q-cat-room-wifi", "Wi-Fi"),
-        ("Phòng nào có hướng biển?", "q-cat-room-special-amenities", "VIP"),
+        ("Hạng phòng nào có ban công?", "q-cat-room-special-amenities", "Deluxe"),
         ("Chương trình hội viên có những hạng nào?", "q-cat-loyalty-tiers", "Pearl"),
         ("Khách sạn có dịch vụ spa không?", "q-cat-wellness-services", "Sauna & Jacuzzi"),
         (

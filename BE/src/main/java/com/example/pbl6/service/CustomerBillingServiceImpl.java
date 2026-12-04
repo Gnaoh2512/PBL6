@@ -208,6 +208,12 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
         log.info("Đơn {} đã order {} x {} (Tổng: {}đ)",
                 booking.getBookingCode(), serviceEntity.getServiceName(), quantity, totalPrice);
 
+        Customer orderingGuest = booking.getCustomer();
+        notificationService.notifyCircle("New service order",
+                serviceEntity.getServiceName() + " x" + quantity + " (Booking " + booking.getBookingCode() + ")",
+                "SERVICE_REQUEST", Long.valueOf(booking.getBookingId()),
+                orderingGuest != null ? orderingGuest.getAccount() : null);
+
         return mapToServiceUsageResponse(savedUsage);
     }
 
@@ -393,6 +399,10 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
         log.info("Check-in thành công cho khách đơn {}. Phòng chuyển sang OCCUPIED.", bookingCode);
         auditLogService.log("ĐẶT PHÒNG", "CHECK_IN", "booking", Long.valueOf(booking.getBookingId()),
                 "Lễ tân " + staffUsername + " thực hiện Check-in nhận phòng cho đơn đặt phòng " + bookingCode);
+
+        Customer checkedInGuest = booking.getCustomer();
+        notificationService.notifyCircle("Guest checked in", "Booking " + bookingCode + " checked in", "BOOKING",
+                Long.valueOf(booking.getBookingId()), checkedInGuest != null ? checkedInGuest.getAccount() : null);
     }
 
     @Override
@@ -436,32 +446,14 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
                     .build();
         }
 
-        // Tạo bản ghi Payment SETTLEMENT nếu có số tiền thanh toán
+        // Cash can only be collected while a shared cashier shift is open (checked before anything is changed)
         if (paymentAmount.compareTo(BigDecimal.ZERO) > 0) {
-            String method = (request != null && StringUtils.hasText(request.getPaymentMethod()))
+            String settleMethod = (request != null && StringUtils.hasText(request.getPaymentMethod()))
                     ? request.getPaymentMethod()
                     : PaymentMethod.CASH.name();
-
-            CashierShift openShift = cashierShiftService.findSharedOpenShiftEntity().orElse(null);
-            if ("CASH".equalsIgnoreCase(method) && openShift == null) {
+            if ("CASH".equalsIgnoreCase(settleMethod) && cashierShiftService.findSharedOpenShiftEntity().isEmpty()) {
                 throw new IllegalArgumentException("Hiện chưa có Ca thu ngân chung (Cashier Shift) nào đang mở. Vui lòng mở ca trước khi thu tiền mặt tất toán tại quầy!");
             }
-
-            Payment payment = Payment.builder()
-                    .booking(booking)
-                    .invoice(invoice)
-                    .cashierShift(openShift)
-                    .type(PaymentType.SETTLEMENT.name())
-                    .method(method)
-                    .amount(paymentAmount)
-                    .receivedBy(cashierAccount)
-                    .approvedBy(cashierAccount)
-                    .note((request != null && StringUtils.hasText(request.getNote()))
-                            ? request.getNote()
-                            : "Thanh toán tất toán khi trả phòng")
-                    .paidAt(LocalDateTime.now())
-                    .build();
-            paymentRepository.save(payment);
         }
 
         // Cập nhật Invoice sang PAID
@@ -477,7 +469,33 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
         invoice.setStatus(InvoiceStatus.PAID.name());
         invoice.setIssuedBy(cashierAccount);
         invoice.setIssuedAt(LocalDateTime.now());
-        invoiceRepository.save(invoice);
+        invoice = invoiceRepository.save(invoice);
+
+        // Payment must be saved after the Invoice is persisted (Invoice may be newly created above)
+        // Tạo bản ghi Payment SETTLEMENT nếu có số tiền thanh toán
+        if (paymentAmount.compareTo(BigDecimal.ZERO) > 0) {
+            String method = (request != null && StringUtils.hasText(request.getPaymentMethod()))
+                    ? request.getPaymentMethod()
+                    : PaymentMethod.CASH.name();
+
+            CashierShift openShift = cashierShiftService.findSharedOpenShiftEntity().orElse(null);
+
+            Payment payment = Payment.builder()
+                    .booking(booking)
+                    .invoice(invoice)
+                    .cashierShift("CASH".equalsIgnoreCase(method) ? openShift : null)
+                    .type(PaymentType.SETTLEMENT.name())
+                    .method(method)
+                    .amount(paymentAmount)
+                    .receivedBy(cashierAccount)
+                    .approvedBy(cashierAccount)
+                    .note((request != null && StringUtils.hasText(request.getNote()))
+                            ? request.getNote()
+                            : "Thanh toán tất toán khi trả phòng")
+                    .paidAt(LocalDateTime.now())
+                    .build();
+            paymentRepository.save(payment);
+        }
 
         // Cập nhật trạng thái tất cả ServiceUsage sang BILLED
         List<ServiceUsage> usages = serviceUsageRepository.findByBooking_BookingId(booking.getBookingId());
@@ -521,6 +539,11 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
         auditLogService.log(cashierAccount, "ĐẶT PHÒNG", "CHECK_OUT", "booking", Long.valueOf(booking.getBookingId()),
                 "Tất toán hóa đơn & Check-out phòng cho đơn " + bookingCode + " (Thu ngân: " + (cashierAccount != null ? cashierAccount.getUsername() : cashierUsername) +
                         ", Phương thức: " + (request != null ? request.getPaymentMethod() : "CASH") + ", Tổng thanh toán: " + folio.getTotalAmount() + " VNĐ)");
+
+        Customer checkedOutGuest = booking.getCustomer();
+        notificationService.notifyCircle("Guest checked out", "Booking " + bookingCode + " settled and checked out",
+                "BOOKING", Long.valueOf(booking.getBookingId()),
+                checkedOutGuest != null ? checkedOutGuest.getAccount() : null);
 
         // Tự động tích điểm và nâng hạng hội viên Coastal Bay Club
         try {
@@ -581,7 +604,7 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
             Payment partialPayment = Payment.builder()
                     .booking(booking)
                     .invoice(activeInvoice)
-                    .cashierShift(openShift)
+                    .cashierShift(null) // digital payment: not part of the cashier shift
                     .type(PaymentType.SETTLEMENT.name())
                     .method(PaymentMethod.BANK_TRANSFER.name())
                     .amount(transferAmount)
@@ -780,7 +803,7 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
                 CashierShift openShift = cashierShiftService.findSharedOpenShiftEntity().orElse(null);
                 Payment refundPayment = Payment.builder()
                         .booking(booking)
-                        .cashierShift(openShift)
+                        .cashierShift(null) // digital refund: not part of the cashier shift
                         .type(PaymentType.REFUND.name())
                         .method(PaymentMethod.BANK_TRANSFER.name())
                         .amount(refundAmount)
@@ -829,10 +852,9 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
 
         Customer customer = booking.getCustomer();
         Account guestAccount = customer != null ? customer.getAccount() : null;
-        if (guestAccount != null) {
-            notificationService.notify(guestAccount.getAccountId(), "Booking canceled",
-                    "Booking " + booking.getBookingCode() + " was canceled", "BOOKING", Long.valueOf(booking.getBookingId()));
-        }
+        notificationService.notifyCircle("Booking canceled",
+                "Booking " + booking.getBookingCode() + " was canceled", "BOOKING",
+                Long.valueOf(booking.getBookingId()), guestAccount);
 
         String finalMessage = "Hủy đơn đặt phòng thành công. " + messageDetail;
         log.info("Đơn {}: {}", bookingCode, finalMessage);

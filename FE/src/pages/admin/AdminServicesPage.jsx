@@ -1,13 +1,16 @@
 import React, { useState, useEffect, useCallback } from "react";
+import useConfirm from "../../components/common/useConfirm";
 import Modal from "../../components/common/Modal";
 import SelectMenu from "../../components/common/SelectMenu";
 import { apiCall, formatVND, getCategoryName, getCategoryTone } from "../../services/api";
 import { useToast } from "../../contexts/ToastContext";
 import SearchInput from "../../components/common/SearchInput";
 import Paginated from "../../components/common/TablePagination";
+import TableCardHeader from "../../components/common/TableCardHeader";
 
 export default function AdminServicesPage() {
   const { addToast } = useToast();
+  const [confirm, confirmModal] = useConfirm();
 
   const [services, setServices] = useState([]);
   const [categoriesList, setCategoriesList] = useState([]);
@@ -101,6 +104,7 @@ export default function AdminServicesPage() {
   const handleToggleStatus = async (service) => {
     const sId = service.serviceId;
     const currentStatus = isServiceActive(service);
+    if (currentStatus && !(await confirm({ title: "Ngừng cung cấp dịch vụ", message: `Dịch vụ "${service.serviceName || service.name || ""}" sẽ bị ẩn và khách không thể đặt dịch vụ này nữa cho đến khi được bật lại.`, confirmLabel: "Ngừng dịch vụ" }))) return;
     setTogglingId(sId);
     try {
       const res = await apiCall(`/api/admin/services/${sId}/toggle`, {
@@ -214,19 +218,12 @@ export default function AdminServicesPage() {
       </div>
 
       <div className="hc-card">
-        <div className="hc-card-body u-row-ruled m-fields">
-          <SearchInput
-            type="search"
-            wrapStyle={{ flex: "1 1 280px" }}
-            placeholder="Tìm theo tên dịch vụ..."
-            aria-label="Tìm dịch vụ"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-          <div style={{ flex: "0 0 240px" }}>
+        <TableCardHeader onRefresh={loadData} loading={loading}>
+          <SearchInput type="search" wrapClassName="tc-grow" placeholder="Tìm theo tên dịch vụ..." aria-label="Tìm dịch vụ" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+          <div>
             <SelectMenu value={categoryFilter} onChange={setCategoryFilter} options={categoryFilterOptions} ariaLabel="Lọc danh mục" icon="bi-funnel" />
           </div>
-        </div>
+        </TableCardHeader>
 
         {loading ? (
           <div className="hc-loading-spinner">
@@ -393,6 +390,7 @@ export default function AdminServicesPage() {
 
         </form>
       </Modal>
+      {confirmModal}
     </div>
   );
 }

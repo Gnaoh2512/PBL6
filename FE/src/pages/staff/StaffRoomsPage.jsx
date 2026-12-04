@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import useConfirm from "../../components/common/useConfirm";
 import Modal from "../../components/common/Modal";
 import SelectMenu from "../../components/common/SelectMenu";
 import { apiCall, formatDateTime, formatVND, getRoomTypeName, getRoomBasePrice, getRoomTypeId } from "../../services/api";
@@ -6,6 +7,7 @@ import { useToast } from "../../contexts/ToastContext";
 import { useAuth } from "../../contexts/AuthContext";
 import SearchInput from "../../components/common/SearchInput";
 import Paginated from "../../components/common/TablePagination";
+import TableCardHeader from "../../components/common/TableCardHeader";
 
 const STATUS_META = {
   AVAILABLE: { label: "Trống", badge: "hc-badge-success" },
@@ -52,7 +54,10 @@ const CLEANING_STATUS_META = {
   CANCELED: { label: "Đã hủy", badge: "hc-badge-muted" },
 };
 
+const OPEN_CLEANING_STATUSES = ["PENDING", "IN_PROGRESS", "AWAITING_INSPECTION"];
+
 const CLEANING_STATUS_OPTIONS = [
+  { value: "OPEN", label: "Cần xử lý" },
   { value: "ALL", label: "Tất cả trạng thái dọn" },
   { value: "PENDING", label: "Chờ dọn" },
   { value: "IN_PROGRESS", label: "Đang dọn" },
@@ -67,8 +72,9 @@ const PRIORITY_OPTIONS = [
   { value: "URGENT", label: "Khẩn cấp" },
 ];
 
-export default function StaffRoomsPage() {
+export default function StaffRoomsPage({ embedded = false }) {
   const { addToast } = useToast();
+  const [confirm, confirmModal] = useConfirm();
   const { hasRole } = useAuth();
   const canEditRoom = hasRole(["ADMIN", "MANAGER"]);
   // Housekeeping only sees (and completes) the cleaning tasks assigned to them — no room map, no assigning, no deleting
@@ -109,6 +115,11 @@ export default function StaffRoomsPage() {
     if (!editForm.roomNumber.trim() || !editForm.roomTypeId) {
       addToast("Vui lòng điền số phòng và chọn hạng phòng!", "warning");
       return;
+    }
+    // Restrictive action: taking a room out of service needs confirmation
+    const previousStatus = rooms.find((r) => r.roomId === editRoomId)?.status;
+    if (editForm.status === "MAINTENANCE" && previousStatus !== "MAINTENANCE") {
+      if (!(await confirm({ title: "Chuyển phòng sang bảo trì", message: `Phòng ${editForm.roomNumber.trim()} sẽ chuyển sang trạng thái "Bảo trì" và không thể nhận khách cho đến khi được mở lại.`, confirmLabel: "Chuyển sang bảo trì" }))) return;
     }
     setSavingRoom(true);
     try {
@@ -156,11 +167,11 @@ export default function StaffRoomsPage() {
 
   // Filters for rooms
   const [typeFilter, setTypeFilter] = useState("ALL");
-  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState("AVAILABLE"); // default: phòng trống
   const [searchQuery, setSearchQuery] = useState("");
 
   // Filters for cleaning requests
-  const [cleaningStatusFilter, setCleaningStatusFilter] = useState("ALL");
+  const [cleaningStatusFilter, setCleaningStatusFilter] = useState("OPEN"); // default: việc dọn phòng chưa hoàn tất
 
   // Strict Assignment Modal State
   const [assignModalOpen, setAssignModalOpen] = useState(false);
@@ -172,24 +183,36 @@ export default function StaffRoomsPage() {
   const [loadingHousekeepers, setLoadingHousekeepers] = useState(false);
   const [submittingAssign, setSubmittingAssign] = useState(false);
 
+  // Room types are static: fetch once
+  useEffect(() => {
+    if (isFieldStaff) return;
+    apiCall("/api/public/rooms/room-types", { silentError: true })
+      .then((res) => {
+        if (res && res.success) setRoomTypes(res.data || []);
+      })
+      .catch(() => {});
+  }, [isFieldStaff]);
+
+  // Filters are sent to the API so the server only returns the rows that are displayed
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [roomsRes, typesRes, cleanRes] = await Promise.all([
-        isFieldStaff ? Promise.resolve(null) : apiCall("/api/admin/rooms", { silentError: true }),
-        isFieldStaff ? Promise.resolve(null) : apiCall("/api/public/rooms/room-types", { silentError: true }),
-        apiCall("/api/staff/room-cleaning", { silentError: true }),
+      const roomQuery = statusFilter !== "ALL" ? `?status=${encodeURIComponent(statusFilter)}` : "";
+      const cleaningStatus = cleaningStatusFilter === "OPEN" ? OPEN_CLEANING_STATUSES.join(",") : cleaningStatusFilter;
+      const cleaningQuery = cleaningStatus !== "ALL" ? `?status=${encodeURIComponent(cleaningStatus)}` : "";
+      const [roomsRes, cleanRes] = await Promise.all([
+        isFieldStaff ? Promise.resolve(null) : apiCall(`/api/admin/rooms${roomQuery}`, { silentError: true }),
+        apiCall(`/api/staff/room-cleaning${cleaningQuery}`, { silentError: true }),
       ]);
 
       if (roomsRes && roomsRes.success) setRooms(roomsRes.data || []);
-      if (typesRes && typesRes.success) setRoomTypes(typesRes.data || []);
       if (cleanRes && cleanRes.success) setCleaningRequests(cleanRes.data || []);
     } catch (err) {
       addToast(err.message || "Lỗi khi tải danh sách phòng", "error");
     } finally {
       setLoading(false);
     }
-  }, [addToast, isFieldStaff]);
+  }, [addToast, isFieldStaff, statusFilter, cleaningStatusFilter]);
 
   useEffect(() => {
     loadData();
@@ -360,7 +383,7 @@ export default function StaffRoomsPage() {
   };
 
   const handleDeleteCleaning = async (cleaningId) => {
-    if (!window.confirm("Bạn có chắc chắn muốn hủy yêu cầu dọn phòng này?")) return;
+    if (!(await confirm({ title: "Hủy yêu cầu dọn phòng", message: "Bạn có chắc chắn muốn hủy yêu cầu dọn phòng này? Nhân viên được phân công sẽ không còn thấy yêu cầu này.", confirmLabel: "Hủy yêu cầu" }))) return;
     try {
       const res = await apiCall(`/api/staff/room-cleaning/${cleaningId}`, {
         method: "DELETE",
@@ -385,6 +408,7 @@ export default function StaffRoomsPage() {
 
   const filteredCleaning = cleaningRequests.filter((c) => {
     if (cleaningStatusFilter === "ALL") return true;
+    if (cleaningStatusFilter === "OPEN") return OPEN_CLEANING_STATUSES.includes(c.status);
     return c.status === cleaningStatusFilter;
   });
 
@@ -405,50 +429,39 @@ export default function StaffRoomsPage() {
 
 
   return (
-    <div className="ops-page">
-      <div className="hc-page-title u-bar">
-        <div>
-          <h2>{isFieldStaff ? "Công Việc Dọn Phòng Của Tôi" : "Sơ Đồ & Buồng Phòng"}</h2>
-          <p>{isFieldStaff ? "Danh sách phòng được phân công cho bạn. Bấm Hoàn tất khi đã dọn xong." : "Theo dõi tình trạng vệ sinh phòng, phân công ca trực dọn phòng chặt chẽ và nghiệm thu buồng phòng."}</p>
+    <div className={`ops-page${embedded ? " ops-embedded" : ""}`}>
+      {!embedded && (
+        <div className="hc-page-title u-bar">
+          <div>
+            <h2>{isFieldStaff ? "Công Việc Dọn Phòng Của Tôi" : "Sơ Đồ & Buồng Phòng"}</h2>
+            <p>{isFieldStaff ? "Danh sách phòng được phân công cho bạn. Bấm Hoàn tất khi đã dọn xong." : "Theo dõi tình trạng vệ sinh phòng, phân công ca trực dọn phòng chặt chẽ và nghiệm thu buồng phòng."}</p>
+          </div>
+          {!isFieldStaff && (
+            <div className="hc-tab-group in-title">
+              <button type="button" className={`hc-tab-btn ${activeTab === "ROOMS" ? "active" : ""}`} onClick={() => setActiveTab("ROOMS")}>
+                <i className="bi bi-door-open u-mr-6"></i>
+                Sơ đồ phòng
+              </button>
+              <button type="button" className={`hc-tab-btn ${activeTab === "CLEANING" ? "active" : ""}`} onClick={() => setActiveTab("CLEANING")}>
+                <i className="bi bi-brush u-mr-6"></i>
+                Yêu cầu dọn phòng
+              </button>
+            </div>
+          )}
         </div>
-
-        <button type="button" className="hc-btn hc-btn-outline" onClick={loadData} disabled={loading}>
-          <i className="bi bi-arrow-clockwise"></i> Làm mới
-        </button>
-      </div>
-
-      {/* Tabs */}
-      <div className="hc-tab-group" style={{ marginBottom: "20px" }}>
-        {!isFieldStaff && (
-          <button type="button" className={`hc-tab-btn ${activeTab === "ROOMS" ? "active" : ""}`} onClick={() => setActiveTab("ROOMS")}>
-            <i className="bi bi-door-open u-mr-6"></i>
-            Sơ đồ phòng
-          </button>
-        )}
-        <button type="button" className={`hc-tab-btn ${activeTab === "CLEANING" ? "active" : ""}`} onClick={() => setActiveTab("CLEANING")}>
-          <i className="bi bi-brush u-mr-6"></i>
-          Yêu cầu dọn phòng
-        </button>
-      </div>
+      )}
 
       {!isFieldStaff && activeTab === "ROOMS" && (
         <div className="hc-card">
-          <div className="hc-card-body u-row-ruled m-fields">
-            <SearchInput
-              type="search"
-              wrapClassName="u-flex-240"
-              placeholder="Tìm theo số phòng..."
-              aria-label="Tìm phòng"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            <div className="u-flex-200">
+          <TableCardHeader onRefresh={loadData} loading={loading}>
+            <SearchInput type="search" wrapClassName="tc-grow" placeholder="Tìm theo số phòng..." aria-label="Tìm phòng" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+            <div>
               <SelectMenu value={typeFilter} onChange={setTypeFilter} options={typeFilterOptions} ariaLabel="Lọc hạng phòng" icon="bi-layers" />
             </div>
-            <div className="u-flex-220">
+            <div>
               <SelectMenu value={statusFilter} onChange={setStatusFilter} options={STATUS_FILTER_OPTIONS} ariaLabel="Lọc trạng thái" icon="bi-funnel" />
             </div>
-          </div>
+          </TableCardHeader>
 
           {loading ? (
             <div className="hc-loading-spinner">
@@ -560,15 +573,11 @@ export default function StaffRoomsPage() {
 
       {activeTab === "CLEANING" && (
         <div className="hc-card">
-          <div className="hc-card-header">
-            <div className="hc-card-title">
-              <i className="bi bi-brush text-primary u-mr-8"></i>
-              Danh sách yêu cầu dọn phòng
-            </div>
-            <div style={{ minWidth: "220px" }}>
+          <TableCardHeader icon={isFieldStaff ? undefined : "bi-brush"} title={isFieldStaff ? undefined : "Danh sách yêu cầu dọn phòng"} onRefresh={loadData} loading={loading}>
+            <div>
               <SelectMenu value={cleaningStatusFilter} onChange={setCleaningStatusFilter} options={CLEANING_STATUS_OPTIONS} ariaLabel="Lọc trạng thái dọn" icon="bi-funnel" />
             </div>
-          </div>
+          </TableCardHeader>
 
           {loading ? (
             <div className="hc-loading-spinner">
@@ -922,6 +931,7 @@ export default function StaffRoomsPage() {
           </div>
         )}
       </Modal>
+      {confirmModal}
     </div>
   );
 }

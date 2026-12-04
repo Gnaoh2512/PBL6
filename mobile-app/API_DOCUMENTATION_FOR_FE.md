@@ -2,7 +2,7 @@
 
 **Dự án:** Hệ thống Quản lý Khách sạn & Đặt phòng Trực tuyến (PBL6)  
 **Công nghệ Backend:** Spring Boot 3, Spring Security (JWT), MySQL  
-**Base URL:** `http://localhost:9090`  
+**Base URL:** `http://localhost:8080`  
 **Cập nhật lần cuối:** 02/10/2026 (Phiên bản đầy đủ 57 APIs)
 
 ---
@@ -35,7 +35,7 @@
 
 ## 1. QUY CHUẨN KẾT NỐI CHUNG
 
-- **Base URL:** `http://localhost:9090`
+- **Base URL:** `http://localhost:8080`
 - **Content-Type Mặc định:** `application/json`
 - **Authentication Header:** Với các API yêu cầu đăng nhập, Frontend đính kèm Bearer Token:
   ```http
@@ -57,20 +57,21 @@
 
 Mật khẩu mặc định của tất cả các tài khoản thử nghiệm: **`123456`**
 
-| Username | Role | Mục đích thử nghiệm |
-| :--- | :--- | :--- |
-| `admin` | `ROLE_ADMIN` | Quản trị toàn hệ thống (Tài khoản, Phòng, Dịch vụ, Ca trực, Voucher) |
-| `manager` | `ROLE_MANAGER` | Quản lý khách sạn, duyệt giảm giá, theo dõi doanh thu |
-| `receptionist` | `ROLE_RECEPTIONIST` | Lễ tân: Đặt phòng tại quầy (Walk-in), Check-in, Duyệt cọc, Hủy đơn |
-| `cashier` | `ROLE_CASHIER` | Thu ngân: Mở/Đóng ca thu ngân, Xem Live Folio, Quyết toán Check-out |
-| `housekeeper` | `ROLE_HOUSEKEEPING` | Buồng phòng: Cập nhật phòng sạch, kiểm tra minibar phát sinh |
-| `customer1` | `ROLE_CUSTOMER` | Khách hàng thành viên (SĐT: `0901234567`) |
+| Username       | Role                | Mục đích thử nghiệm                                                  |
+| :------------- | :------------------ | :------------------------------------------------------------------- |
+| `admin`        | `ROLE_ADMIN`        | Quản trị toàn hệ thống (Tài khoản, Phòng, Dịch vụ, Ca trực, Voucher) |
+| `manager`      | `ROLE_MANAGER`      | Quản lý khách sạn, duyệt giảm giá, theo dõi doanh thu                |
+| `receptionist` | `ROLE_RECEPTIONIST` | Lễ tân: Đặt phòng tại quầy (Walk-in), Check-in, Duyệt cọc, Hủy đơn   |
+| `cashier`      | `ROLE_CASHIER`      | Thu ngân: Mở/Đóng ca thu ngân, Xem Live Folio, Quyết toán Check-out  |
+| `housekeeper`  | `ROLE_HOUSEKEEPING` | Buồng phòng: Cập nhật phòng sạch, kiểm tra minibar phát sinh         |
+| `customer1`    | `ROLE_CUSTOMER`     | Khách hàng thành viên (SĐT: `0901234567`)                            |
 
 ---
 
 ## 3. SƠ ĐỒ LUỒNG NGHIỆP VỤ GIAO DIỆN
 
 ### Luồng 1: Khách hàng Đặt phòng Online & VietQR
+
 ```
 [Trang chủ] ──> [Tìm phòng trống] ──> [Chọn phòng & Nhập thông tin + Voucher]
      │
@@ -89,6 +90,7 @@ Mật khẩu mặc định của tất cả các tài khoản thử nghiệm: **
 ```
 
 ### Luồng 2: Lễ tân Đặt phòng Tại Quầy (Walk-in Booking) & Check-in Ngay
+
 ```
 [Lễ tân mở Ca thu ngân đầu ngày] (POST /api/staff/cashier-shifts/open)
      │
@@ -115,6 +117,7 @@ Mật khẩu mặc định của tất cả các tài khoản thử nghiệm: **
 ## 4. PHÂN HỆ XÁC THỰC & TÀI KHOẢN (`/api/auth`)
 
 ### 4.1. Đăng ký tài khoản Khách hàng
+
 - **Endpoint:** `POST /api/auth/register`
 - **Quyền:** Public
 - **Request Body:**
@@ -130,6 +133,7 @@ Mật khẩu mặc định của tất cả các tài khoản thử nghiệm: **
 - **Response `data`:** Thông tin tài khoản đã tạo (`AccountResponse`).
 
 ### 4.2. Đăng nhập
+
 - **Endpoint:** `POST /api/auth/login`
 - **Quyền:** Public
 - **Request Body:**
@@ -149,9 +153,10 @@ Mật khẩu mặc định của tất cả các tài khoản thử nghiệm: **
     "role": "ROLE_RECEPTIONIST"
   }
   ```
-  > *FE lưu `token` vào `localStorage` và chuyển trang theo `role` tương ứng.*
+  > _FE lưu `token` vào `localStorage` và chuyển trang theo `role` tương ứng._
 
 ### 4.3. Lấy thông tin tài khoản đang đăng nhập
+
 - **Endpoint:** `GET /api/auth/me`
 - **Quyền:** Bắt buộc Header `Authorization: Bearer <token>`
 - **Response `data`:** Chi tiết tài khoản cá nhân, họ tên, email, sđt, quyền hạn.
@@ -163,11 +168,13 @@ Mật khẩu mặc định của tất cả các tài khoản thử nghiệm: **
 ### 5.1. Danh mục & Tra cứu Phòng trống
 
 #### A. Lấy danh sách tất cả các loại phòng
+
 - **Endpoint:** `GET /api/public/rooms/room-types`
 - **Endpoint chi tiết:** `GET /api/public/rooms/room-types/{id}`
 - **Response `data`:** Mảng danh sách loại phòng (`roomTypeId`, `typeName`, `capacity`, `basePrice`, `amenities`, `description`).
 
 #### B. Tìm kiếm phòng còn trống
+
 - **Cách 1 (Query Params):** `GET /api/public/rooms/available?checkInDate=2026-10-05&checkOutDate=2026-10-07&guestCount=2&roomTypeId=1`
 - **Cách 2 (Request Body):** `POST /api/public/rooms/available`
   ```json
@@ -187,10 +194,12 @@ Mật khẩu mặc định của tất cả các tài khoản thử nghiệm: **
 ### 5.2. Khuyến mãi & Mã giảm giá Voucher
 
 #### A. Xem danh sách voucher đang mở
+
 - **Endpoint:** `GET /api/public/vouchers`
 - **Response `data`:** Danh sách voucher ưu đãi đang còn hiệu lực và chưa vượt quá số lượt dùng.
 
 #### B. Kiểm tra và tính số tiền giảm của Voucher
+
 - **Endpoint:** `POST /api/public/vouchers/apply`
 - **Request Body:**
   ```json
@@ -215,6 +224,7 @@ Mật khẩu mặc định của tất cả các tài khoản thử nghiệm: **
 ### 5.3. Đặt phòng Trực tuyến & Thanh toán VietQR
 
 #### A. Khởi tạo đơn đặt phòng Online
+
 - **Endpoint:** `POST /api/public/bookings`
 - **Request Body:**
   ```json
@@ -254,6 +264,7 @@ Mật khẩu mặc định của tất cả các tài khoản thử nghiệm: **
   ```
 
 #### B. Polling kiểm tra trạng thái nộp cọc
+
 - **Endpoint:** `GET /api/public/bookings/{bookingCode}/payment-status`
 - **Cơ chế:** Frontend gọi mỗi 3 giây một lần khi đang hiển thị mã QR.
 - **Response `data`:**
@@ -269,6 +280,7 @@ Mật khẩu mặc định của tất cả các tài khoản thử nghiệm: **
   ```
 
 #### C. Giả lập nạp cọc thành công (Dành riêng cho Demo / Thuyết trình)
+
 - **Endpoint:** `POST /api/public/bookings/{bookingCode}/simulate-deposit`
 
 ---
@@ -276,9 +288,11 @@ Mật khẩu mặc định của tất cả các tài khoản thử nghiệm: **
 ### 5.4. Dịch vụ Lưu trú & Hóa đơn Trực tiếp Live Folio
 
 #### A. Xem menu dịch vụ khách sạn
+
 - **Endpoint:** `GET /api/public/services` hoặc `GET /api/customer/billing/services`
 
 #### B. Gọi món / Đặt dịch vụ vào phòng
+
 - **Endpoint:** `POST /api/public/services/order` hoặc `POST /api/customer/billing/services/order`
 - **Request Body:**
   ```json
@@ -291,6 +305,7 @@ Mật khẩu mặc định của tất cả các tài khoản thử nghiệm: **
   ```
 
 #### C. Xem bảng kê chi phí thời gian thực (Live Folio)
+
 - **Endpoint:** `GET /api/public/bookings/{bookingCode}/folio` hoặc `GET /api/customer/billing/bookings/{bookingCode}/folio`
 - **Response `data`:** Chi tiết tiền phòng, các dịch vụ đã dùng, thuế VAT 10%, tiền cọc đã trừ và số tiền còn lại phải thanh toán (`finalBalance`).
 
@@ -299,10 +314,12 @@ Mật khẩu mặc định của tất cả các tài khoản thử nghiệm: **
 ### 5.5. Tra cứu & Lịch sử Đặt phòng
 
 #### A. Tra cứu nhanh cho Khách vãng lai (Bằng SĐT)
+
 - **Danh sách theo SĐT:** `GET /api/public/history/lookup?phone=0912345678`
 - **Chi tiết đơn:** `GET /api/public/history/lookup/{bookingCode}`
 
 #### B. Lịch sử cho Khách hàng Thành viên (Đã đăng nhập)
+
 - **Danh sách đơn của tôi:** `GET /api/customer/bookings/my-bookings`
 - **Lịch sử tổng hợp:** `GET /api/customer/bookings/history`
 - **Chi tiết đơn quá khứ:** `GET /api/customer/bookings/history/{bookingCode}`
@@ -319,6 +336,7 @@ Mật khẩu mặc định của tất cả các tài khoản thử nghiệm: **
 ### 6.1. ĐẶT PHÒNG TẠI QUẦY (WALK-IN) & CHECK-IN NGAY ⭐
 
 Dành riêng cho Lễ tân tiếp đón khách vãng lai bước vào khách sạn:
+
 - **Endpoint:** `POST /api/staff/bookings/walk-in`
 - **Request Body:**
   ```json
@@ -352,6 +370,7 @@ Dành riêng cho Lễ tân tiếp đón khách vãng lai bước vào khách s�
 ### 6.2. Quản lý Ca Thu Ngân (`/api/staff/cashier-shifts`)
 
 #### A. Mở ca đầu ngày
+
 - **Endpoint:** `POST /api/staff/cashier-shifts/open`
 - **Request Body:**
   ```json
@@ -360,13 +379,15 @@ Dành riêng cho Lễ tân tiếp đón khách vãng lai bước vào khách s�
     "openingCash": 1000000
   }
   ```
-  *(scheduleId có thể để null nếu không gắn lịch trực)*
+  _(scheduleId có thể để null nếu không gắn lịch trực)_
 
 #### B. Lấy ca trực hiện tại của bản thân
+
 - **Endpoint:** `GET /api/staff/cashier-shifts/me`
 - **Response `data`:** Chi tiết ca trực đang `OPEN`, số tiền mở ca, thời gian bắt đầu.
 
 #### C. Đóng ca & Bàn giao két tiền
+
 - **Endpoint:** `POST /api/staff/cashier-shifts/{id}/close`
 - **Request Body:**
   ```json
@@ -381,18 +402,20 @@ Dành riêng cho Lễ tân tiếp đón khách vãng lai bước vào khách s�
 
 ### 6.3. Nghiệp vụ Lưu trú & Thanh toán
 
-| Method | Endpoint | Mục đích |
-| :--- | :--- | :--- |
-| `POST` | `/api/staff/bookings/{bookingCode}/confirm-deposit` | Duyệt cọc bằng tay khi khách chuyển khoản trực tiếp |
-| `POST` | `/api/staff/bookings/{bookingCode}/cancel` | Nhân viên hủy đơn đặt phòng |
-| `POST` | `/api/staff/billing/bookings/{bookingCode}/check-in` | Check-in đón khách (Phòng đổi sang `OCCUPIED`) |
-| `POST` | `/api/staff/billing/bookings/{bookingCode}/order-service` | Ghi nhận dịch vụ phát sinh vào hóa đơn phòng |
-| `GET` | `/api/staff/billing/bookings/{bookingCode}/folio` | Xem chi tiết toàn bộ hóa đơn phòng khách |
+| Method | Endpoint                                                        | Mục đích                                                     |
+| :----- | :-------------------------------------------------------------- | :----------------------------------------------------------- |
+| `POST` | `/api/staff/bookings/{bookingCode}/confirm-deposit`             | Duyệt cọc bằng tay khi khách chuyển khoản trực tiếp          |
+| `POST` | `/api/staff/bookings/{bookingCode}/cancel`                      | Nhân viên hủy đơn đặt phòng                                  |
+| `POST` | `/api/staff/billing/bookings/{bookingCode}/check-in`            | Check-in đón khách (Phòng đổi sang `OCCUPIED`)               |
+| `POST` | `/api/staff/billing/bookings/{bookingCode}/order-service`       | Ghi nhận dịch vụ phát sinh vào hóa đơn phòng                 |
+| `GET`  | `/api/staff/billing/bookings/{bookingCode}/folio`               | Xem chi tiết toàn bộ hóa đơn phòng khách                     |
 | `POST` | `/api/staff/billing/bookings/{bookingCode}/settle-and-checkout` | **Tất toán hóa đơn & Check-out** (Phòng đổi sang `CLEANING`) |
-| `POST` | `/api/staff/billing/bookings/{bookingCode}/cancel-with-refund` | Hủy đơn và tự động tính hoàn tiền cọc theo chính sách ngày |
+| `POST` | `/api/staff/billing/bookings/{bookingCode}/cancel-with-refund`  | Hủy đơn và tự động tính hoàn tiền cọc theo chính sách ngày   |
 
 #### Request Body mẫu: Tất toán & Check-out
+
 `POST /api/staff/billing/bookings/{bookingCode}/settle-and-checkout`
+
 ```json
 {
   "paymentMethod": "CASH",
@@ -409,6 +432,7 @@ Dành riêng cho Lễ tân tiếp đón khách vãng lai bước vào khách s�
 > **Lưu ý:** Yêu cầu Header `Authorization: Bearer <token>` với vai trò `ROLE_ADMIN` hoặc `ROLE_MANAGER`.
 
 ### 7.1. Quản lý Tài khoản & Audit Log (`/api/admin`)
+
 - **GET** `/api/admin/accounts` -> Lấy danh sách tất cả tài khoản nhân viên.
 - **POST** `/api/admin/accounts` -> Tạo tài khoản nhân viên mới:
   ```json
@@ -424,6 +448,7 @@ Dành riêng cho Lễ tân tiếp đón khách vãng lai bước vào khách s�
 - **GET** `/api/admin/audit-logs` -> Truy vấn nhật ký thao tác hệ thống của nhân viên.
 
 ### 7.2. Quản lý Phòng & Loại phòng
+
 - **POST** `/api/admin/room-types` | **PUT** `/api/admin/room-types/{id}`:
   ```json
   {
@@ -447,6 +472,7 @@ Dành riêng cho Lễ tân tiếp đón khách vãng lai bước vào khách s�
 - **PATCH** `/api/admin/rooms/{id}/status?status=CLEANING` -> Đổi nhanh trạng thái phòng (`AVAILABLE`, `OCCUPIED`, `CLEANING`, `MAINTENANCE`).
 
 ### 7.3. Quản lý Dịch vụ (`/api/admin/services`)
+
 - **POST** `/api/admin/services` | **PUT** `/api/admin/services/{id}`:
   ```json
   {
@@ -459,6 +485,7 @@ Dành riêng cho Lễ tân tiếp đón khách vãng lai bước vào khách s�
   ```
 
 ### 7.4. Quản lý Ca làm việc & Lịch phân ca
+
 - **GET** `/api/admin/shifts` | **POST** `/api/admin/shifts` | **PUT** `/api/admin/shifts/{id}` | **DELETE** `/api/admin/shifts/{id}`:
   ```json
   {
@@ -478,6 +505,7 @@ Dành riêng cho Lễ tân tiếp đón khách vãng lai bước vào khách s�
 - **DELETE** `/api/admin/schedules/{id}` -> Hủy phân ca.
 
 ### 7.5. Quản lý Voucher Khuyến mãi (`/api/admin/vouchers`)
+
 - **GET** `/api/admin/vouchers` -> Xem tất cả voucher và số lượt đã dùng.
 - **POST** `/api/admin/vouchers`:
   ```json
@@ -512,10 +540,10 @@ Khi Backend trả về lỗi, Status Code sẽ khác `200` và body luôn chứa
 
 ### Hướng dẫn Xử lý trên Frontend:
 
-| Mã HTTP | Tên lỗi | Cách xử lý trên Frontend |
-| :--- | :--- | :--- |
-| **`400`** | **Bad Request** | Dữ liệu gửi lên không hợp lệ (Trùng lịch đặt phòng, ngày trả phòng trước ngày nhận phòng, voucher chưa đạt giá trị...). **FE hiển thị Toast đỏ thông báo nội dung từ `response.data.message`.** |
-| **`401`** | **Unauthorized** | Token chưa được gửi hoặc đã hết hạn. **FE xóa Token trong `localStorage` và chuyển hướng người dùng về trang Đăng nhập.** |
-| **`403`** | **Forbidden** | Tài khoản không đủ quyền (Ví dụ: Khách hàng cố gọi API của Lễ tân). **FE hiển thị Alert: "Bạn không có quyền thực hiện chức năng này".** |
-| **`404`** | **Not Found** | Không tìm thấy mã đơn đặt phòng, phòng hoặc mã voucher. **FE hiển thị thông báo "Dữ liệu không tồn tại".** |
-| **`500`** | **Server Error** | Lỗi nội bộ hệ thống. **FE hiển thị thông báo: "Hệ thống đang bận, vui lòng thử lại sau".** |
+| Mã HTTP   | Tên lỗi          | Cách xử lý trên Frontend                                                                                                                                                                        |
+| :-------- | :--------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`400`** | **Bad Request**  | Dữ liệu gửi lên không hợp lệ (Trùng lịch đặt phòng, ngày trả phòng trước ngày nhận phòng, voucher chưa đạt giá trị...). **FE hiển thị Toast đỏ thông báo nội dung từ `response.data.message`.** |
+| **`401`** | **Unauthorized** | Token chưa được gửi hoặc đã hết hạn. **FE xóa Token trong `localStorage` và chuyển hướng người dùng về trang Đăng nhập.**                                                                       |
+| **`403`** | **Forbidden**    | Tài khoản không đủ quyền (Ví dụ: Khách hàng cố gọi API của Lễ tân). **FE hiển thị Alert: "Bạn không có quyền thực hiện chức năng này".**                                                        |
+| **`404`** | **Not Found**    | Không tìm thấy mã đơn đặt phòng, phòng hoặc mã voucher. **FE hiển thị thông báo "Dữ liệu không tồn tại".**                                                                                      |
+| **`500`** | **Server Error** | Lỗi nội bộ hệ thống. **FE hiển thị thông báo: "Hệ thống đang bận, vui lòng thử lại sau".**                                                                                                      |

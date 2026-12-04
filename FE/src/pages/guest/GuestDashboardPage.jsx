@@ -44,7 +44,7 @@ export default function GuestDashboardPage() {
     Promise.allSettled([
       apiCall("/api/customer/bookings/history", { silentError: true }),
       apiCall("/api/customer/loyalty/profile", { silentError: true }),
-      apiCall("/api/customer/service-requests/my-requests", { silentError: true }),
+      apiCall("/api/customer/service-requests/my-requests?status=PENDING,DELIVERING", { silentError: true }),
     ]).then(async ([bookingsResult, loyaltyResult, requestsResult]) => {
       if (!active) return;
       const bookingList = bookingsResult.status === "fulfilled" && bookingsResult.value?.success ? bookingsResult.value.data || [] : [];
@@ -193,11 +193,7 @@ export default function GuestDashboardPage() {
                   <div className="guest-toolbar-title">
                     <i className="bi bi-wallet2 text-primary"></i> Thanh toán &amp; Chi phí
                   </div>
-                  {nextStay && (
-                    <span className={`hc-badge ${nextStay.isPaidFull || folio?.isFullySettled ? "hc-badge-success" : "hc-badge-warning"}`}>
-                      {nextStay.isPaidFull || folio?.isFullySettled ? "Đã thanh toán đủ" : "Thanh toán tại quầy"}
-                    </span>
-                  )}
+                  {nextStay && (nextStay.isPaidFull || folio?.isFullySettled) && <span className="hc-badge hc-badge-success">Đã thanh toán đủ</span>}
                 </div>
               </div>
               <div className="hc-card-body">
@@ -249,6 +245,10 @@ export default function GuestDashboardPage() {
                       <Link className="hc-btn hc-btn-outline hc-btn-sm" to={servicesLink} style={{ width: "100%", justifyContent: "center" }}>
                         <i className="bi bi-receipt"></i> Xem chi tiết bảng kê hóa đơn
                       </Link>
+                      <p className="u-hint-muted" style={{ margin: "4px 0 0", textAlign: "center", fontSize: "12.5px" }}>
+                        <i className="bi bi-info-circle u-mr-6"></i>
+                        Quý khách có thể thanh toán và làm thủ tục trả phòng trực tiếp tại quầy lễ tân.
+                      </p>
                     </div>
                   </>
                 ) : (

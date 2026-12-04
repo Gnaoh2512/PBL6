@@ -102,13 +102,421 @@
   }
   .ov-grid {
     grid-template-columns: 1fr;
-  }
-}
+  }}
 @media (max-width: 560px) {
   .ov-strip {
     grid-template-columns: 1fr;
   }
   .ov-notice {
     flex-wrap: wrap;
+  }}
+
+/* ========================================================================
+   Overview v2: KPI cards, tabs, charts, task cards
+   ======================================================================== */
+.ov-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ov-muted {
+  color: var(--hc-text-muted);
+}
+.is-bad {
+  color: var(--hc-error);
+}
+.ov-note {
+  margin: 14px 0 0;
+  font-size: 12px;
+  color: var(--hc-text-muted);
+}
+.ov-note-pad {
+  margin: 0;
+  padding: 10px 20px 16px;
+}
+.ov-full,
+.ov-two,
+.ov-three,
+.ov-kpis {
+  margin-bottom: 24px;
+}
+.ov-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+.ov-three {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  align-items: start;
+}
+.ov-two > .hc-card,
+.ov-three > .hc-card {
+  margin-bottom: 0;
+}
+
+/* Task / alert rows */
+.ov-tasks {
+  display: grid;
+}
+.ov-task {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  color: inherit;
+  text-decoration: none;
+  border-top: 1px solid var(--hc-border-light);
+}
+.ov-task:first-child {
+  border-top: 0;
+}
+.ov-task:hover {
+  background: var(--hc-primary-subtle);
+}
+.ov-task > i {
+  color: var(--hc-text-muted);
+}
+.ov-task-room {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 46px;
+  height: 46px;
+  padding: 0 8px;
+  font-weight: 700;
+  color: var(--hc-primary-dark);
+  background: var(--hc-primary-subtle);
+  border-radius: var(--hc-radius-md);
+}
+.ov-task-room.is-warn,
+.ov-task-room.is-warning {
+  color: var(--hc-warning);
+  background: var(--hc-warning-bg);
+}
+.ov-task-room.is-danger {
+  color: var(--hc-error);
+  background: var(--hc-error-bg, #fee2e2);
+}
+.ov-task-room.is-info {
+  color: var(--hc-info);
+  background: var(--hc-info-bg);
+}
+.ov-task-copy {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.ov-task-copy small {
+  color: var(--hc-text-muted);
+}
+.ov-task-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.ov-dl {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+.ov-dl > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 0;
+  font-size: 13px;
+  border-top: 1px solid var(--hc-border-light);
+}
+.ov-dl dt {
+  color: var(--hc-text-secondary);
+}
+.ov-dl dd {
+  margin: 0;
+  font-weight: 700;
+}
+.ov-list {
+  display: grid;
+  gap: 0;
+  padding: 0;
+  margin: 16px 0 0;
+  list-style: none;
+}
+.ov-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  font-size: 13px;
+  border-top: 1px solid var(--hc-border-light);
+}
+.ov-list li b {
+  flex: 1;
+}
+.ov-list li span:not(.hc-badge) {
+  color: var(--hc-text-muted);
+}
+
+/* Floor map */
+.ov-floor {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-top: 1px solid var(--hc-border-light);
+}
+.ov-floor:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.ov-floor-name {
+  flex: none;
+  width: 64px;
+  padding-top: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--hc-text-secondary);
+}
+.ov-floor-rooms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ov-roomcell {
+  display: grid;
+  place-items: center;
+  min-width: 46px;
+  height: 34px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: var(--c);
+  border-radius: var(--hc-radius-sm);
+}
+
+/* Shift roster */
+.ov-shifts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+  padding: 20px;
+}
+.ov-shift {
+  border: 1px solid var(--hc-border-light);
+  border-radius: var(--hc-radius-lg);
+  overflow: hidden;
+}
+.ov-shift-head {
+  display: grid;
+  gap: 2px;
+  padding: 12px 14px;
+  background: var(--hc-primary-subtle);
+}
+.ov-shift-head span {
+  font-size: 12px;
+  color: var(--hc-text-secondary);
+}
+.ov-shift ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.ov-shift li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  font-size: 13px;
+  border-top: 1px solid var(--hc-border-light);
+}
+.ov-shift li span:first-child {
+  flex: 1;
+}
+.ov-shift li small {
+  color: var(--hc-text-muted);
+}
+.ov-shift li.is-absent span:first-child {
+  text-decoration: line-through;
+  color: var(--hc-text-muted);
+}
+
+@media (max-width: 1100px) {
+  .ov-two,
+  .ov-three {
+    grid-template-columns: 1fr;
+  }}
+@media (max-width: 560px) {
+  .ov-task {
+    padding: 12px 14px;
+  }
+  .ov-task-tags {
+    display: none;
+  }}
+.u-ml-6 { margin-left: 6px; }
+
+
+/* ========================================================================
+   Overview in the Reports aesthetic (shares the rp-* styles of AdminReportsPage.css)
+   ======================================================================== */
+.ov-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin-bottom: 24px;
+  overflow: hidden;
+  background: var(--hc-border-light);
+  border: 1px solid var(--hc-border-light);
+  border-radius: var(--hc-radius-lg);
+  box-shadow: var(--hc-shadow-sm);
+}
+.ov-kpis.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+a.rp-kpi-card {
+  color: inherit;
+  text-decoration: none;
+}
+a.rp-kpi-card.is-link:hover {
+  background: var(--hc-primary-subtle);
+}
+.rp-kpi-value.is-danger {
+  color: var(--hc-error);
+}
+.ov-kpi-ico {
+  font-size: 15px;
+  color: var(--hc-primary);
+}
+.ov-kpi-ico.is-success {
+  color: var(--hc-success);
+}
+.ov-kpi-ico.is-warning {
+  color: var(--hc-warning);
+}
+.ov-kpi-ico.is-danger {
+  color: var(--hc-error);
+}
+.ov-kpi-ico.is-info {
+  color: var(--hc-info);
+}
+
+
+.ov-ops-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.ov-ops-tile-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ov-ops-tile .rp-ops-main {
+  font-size: 2rem;
+  line-height: 1.1;
+}
+.ov-tile-sub {
+  margin: 2px 0 8px;
+  font-size: 12px;
+  color: var(--hc-text-muted);
+}
+.ov-card-note {
+  margin: 14px 0 0;
+  font-size: 12px;
+  color: var(--hc-text-muted);
+}
+
+@media (max-width: 1100px) {
+  .ov-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ov-ops-3 {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 560px) {
+  .ov-kpis,
+  .ov-kpis.is-three {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Bookings tab: status split in two columns with "checked out" underneath */
+.ov-status-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 48px;
+}
+.ov-status-bottom {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hc-border-light);
+}
+@media (max-width: 760px) {
+  .ov-status-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Donut with the donut on the left and the figures on the right */
+.rp-donut-layout.is-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 28px;
+}
+.rp-donut-layout.is-row .rp-donut-svg {
+  flex: none;
+}
+.rp-donut-layout.is-row .rp-donut-list {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+@media (max-width: 560px) {
+  .rp-donut-layout.is-row {
+    flex-direction: column;
+  }
+  .rp-donut-layout.is-row .rp-donut-list {
+    width: 100%;
+  }
+}
+
+/* Equipment card: donut + figures | latest faulty equipment */
+.ov-eq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px 0;
+  align-items: start;
+}
+.ov-eq-grid > div {
+  padding: 0 28px;
+}
+.ov-eq-grid > div:first-child {
+  padding-left: 0;
+}
+.ov-eq-grid > div + div {
+  border-left: 1px solid var(--hc-border-light);
+}
+.ov-sub-title {
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--hc-text-secondary);
+}
+.ov-eq-grid .ov-list {
+  margin-top: 0;
+}
+@media (max-width: 900px) {
+  .ov-eq-grid {
+    grid-template-columns: 1fr;
+  }
+  .ov-eq-grid > div {
+    padding: 0;
+  }
+  .ov-eq-grid > div + div {
+    padding-top: 20px;
+    border-top: 1px solid var(--hc-border-light);
+    border-left: 0;
   }
 }

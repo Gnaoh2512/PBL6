@@ -6,6 +6,10 @@ import "./StaffShifts.css";
 import SelectMenu from "../../components/common/SelectMenu";
 import Paginated from "../../components/common/TablePagination";
 import { roleLabel } from "../../utils/labels";
+import TableCardHeader from "../../components/common/TableCardHeader";
+import SearchInput from "../../components/common/SearchInput";
+import { Donut, Kpi, compactVND } from "../portal/overviewParts";
+import "../portal/PortalOverview.css";
 
 const FLOAT_PRESETS = [500000, 1000000, 2000000, 3000000, 5000000];
 
@@ -16,7 +20,7 @@ export default function StaffShiftsPage() {
   const [historyShifts, setHistoryShifts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingHistory, setLoadingHistory] = useState(false);
-  const [, setRefreshing] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   // Open Shift Form State
   const [initialFloat, setInitialFloat] = useState(2000000);
@@ -28,6 +32,7 @@ export default function StaffShiftsPage() {
   const [actualBalance, setActualBalance] = useState("");
   const [closeNotes, setCloseNotes] = useState("");
   const [receivedBy, setReceivedBy] = useState("");
+  const [handoverStaff, setHandoverStaff] = useState([]); // reception / manager / admin only
   const [closing, setClosing] = useState(false);
 
   // Transaction Filters State (for active shift)
@@ -70,6 +75,14 @@ export default function StaffShiftsPage() {
       setLoadingHistory(false);
     }
   }, []);
+
+  // Staff who may take over the shift (loaded when the close dialog opens)
+  useEffect(() => {
+    if (!closeModalOpen) return;
+    apiCall("/api/staff/cashier-shifts/handover-candidates", { silentError: true })
+      .then((res) => setHandoverStaff(res?.success && Array.isArray(res.data) ? res.data : []))
+      .catch(() => setHandoverStaff([]));
+  }, [closeModalOpen]);
 
   useEffect(() => {
     loadCurrentShift();
@@ -129,8 +142,9 @@ export default function StaffShiftsPage() {
         },
       });
       if (res && res.success) {
-        addToast("Đã đóng ca và đối soát doanh thu thành công!", "success");
+        addToast(receivedBy ? "Đã đóng ca và mở ca mới cho nhân viên tiếp nhận." : "Đã đóng ca và đối soát doanh thu thành công!", "success");
         setCloseModalOpen(false);
+        setReceivedBy("");
         loadCurrentShift();
         if (activeTab === "HISTORY") {
           loadHistoryShifts();
@@ -150,11 +164,9 @@ export default function StaffShiftsPage() {
   const totalCashRevenue = Number(currentShift?.totalCashRevenue || 0);
   const totalBankRevenue = Number(currentShift?.totalBankRevenue || 0);
   const totalCardRevenue = Number(currentShift?.totalCardRevenue || 0);
-  const totalRevenue = Number(currentShift?.totalRevenue || 0);
   // Total physical cash in the drawer
   const totalPhysicalFund = openingCash + totalCashRevenue;
 
-  const floatPct = totalPhysicalFund > 0 ? Math.min(100, Math.round((openingCash / totalPhysicalFund) * 100)) : 100;
 
   const elapsedText = (() => {
     if (!currentShift?.startTime) return "";
@@ -195,35 +207,21 @@ export default function StaffShiftsPage() {
   return (
     <div className="ops-page">
       {/* Page Title & Sync Control */}
-      <div
-        className="hc-page-title"
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "flex-start",
-          marginBottom: "20px",
-          flexWrap: "wrap",
-          gap: "12px",
-        }}
-      >
+      <div className="hc-page-title u-bar">
         <div>
           <h2>Quản Lý Ca Làm Việc &amp; Thu Ngân</h2>
-          <p>
-            Hệ thống ca thu ngân dùng chung đồng bộ giữa Lễ tân và Quản lý (Admin). Tự động ghi nhận mọi giao dịch phòng, cọc và dịch vụ.
-          </p>
+          <p className="shift-page-subtitle">Hệ thống ca thu ngân tự động ghi nhận mọi giao dịch phòng, cọc và dịch vụ.</p>
         </div>
-      </div>
-
-      {/* Tabs Switcher */}
-      <div className="hc-tab-group">
-        <button type="button" className={`hc-tab-btn ${activeTab === "CURRENT" ? "active" : ""}`} onClick={() => setActiveTab("CURRENT")}>
-          <i className="bi bi-wallet2"></i>
-          Ca trực hiện tại
-        </button>
-        <button type="button" className={`hc-tab-btn ${activeTab === "HISTORY" ? "active" : ""}`} onClick={() => setActiveTab("HISTORY")}>
-          <i className="bi bi-clock-history"></i>
-          Lịch sử các ca thu ngân
-        </button>
+        <div className="hc-tab-group in-title">
+          <button type="button" className={`hc-tab-btn ${activeTab === "CURRENT" ? "active" : ""}`} onClick={() => setActiveTab("CURRENT")}>
+            <i className="bi bi-wallet2"></i>
+            Ca trực hiện tại
+          </button>
+          <button type="button" className={`hc-tab-btn ${activeTab === "HISTORY" ? "active" : ""}`} onClick={() => setActiveTab("HISTORY")}>
+            <i className="bi bi-clock-history"></i>
+            Lịch sử các ca thu ngân
+          </button>
+        </div>
       </div>
 
       {/* TAB 1: CURRENT ACTIVE SHIFT VIEW */}
@@ -235,99 +233,80 @@ export default function StaffShiftsPage() {
             </div>
           ) : isShiftOpen ? (
             <div>
-              {/* Shared Shift Indicator Banner */}
-              <div className="sh-shared-banner">
-                <div className="sh-shared-left">
-                  <div className="sh-shared-icon">
-                    <i className="bi bi-people-fill"></i>
+              {/* Shift status strip */}
+              <div className="hc-card sh-status">
+                <span className="sh-status-dot" aria-hidden="true"></span>
+                <div className="sh-status-copy">
+                  <div className="sh-status-head">
+                    <b>Ca thu ngân</b>
+                    <span className="hc-badge hc-badge-success">Đang hoạt động</span>
                   </div>
-                  <div>
-                    <h3 className="sh-shared-title">
-                      Ca Thu Ngân Chung Đang Hoạt Động
-                    </h3>
-                    <div className="sh-shared-sub">
-                      Người mở ca: <strong>{currentShift.accountFullName || "Lễ tân"}</strong>{" "}
-                      {currentShift.accountRole ? `(${roleLabel(currentShift.accountRole, currentShift.accountRole)})` : ""} · Bắt đầu lúc:{" "}
-                      <strong>{formatDateTime(currentShift.startTime)}</strong> ({elapsedText})
-                    </div>
+                  <div className="sh-status-sub">
+                    Người mở ca: <strong>{currentShift.accountFullName || "Lễ tân"}</strong>
+                    {currentShift.accountRole ? ` (${roleLabel(currentShift.accountRole, currentShift.accountRole)})` : ""} · Bắt đầu lúc <strong>{formatDateTime(currentShift.startTime)}</strong> · {elapsedText}
                   </div>
                 </div>
               </div>
 
-              {/* Fund Summary & Hero Bar */}
-              <div className="sh-summary">
-                <div className="sh-hero">
-                  <div className="sh-hero-label">
-                    <i className="bi bi-safe2"></i> Quỹ tiền mặt trong két (Tiền bàn giao + Thu tiền mặt)
-                  </div>
-                  <div className="sh-hero-value">{formatVND(totalPhysicalFund)}</div>
+              {/* Fund summary */}
+              <div className="ov-kpis">
+                <Kpi label="Quỹ tiền mặt trong két" value={formatVND(totalPhysicalFund)} sub="Tiền bàn giao + thu tiền mặt" icon="bi-safe2" tone="primary" />
+                <Kpi label="Tiền đầu ca (Float)" value={formatVND(openingCash)} sub="Tiền bàn giao khi mở ca" icon="bi-wallet2" tone="info" />
+                <Kpi label="Tiền mặt thu thêm" value={`+${formatVND(totalCashRevenue)}`} sub="Thu trong ca này" icon="bi-cash-coin" tone="success" />
+                <Kpi label="Tổng thu trong ca" value={formatVND(totalCashRevenue + totalBankRevenue + totalCardRevenue)} sub={`${transactions.length} giao dịch ghi nhận`} icon="bi-receipt" tone="primary" />
+              </div>
 
-                  <div className="sh-bar" aria-hidden="true">
-                    <div className="sh-bar-float" style={{ width: `${floatPct}%` }}></div>
-                    <div className="sh-bar-rev" style={{ flex: 1 }}></div>
+              <div className="hc-card sh-donut-card">
+                <TableCardHeader icon="bi-pie-chart" title="Quỹ & doanh thu ca" subtitle="Thu theo phương thức và cấu thành số tiền mặt trong két" />
+                <div className="hc-card-body sh-donut-grid">
+                  <div>
+                    <div className="sh-donut-title">Thu theo phương thức</div>
+                    <Donut
+                      centerLabel="Tổng thu"
+                      centerValue={compactVND(totalCashRevenue + totalBankRevenue + totalCardRevenue)}
+                      format={formatVND}
+                      segments={[
+                        { label: "Tiền mặt", value: totalCashRevenue, color: "var(--hc-success)" },
+                        { label: "Chuyển khoản", value: totalBankRevenue, color: "var(--hc-primary)" },
+                        { label: "Thẻ", value: totalCardRevenue, color: "var(--hc-info)" },
+                      ]}
+                    />
                   </div>
-
-                  <div className="sh-legend">
-                    <div className="sh-legend-item">
-                      <span className="sh-swatch" style={{ background: "var(--hc-primary-light)" }}></span>
-                      <div>
-                        <span>Tiền đầu ca (Float)</span>
-                        <strong>{formatVND(openingCash)}</strong>
-                      </div>
-                    </div>
-                    <div className="sh-legend-item">
-                      <span className="sh-swatch" style={{ background: "var(--hc-secondary)" }}></span>
-                      <div>
-                        <span>Tiền mặt thu thêm trong ca</span>
-                        <strong>+{formatVND(totalCashRevenue)}</strong>
-                      </div>
-                    </div>
+                  <div>
+                    <div className="sh-donut-title">Cấu thành quỹ két</div>
+                    <Donut
+                      centerLabel="Quỹ két"
+                      centerValue={compactVND(totalPhysicalFund)}
+                      format={formatVND}
+                      segments={[
+                        { label: "Tiền đầu ca (Float)", value: openingCash, color: "var(--hc-info)" },
+                        { label: "Tiền mặt thu thêm", value: totalCashRevenue, color: "var(--hc-success)" },
+                      ]}
+                    />
                   </div>
                 </div>
-
               </div>
 
               {/* Shared Transactions Table Card */}
               <div className="hc-card" style={{ marginBottom: "24px" }}>
-                <div className="hc-card-header">
-                  <div className="sh-txn-toolbar u-w-full">
-                    <div className="u-row-10">
-                      <div className="hc-card-title" style={{ margin: 0 }}>
-                        <i className="bi bi-list-check text-primary u-mr-8"></i>
-                        Giao Dịch Chung Phát Sinh Trong Ca
-                      </div>
-                    </div>
-
-                    <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
-                      <div className="sh-txn-search">
-                        <i className="bi bi-search"></i>
-                        <input
-                          type="text"
-                          className="hc-input"
-                          placeholder="Tìm theo mã đơn, phòng, khách..."
-                          value={txnSearch}
-                          onChange={(e) => setTxnSearch(e.target.value)}
-                        />
-                      </div>
-
-                      <div style={{ minWidth: "240px" }}>
-                        <SelectMenu
-                          ariaLabel="Lọc phương thức thanh toán"
-                          icon="bi-funnel"
-                          value={txnFilter}
-                          onChange={setTxnFilter}
-                          options={[
-                            { value: "ALL", label: `Tất cả phương thức` },
-                            { value: "CASH", label: "Tiền mặt" },
-                            { value: "BANK", label: "Chuyển khoản / VietQR" },
-                            { value: "CARD", label: "Thẻ tín dụng" },
-                            ...(hasRefunds ? [{ value: "REFUND", label: "Hoàn tiền" }] : []),
-                          ]}
-                        />
-                      </div>
-                    </div>
+                <TableCardHeader icon="bi-list-check" title="Giao dịch phát sinh trong ca" onRefresh={() => loadCurrentShift(true)} loading={refreshing}>
+                  <SearchInput type="search" wrapClassName="tc-grow" placeholder="Tìm theo mã đơn, phòng, khách..." aria-label="Tìm giao dịch" value={txnSearch} onChange={(e) => setTxnSearch(e.target.value)} />
+                  <div>
+                    <SelectMenu
+                      ariaLabel="Lọc phương thức thanh toán"
+                      icon="bi-funnel"
+                      value={txnFilter}
+                      onChange={setTxnFilter}
+                      options={[
+                        { value: "ALL", label: "Tất cả phương thức" },
+                        { value: "CASH", label: "Tiền mặt" },
+                        { value: "BANK", label: "Chuyển khoản / VietQR" },
+                        { value: "CARD", label: "Thẻ tín dụng" },
+                        ...(hasRefunds ? [{ value: "REFUND", label: "Hoàn tiền" }] : []),
+                      ]}
+                    />
                   </div>
-                </div>
+                </TableCardHeader>
 
                 <div className="hc-card-body flush u-scroll-x">
                   {filteredTransactions.length === 0 ? (
@@ -457,7 +436,7 @@ export default function StaffShiftsPage() {
               <div className="hc-card">
                 <div className="hc-card-header">
                   <div className="hc-card-title">
-                    <i className="bi bi-file-earmark-text text-primary u-mr-8"></i>
+                    <i className="bi bi-file-earmark-text"></i>
                     Thông Tin Quản Trị Ca Trực
                   </div>
                 </div>
@@ -606,20 +585,7 @@ export default function StaffShiftsPage() {
       {/* TAB 2: SHIFT HISTORY VIEW */}
       {activeTab === "HISTORY" && (
         <div className="hc-card">
-          <div className="hc-card-header">
-            <div className="hc-card-title">
-              <i className="bi bi-clock-history text-primary u-mr-8"></i>
-              Lịch Sử Đối Soát Ca Thu Ngân ({historyShifts.length} ca)
-            </div>
-            <button
-              type="button"
-              className="hc-btn hc-btn-outline hc-btn-sm"
-              onClick={loadHistoryShifts}
-              disabled={loadingHistory}
-            >
-              <i className={`bi bi-arrow-clockwise ${loadingHistory ? "spin-icon" : ""}`}></i> Làm mới
-            </button>
-          </div>
+          <TableCardHeader icon="bi-clock-history" title="Lịch sử đối soát ca thu ngân" count={`${historyShifts.length} ca`} onRefresh={loadHistoryShifts} loading={loadingHistory} />
 
           <div className="hc-card-body flush u-scroll-x">
             {loadingHistory ? (
@@ -841,16 +807,18 @@ export default function StaffShiftsPage() {
           </div>
 
           <div className="hc-form-group">
-            <label className="hc-label">ID Nhân viên tiếp nhận (Bàn giao cho)</label>
-            <input
-              type="number"
-              className="hc-input"
-              placeholder="Nhập accountId của nhân viên ca tiếp theo (tùy chọn)"
+            <label className="hc-label">Nhân viên tiếp nhận</label>
+            <SelectMenu
               value={receivedBy}
-              onChange={(e) => setReceivedBy(e.target.value)}
-              min="1"
+              onChange={setReceivedBy}
+              options={[
+                { value: "", label: "Không bàn giao (chỉ lưu vào lịch sử)" },
+                ...handoverStaff.map((a) => ({ value: String(a.accountId), label: `${a.fullName || a.username} — ${roleLabel(a.roleCode, a.roleCode)}` })),
+              ]}
+              ariaLabel="Nhân viên tiếp nhận"
+              icon="bi-person-check"
             />
-            <div className="hc-help-text">Nếu ca sau chưa có mặt, để trống để lưu vào lịch sử.</div>
+            <div className="hc-help-text">Chọn nhân viên để tự động mở ca mới đứng tên họ, tiền đầu ca là số tiền đã kiểm đếm. Để trống nếu ca sau chưa có mặt.</div>
           </div>
         </form>
       </Modal>

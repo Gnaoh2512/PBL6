@@ -23,18 +23,9 @@
   flex-wrap: wrap;
 }
 
-/* Tab switcher + filters share one row */
+/* Tab card (shared .tc-tabcard): tabs on the left, filters fill the rest of the row */
 .admin-schedule-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 12px 16px;
-  flex-wrap: wrap;
   margin-bottom: 20px;
-}
-
-.admin-schedule-tabs {
-  flex: 0 0 auto;
-  margin-bottom: 0;
 }
 
 /* --------------------------------------------------------------------------
@@ -46,29 +37,15 @@
   gap: 12px;
   flex-wrap: wrap;
   flex: 1 1 520px;
+  justify-content: flex-end;
   min-width: 0;
   margin-bottom: 0;
 }
 
 .admin-filter-search {
-  position: relative;
   flex: 1 1 280px;
   min-width: 200px;
-}
-
-.admin-filter-search i {
-  position: absolute;
-  left: 12px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--hc-text-muted);
-  font-size: 14px;
-  pointer-events: none;
-}
-
-.admin-filter-search .hc-input {
-  padding-left: 36px;
-  width: 100%;
+  max-width: 380px;
 }
 
 .admin-schedule-filter-select {

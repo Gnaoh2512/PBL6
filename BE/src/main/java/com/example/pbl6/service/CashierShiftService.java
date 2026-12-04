@@ -15,4 +15,5 @@ public interface CashierShiftService {
     CashierShiftResponse getActiveShift(CustomUserDetails userDetails);
     Optional<CashierShift> findSharedOpenShiftEntity();
     List<CashierShiftResponse> getAllShifts();
+    List<java.util.Map<String, Object>> getHandoverCandidates(Integer excludeAccountId);
 }

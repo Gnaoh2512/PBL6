@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { apiCall, formatDate, formatVND } from "../../services/api";
+import { Link } from "react-router-dom";
 import Paginated from "../../components/common/TablePagination";
+import TableCardHeader from "../../components/common/TableCardHeader";
+import DatePicker from "../../components/common/DatePicker";
 import "./AdminReportsPage.css";
 
 const DONUT_COLORS = ["#1e6b7b", "#2a9d8f", "#d97706", "#6366f1", "#dc2626", "#64748b", "#0ea5e9"];
@@ -313,6 +316,7 @@ export default function AdminReportsPage() {
   const [error, setError] = useState("");
   const [chartMode, setChartMode] = useState("cash"); // cash | invoiced
   const [donutTab, setDonutTab] = useState("payment"); // payment | status
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -341,7 +345,7 @@ export default function AdminReportsPage() {
       active = false;
       controller.abort();
     };
-  }, [appliedRange]);
+  }, [appliedRange, reloadKey]);
 
   const handlePreset = (presetKey) => {
     const next = getPresetRange(presetKey);
@@ -351,6 +355,12 @@ export default function AdminReportsPage() {
     setLoading(true);
     setError("");
     setAppliedRange(next);
+  };
+
+  const handleRefresh = () => {
+    setLoading(true);
+    setError("");
+    setReloadKey((k) => k + 1);
   };
 
   const handleApplyCustom = (event) => {
@@ -438,20 +448,20 @@ export default function AdminReportsPage() {
   }, [report]);
 
   return (
-    <div className="rp-page">
-      <div className="rp-header">
+    <div className="ops-page rp-page">
+      <div className="hc-page-title u-bar">
         <div>
-          <div className="hc-eyebrow">QUẢN TRỊ AZURE BAY</div>
-          <h1 className="hc-page-title">Báo cáo &amp; Thống kê</h1>
-          <p className="hc-page-subtitle">
-            Tổng hợp thực thu dòng tiền, công suất phòng, cơ cấu doanh thu và hiệu suất vận hành theo kỳ.
-          </p>
+          <h2>Báo cáo &amp; Thống kê</h2>
+          <p>Tổng hợp thực thu dòng tiền, công suất phòng, cơ cấu doanh thu và hiệu suất vận hành theo kỳ.</p>
         </div>
         <div className="rp-header-actions">
+          <Link className="hc-btn hc-btn-primary" to="/admin/overview">
+            <i className="bi bi-grid" /> Tổng quan
+          </Link>
           <button type="button" className="hc-btn hc-btn-outline" onClick={() => window.print()} disabled={!report || loading}>
             <i className="bi bi-printer" /> In báo cáo
           </button>
-          <button type="button" className="hc-btn hc-btn-primary" onClick={handleExportCsv} disabled={!report || loading}>
+          <button type="button" className="hc-btn hc-btn-outline" onClick={handleExportCsv} disabled={!report || loading}>
             <i className="bi bi-download" /> Xuất CSV (Excel)
           </button>
         </div>
@@ -459,46 +469,40 @@ export default function AdminReportsPage() {
 
       {/* Filter bar */}
       <div className="hc-card rp-filter-card">
-        <div className="rp-presets" role="group" aria-label="Chọn nhanh khoảng thời gian">
-          {[
-            { key: "7d", label: "7 ngày qua" },
-            { key: "30d", label: "30 ngày qua" },
-            { key: "month", label: "Tháng này" },
-            { key: "year", label: "Năm nay" },
-          ].map((preset) => (
-            <button
-              key={preset.key}
-              type="button"
-              className={`rp-preset-btn ${activePreset === preset.key ? "active" : ""}`}
-              onClick={() => handlePreset(preset.key)}
-            >
-              {preset.label}
+        <TableCardHeader icon="bi-calendar-range" title="Kỳ báo cáo" onRefresh={handleRefresh} loading={loading}>
+          <div className="rp-presets tc-auto" role="group" aria-label="Chọn nhanh khoảng thời gian">
+            {[
+              { key: "7d", label: "7 ngày qua" },
+              { key: "30d", label: "30 ngày qua" },
+              { key: "month", label: "Tháng này" },
+              { key: "year", label: "Năm nay" },
+            ].map((preset) => (
+              <button key={preset.key} type="button" className={`hc-btn hc-btn-sm ${activePreset === preset.key ? "hc-btn-primary" : "hc-btn-outline"}`} onClick={() => handlePreset(preset.key)}>
+                {preset.label}
+              </button>
+            ))}
+          </div>
+
+          <form className="rp-date-form tc-auto" onSubmit={handleApplyCustom}>
+            <div className="rp-date-pick">
+              <DatePicker ariaLabel="Từ ngày" placeholder="Từ ngày" value={fromInput} max={toInput || undefined} onChange={setFromInput} />
+            </div>
+            <i className="bi bi-arrow-right rp-date-arrow" aria-hidden="true" />
+            <div className="rp-date-pick">
+              <DatePicker ariaLabel="Đến ngày" placeholder="Đến ngày" value={toInput} min={fromInput || undefined} onChange={setToInput} />
+            </div>
+            <button type="submit" className="hc-btn hc-btn-outline hc-btn-sm" disabled={loading}>
+              Áp dụng
             </button>
-          ))}
-        </div>
-
-        <form className="rp-date-form" onSubmit={handleApplyCustom}>
-          <label className="rp-date-field">
-            Từ ngày
-            <input type="date" value={fromInput} onChange={(e) => setFromInput(e.target.value)} max={toInput || undefined} />
-          </label>
-          <label className="rp-date-field">
-            Đến ngày
-            <input type="date" value={toInput} onChange={(e) => setToInput(e.target.value)} min={fromInput || undefined} />
-          </label>
-          <button type="submit" className="hc-btn hc-btn-outline" disabled={loading}>
-            Áp dụng
-          </button>
-        </form>
+          </form>
+        </TableCardHeader>
+        {report && (
+          <div className="rp-period-strip">
+            Từ <strong>{formatDate(report.fromDate)}</strong> đến <strong>{formatDate(report.toDate)}</strong> ({report.periodDays} ngày, gom theo <strong>{report.granularity === "DAY" ? "ngày" : "tháng"}</strong>) · So sánh với kỳ trước:{" "}
+            {formatDate(report.previousFromDate)} – {formatDate(report.previousToDate)}
+          </div>
+        )}
       </div>
-
-      {report && (
-        <div className="rp-period-meta">
-          Kỳ báo cáo: <strong>{formatDate(report.fromDate)}</strong> – <strong>{formatDate(report.toDate)}</strong> ({report.periodDays} ngày, gom theo{" "}
-          <strong>{report.granularity === "DAY" ? "ngày" : "tháng"}</strong>) · So sánh với kỳ trước:{" "}
-          {formatDate(report.previousFromDate)} – {formatDate(report.previousToDate)}.
-        </div>
-      )}
 
       {error && (
         <div className="hc-alert hc-alert-error" role="alert">
@@ -563,46 +567,42 @@ export default function AdminReportsPage() {
           {/* Row 2: Revenue series + Donut breakdown */}
           <section className="rp-charts-grid">
             <div className="hc-card">
-              <div className="rp-card-head">
-                <div>
-                  <h2>Biểu đồ doanh thu theo {report.granularity === "DAY" ? "ngày" : "tháng"}</h2>
-                  <div className="rp-card-sub">
-                    {chartMode === "cash"
-                      ? "Tính theo ngày ghi nhận thanh toán (đã trừ giao dịch hoàn tiền)"
-                      : "Tính theo ngày xuất hóa đơn (loại trừ hóa đơn đã hủy)"}
+              <TableCardHeader
+                icon="bi-bar-chart-line"
+                title={`Biểu đồ doanh thu theo ${report.granularity === "DAY" ? "ngày" : "tháng"}`}
+                subtitle={chartMode === "cash" ? "Tính theo ngày ghi nhận thanh toán (đã trừ giao dịch hoàn tiền)" : "Tính theo ngày xuất hóa đơn (loại trừ hóa đơn đã hủy)"}
+                actions={
+                  <div className="hc-tab-group in-title" role="tablist">
+                    <button type="button" className={`hc-tab-btn ${chartMode === "cash" ? "active" : ""}`} onClick={() => setChartMode("cash")}>
+                      Thực thu ròng
+                    </button>
+                    <button type="button" className={`hc-tab-btn ${chartMode === "invoiced" ? "active" : ""}`} onClick={() => setChartMode("invoiced")}>
+                      Phòng &amp; Dịch vụ
+                    </button>
                   </div>
-                </div>
-                <div className="rp-seg-tabs" role="tablist">
-                  <button type="button" className={chartMode === "cash" ? "active" : ""} onClick={() => setChartMode("cash")}>
-                    Thực thu ròng
-                  </button>
-                  <button type="button" className={chartMode === "invoiced" ? "active" : ""} onClick={() => setChartMode("invoiced")}>
-                    Phòng &amp; Dịch vụ
-                  </button>
-                </div>
-              </div>
+                }
+              />
               <div className="rp-card-body">
                 <RevenueBarChart series={report.revenueSeries} mode={chartMode} />
               </div>
             </div>
 
             <div className="hc-card">
-              <div className="rp-card-head">
-                <div>
-                  <h2>{donutTab === "payment" ? "Phương thức thanh toán" : "Trạng thái đặt phòng"}</h2>
-                  <div className="rp-card-sub">
-                    {donutTab === "payment" ? "Tỷ trọng theo tổng tiền thu gộp" : "Phân bố các đơn tạo trong kỳ"}
+              <TableCardHeader
+                icon="bi-pie-chart"
+                title={donutTab === "payment" ? "Phương thức thanh toán" : "Trạng thái đặt phòng"}
+                subtitle={donutTab === "payment" ? "Tỷ trọng theo tổng tiền thu gộp" : "Phân bố các đơn tạo trong kỳ"}
+                actions={
+                  <div className="hc-tab-group in-title" role="tablist">
+                    <button type="button" className={`hc-tab-btn ${donutTab === "payment" ? "active" : ""}`} onClick={() => setDonutTab("payment")}>
+                      Thanh toán
+                    </button>
+                    <button type="button" className={`hc-tab-btn ${donutTab === "status" ? "active" : ""}`} onClick={() => setDonutTab("status")}>
+                      Đặt phòng
+                    </button>
                   </div>
-                </div>
-                <div className="rp-seg-tabs" role="tablist">
-                  <button type="button" className={donutTab === "payment" ? "active" : ""} onClick={() => setDonutTab("payment")}>
-                    Thanh toán
-                  </button>
-                  <button type="button" className={donutTab === "status" ? "active" : ""} onClick={() => setDonutTab("status")}>
-                    Đặt phòng
-                  </button>
-                </div>
-              </div>
+                }
+              />
               <div className="rp-card-body">
                 {donutTab === "payment" ? (
                   <DonutBreakdown
@@ -628,12 +628,7 @@ export default function AdminReportsPage() {
           {/* Row 3: Top Room Types & Top Services */}
           <section className="rp-two-col">
             <div className="hc-card">
-              <div className="rp-card-head">
-                <div>
-                  <h2>Hiệu quả theo hạng phòng</h2>
-                  <div className="rp-card-sub">Theo số đêm phòng thực bán nằm trong kỳ</div>
-                </div>
-              </div>
+              <TableCardHeader icon="bi-building" title="Hiệu quả theo hạng phòng" subtitle="Theo số đêm phòng thực bán nằm trong kỳ" />
               <div className="rp-card-body">
                 {(report.topRoomTypes || []).length === 0 ? (
                   <div className="rp-empty">Chưa có đêm phòng nào được bán trong kỳ.</div>
@@ -662,12 +657,7 @@ export default function AdminReportsPage() {
             </div>
 
             <div className="hc-card">
-              <div className="rp-card-head">
-                <div>
-                  <h2>Top dịch vụ phát sinh</h2>
-                  <div className="rp-card-sub">Tổng hợp từ lịch sử sử dụng dịch vụ (loại trừ đơn hủy)</div>
-                </div>
-              </div>
+              <TableCardHeader icon="bi-cup-hot" title="Top dịch vụ phát sinh" subtitle="Tổng hợp từ lịch sử sử dụng dịch vụ (loại trừ đơn hủy)" />
               <div className="rp-card-body">
                 {(report.topServices || []).length === 0 ? (
                   <div className="rp-empty">Chưa có dịch vụ nào được sử dụng trong kỳ.</div>
@@ -700,12 +690,7 @@ export default function AdminReportsPage() {
           {/* Row 4: Operations & Cashier Shift summary */}
           {ops && (
             <section className="hc-card">
-              <div className="rp-card-head">
-                <div>
-                  <h2>Vận hành nội bộ &amp; Đối soát ca thu ngân</h2>
-                  <div className="rp-card-sub">Tỷ lệ hoàn thành, thời gian xử lý trung bình và độ khớp tiền mặt cuối ca</div>
-                </div>
-              </div>
+              <TableCardHeader icon="bi-activity" title="Vận hành nội bộ &amp; Đối soát ca thu ngân" subtitle="Tỷ lệ hoàn thành, thời gian xử lý trung bình và độ khớp tiền mặt cuối ca" />
               <div className="rp-card-body">
                 <div className="rp-ops-grid">
                   <div className="rp-ops-tile">
@@ -770,14 +755,9 @@ export default function AdminReportsPage() {
           )}
 
           {/* Row 5: Detailed Revenue Table */}
-          <section className="hc-card">
-            <div className="rp-card-head">
-              <div>
-                <h2>Bảng chi tiết doanh thu theo {report.granularity === "DAY" ? "ngày" : "tháng"}</h2>
-                <div className="rp-card-sub">Hiển thị toàn bộ các mốc thời gian trong kỳ để đối chiếu khi xuất CSV</div>
-              </div>
-            </div>
-            <div className="rp-card-body">
+          <section className="hc-card rp-table-card">
+            <TableCardHeader icon="bi-table" title={`Bảng chi tiết doanh thu theo ${report.granularity === "DAY" ? "ngày" : "tháng"}`} subtitle="Hiển thị toàn bộ các mốc thời gian trong kỳ để đối chiếu khi xuất CSV" />
+            <div className="rp-card-body is-flush">
               <Paginated items={report.revenueSeries || []} pageSize={10}>
                 {(pageItems) => (
                   <div className="hc-table-wrap">

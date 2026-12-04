@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from "react";
+import useConfirm from "../../components/common/useConfirm";
+import CheckoutModal from "../../components/common/CheckoutModal";
 import Modal from "../../components/common/Modal";
 import SelectMenu from "../../components/common/SelectMenu";
 import { apiCall, formatVND, getRoomTypeName, getRoomBasePrice, getRoomTypeId } from "../../services/api";
 import { useToast } from "../../contexts/ToastContext";
 import { useAuth } from "../../contexts/AuthContext";
 import Paginated from "../../components/common/TablePagination";
+import TableCardHeader from "../../components/common/TableCardHeader";
 
 const STATUS_META = {
   AVAILABLE: { label: "Trống", badge: "hc-badge-success" },
@@ -38,6 +41,7 @@ const STATUS_FORM_OPTIONS = [
 
 export default function AdminRoomsPage() {
   const { addToast } = useToast();
+  const [confirm, confirmModal] = useConfirm();
   const { hasRole } = useAuth();
   const canEditRoom = hasRole(["ADMIN", "MANAGER"]);
 
@@ -127,6 +131,12 @@ export default function AdminRoomsPage() {
     if (!form.roomNumber.trim() || !form.roomTypeId) {
       addToast("Vui lòng điền số phòng và chọn hạng phòng!", "warning");
       return;
+    }
+
+    // Restrictive action: taking a room out of service needs confirmation
+    const previousStatus = editRoomId ? rooms.find((r) => r.roomId === editRoomId)?.status : null;
+    if (form.status === "MAINTENANCE" && previousStatus !== "MAINTENANCE") {
+      if (!(await confirm({ title: "Chuyển phòng sang bảo trì", message: `Phòng ${form.roomNumber.trim()} sẽ chuyển sang trạng thái "Bảo trì" và không thể nhận khách cho đến khi được mở lại.`, confirmLabel: "Chuyển sang bảo trì" }))) return;
     }
 
     setSubmitting(true);
@@ -289,6 +299,67 @@ export default function AdminRoomsPage() {
     }
   };
 
+  // ---- Settle & check out the guest staying in a room (destructive: requires confirmation) ----
+  const [checkoutRoom, setCheckoutRoom] = useState(null);
+  const [checkoutBooking, setCheckoutBooking] = useState(null);
+  const [checkoutFolio, setCheckoutFolio] = useState(null);
+  const [loadingCheckout, setLoadingCheckout] = useState(false);
+  const [submittingCheckout, setSubmittingCheckout] = useState(false);
+
+  const closeCheckoutModal = () => {
+    if (submittingCheckout) return;
+    setCheckoutRoom(null);
+    setCheckoutBooking(null);
+    setCheckoutFolio(null);
+  };
+
+  const openCheckoutModal = async (room) => {
+    setCheckoutRoom(room);
+    setCheckoutBooking(null);
+    setCheckoutFolio(null);
+    setLoadingCheckout(true);
+    try {
+      const res = await apiCall(`/api/admin/rooms/${room.roomId}/bookings`, { silentError: true });
+      const stay = (Array.isArray(res?.data) ? res.data : []).find((b) => b.status === "CHECKED_IN");
+      if (!stay) {
+        addToast("Phòng này hiện không có khách đang lưu trú.", "warning");
+        setCheckoutRoom(null);
+        loadData();
+        return;
+      }
+      setCheckoutBooking(stay);
+      const folioRes = await apiCall(`/api/public/bookings/${encodeURIComponent(stay.bookingCode)}/folio`, { silentError: true });
+      if (folioRes?.success) setCheckoutFolio(folioRes.data);
+    } catch (err) {
+      addToast(err.message || "Không tải được thông tin lưu trú của phòng.", "error");
+      setCheckoutRoom(null);
+    } finally {
+      setLoadingCheckout(false);
+    }
+  };
+
+  const handleConfirmCheckout = async () => {
+    if (!checkoutRoom || submittingCheckout) return;
+    setSubmittingCheckout(true);
+    try {
+      const res = await apiCall(`/api/admin/rooms/${checkoutRoom.roomId}/force-checkout`, {
+        method: "POST",
+      });
+      if (res && res.success) {
+        addToast(res.message || "Đã quyết toán và trả phòng cho khách.", "success");
+        setSubmittingCheckout(false);
+        setCheckoutRoom(null);
+        setCheckoutBooking(null);
+        setCheckoutFolio(null);
+        loadData();
+      }
+    } catch (err) {
+      addToast(err.message || "Không thể quyết toán phòng này.", "error");
+    } finally {
+      setSubmittingCheckout(false);
+    }
+  };
+
   const filteredRooms = rooms.filter((r) => {
     const matchType = typeFilter === "ALL" || String(r.roomTypeId) === String(typeFilter);
     const matchStatus = statusFilter === "ALL" || r.status === statusFilter;
@@ -315,14 +386,14 @@ export default function AdminRoomsPage() {
       </div>
 
       <div className="hc-card">
-        <div className="hc-card-body u-row-ruled m-fields">
-          <div className="u-flex-200">
+        <TableCardHeader onRefresh={loadData} loading={loading}>
+          <div>
             <SelectMenu value={typeFilter} onChange={setTypeFilter} options={typeFilterOptions} ariaLabel="Lọc hạng phòng" icon="bi-layers" />
           </div>
-          <div className="u-flex-220">
+          <div>
             <SelectMenu value={statusFilter} onChange={setStatusFilter} options={STATUS_FILTER_OPTIONS} ariaLabel="Lọc trạng thái" icon="bi-funnel" />
           </div>
-        </div>
+        </TableCardHeader>
 
         {loading ? (
           <div className="hc-loading-spinner">
@@ -377,9 +448,14 @@ export default function AdminRoomsPage() {
                             </td>
                             <td className="col-actions">
                               <div className="row-actions" onClick={(e) => e.stopPropagation()}>
-                                {canEditRoom && r.status === "AVAILABLE" && (
-                                  <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" title="Sửa thông tin phòng trống" onClick={() => openEditModal(r)}>
+                                {canEditRoom && (r.status === "AVAILABLE" || r.status === "MAINTENANCE") && (
+                                  <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" title={r.status === "MAINTENANCE" ? "Sửa thông tin phòng đang bảo trì" : "Sửa thông tin phòng trống"} onClick={() => openEditModal(r)}>
                                     <i className="bi bi-pencil-square"></i> Sửa
+                                  </button>
+                                )}
+                                {canEditRoom && r.status === "OCCUPIED" && (
+                                  <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" title="Quyết toán và cho khách trả phòng ngay" onClick={() => openCheckoutModal(r)}>
+                                    <i className="bi bi-receipt"></i> Quyết toán
                                   </button>
                                 )}
                                 {r.status === "CLEANING" && (
@@ -606,6 +682,20 @@ export default function AdminRoomsPage() {
           </div>
         )}
       </Modal>
+
+      {/* Settle & force check-out (same modal as the front-desk check-out) */}
+      <CheckoutModal
+        isOpen={Boolean(checkoutRoom)}
+        onClose={closeCheckoutModal}
+        onConfirm={handleConfirmCheckout}
+        title={`Quyết toán & trả phòng — Phòng ${checkoutRoom?.roomNumber || ""}`}
+        subtitle={checkoutBooking ? `Đơn ${checkoutBooking.bookingCode}` : undefined}
+        guestName={checkoutBooking?.customerName}
+        loading={loadingCheckout || !checkoutBooking}
+        working={submittingCheckout}
+        folio={checkoutFolio}
+      />
+      {confirmModal}
     </div>
   );
 }

@@ -5,7 +5,7 @@ Nguồn đối chiếu: cơ sở dữ liệu `hotel_management` V4 (`schema_v4_c
 
 ## Nguyên tắc phân tách nguồn đã áp dụng
 
-1. **Hạng phòng, tiện nghi vật lý và dịch vụ** (`faq/general.md`, `faq/room-catalog.md`, `faq/booking-guide.md`, `services/usage-guide.md`): đối chiếu **100% với cơ sở dữ liệu** (`room_type` ID `1..4`, `service` ID `1..15`, `service_category` ID `1..4`, `loyalty_tier` / `tier_benefit`). Không tự thêm tiện ích vật lý chưa có trong cơ sở dữ liệu (như hồ bơi, phòng tập gym, bãi đỗ xe riêng).
+1. **Hạng phòng, tiện nghi vật lý và dịch vụ** (`faq/general.md`, `faq/room-catalog.md`, `faq/booking-guide.md`, `services/usage-guide.md`): đối chiếu **100% với cơ sở dữ liệu** (`room_type` ID `1..3`, `service` ID `1..15`, `service_category` ID `1..4`, `loyalty_tier` / `tier_benefit`). Không tự thêm tiện ích vật lý chưa có trong cơ sở dữ liệu (như hồ bơi, phòng tập gym, bãi đỗ xe riêng).
 2. **Chính sách vận hành & quy định lưu trú** (`policies/approved/pol-01..pol-10.md`): là quy định nghiệp vụ khách sạn (giờ nhận/trả phòng `14:00`/`12:00`, cọc `30%`, giữ chỗ `15 phút`, bậc hủy/hoàn cọc, quy định tuổi/trẻ em, mặc định không tiếp nhận thú cưng, khiếu nại và quyền riêng tư), đồng bộ các tham số hệ thống hiện có (`deposit-percentage=30`, `payment-timeout-minutes=15`, thuế `10%`, sức chứa hạng phòng và tên dịch vụ trong database).
 
 ## Danh sách 14 tài liệu Production (`SOURCES["production"]`)
