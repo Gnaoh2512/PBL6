@@ -1700,10 +1700,15 @@ Thực hiện trên nhánh mới `fix/ai-audit-hardening` sau khi kéo `origin/m
   - `FE`: thêm `createMessageId()` fallback cho môi trường non-HTTPS, thêm `.portal-tabbar` vào bộ tránh che của `AssistantWidget.jsx`, xóa CSS chết `.assistant-demo`/`.assistant-citations` và đồng bộ [assistant.spec.js](../../FE/e2e/assistant.spec.js) theo UI hiện tại.
   - `mobile-app`: bật `withCredentials: true` và dùng CSPRNG trong `assistantService.ts`, sửa trích xuất `CONVERSATION_NOT_FOUND` trong `ChatScreen.tsx`, và gọi best-effort `resetSession()` khi `logout()` trong `useAuthStore.ts`.
   - Đồng bộ docstring `gemini.py`, `ai-service/AGENTS.md`, `ai-service/README.md`, `BE/AGENTS.md`, `BE/README.local.md`.
-- **4. Bằng chứng kiểm thử tự động (offline, 2026-12-04)**:
-  - `ai-service`: `.\.venv\Scripts\python.exe -m pytest -q` → **`697 passed, 7 skipped, 0 failed`** (7 ca skip là Docker Qdrant opt-in), 1 warning Starlette/HTTPX đã biết.
-  - `ai-service`: `ruff check app tests/unit tests/integration` & `ruff format --check app tests/unit tests/integration` → **All checks passed, 113 files formatted**.
+- **4. Bằng chứng kiểm thử tự động (offline + E2E trình duyệt thật, 2026-12-04)**:
+  - Đã được người dùng cho phép chạy `npm ci` trong `FE/` (138 packages) và `mobile-app/` (711 packages) để kiểm chứng đầy đủ; đóng gói lại `BE/target-assistant-d1/pbl6-0.0.1-SNAPSHOT.jar` (`-Plocal-h2`).
+  - `ai-service`: `.\.venv\Scripts\python.exe -m pytest -q` → **`697 passed, 7 skipped, 0 failed`** (7 ca skip là Docker Qdrant opt-in do Docker Desktop chưa bật), 1 warning Starlette/HTTPX đã biết.
+  - `ai-service`: `ruff check` & `ruff format --check` trên `app tests/unit tests/integration` → **All checks passed, 113 files formatted**; `pip check` → **No broken requirements found**.
+  - `ai-service`: `tests/evaluation/run_d4_eval.py` → **`80/80 passed`** (`dev=47/47`, `held_out=33/33`, `p50=54.51ms`, `p95=201.68ms`); `azure_bay_preflight --contract azure-bay.contract.json` → **`LOCAL_ARTIFACTS_VALID` (7/7 PASS)**.
   - `BE`: `BE\mvnw.cmd -f BE\pom.xml -Dtest="Assistant*" test -q` → **PASS (`exit code 0`)**.
-  - `FE`: `npm --prefix FE run test -- --run` → **`AssistantWidget.test.jsx` 10/10 pass, `api.test.js` 2/2 pass**, `oxlint` **0 errors** (ghi nhận 1 suite ngoài phạm vi AI là `notificationStream.test.js` thiếu package `@microsoft/fetch-event-source` mới từ `origin/main` do chưa chạy `npm ci`).
+  - `FE`: `npm --prefix FE run test -- --run` → **`22 passed (22)` (6/6 test files)**; `oxlint` → **0 errors**; `npm --prefix FE run build -- --outDir dist-assistant-check` → **PASS (`5.51s`)**.
+  - `FE` Playwright E2E: sửa [serve_d1_fake.py](../tests/integration/serve_d1_fake.py) hỗ trợ `TurnPlan` (D2–D4), chỉnh chiều cao `.assistant-panel` ở [AssistantWidget.css](../../FE/src/components/assistant/AssistantWidget.css) tránh che nút **"Đặt phòng"** trên header ở `1280×720`, đồng bộ [assistant.spec.js](../../FE/e2e/assistant.spec.js) → **`npm --prefix FE run test:e2e`: `3 passed (33.9s)`** (FastAPI `:18006` + Spring Boot `:19090` + React `:3000`).
+  - `mobile-app`: sửa kiểu `useRef<React.ComponentRef<typeof ScrollView>>` trong [ChatScreen.tsx](../../mobile-app/src/screens/customer/ChatScreen.tsx) cho React Native 0.88 → `tsc --noEmit` đạt **0 lỗi TypeScript** trên toàn bộ các file AI (`ChatScreen.tsx`, `assistantService.ts`, `useAuthStore.ts`; các lỗi TS còn lại thuộc 3 file ngoài phạm vi AI là `HomeScreen.tsx`, `NotificationInboxModal.tsx`, `Motion.tsx`).
+  - Tạo file tài liệu hướng dẫn & README dạng HTML tự chạy offline tại [ai-service/README.html](../README.html).
 - **Giới hạn còn mở**:
-  - Chưa chạy live Gemini / Docker Qdrant rebuild cho corpus production 14 tài liệu, chưa chạy Playwright E2E browser live và chưa cài `node_modules` trong `mobile-app` nên thay đổi mobile chỉ được kiểm tra tĩnh.
+  - Docker Desktop chưa bật nên chưa chạy 7 test Qdrant Docker opt-in và chưa chạy `vector_cli rebuild --mode production --allow-embedding-api`; chưa chạy gọi live Gemini batch trên bộ 14 tài liệu production.

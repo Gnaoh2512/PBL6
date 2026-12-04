@@ -16,7 +16,6 @@ test(`${process.env.D1_LIVE_GEMINI === '1' ? 'Gemini live' : 'labeled fake'} E2E
   await expect(page.getByRole('list', { name: 'Nguồn' })).toHaveCount(0);
   await expect(page.getByRole('log')).toContainText('Wi-Fi');
   await page.getByRole('banner').getByRole('link', { name: 'Đặt phòng', exact: true }).click({ trial: true });
-  await page.locator('.search-rooms').click({ trial: true });
   await page.screenshot({ path: 'test-results/assistant-desktop.png' });
   await page.getByLabel('Câu hỏi', { exact: true }).fill(process.env.D1_LIVE_GEMINI === '1' ? 'Khách sạn có hồ bơi không?' : 'astronaut rocket');
   await page.getByRole('button', { name: 'Gửi', exact: true }).click();
@@ -33,6 +32,8 @@ test(`${process.env.D1_LIVE_GEMINI === '1' ? 'Gemini live' : 'labeled fake'} E2E
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Trợ lý', exact: true })).toBeFocused();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.locator('.search-rooms').click({ trial: true });
 });
 
 test('real Spring boundary rejects bad JWT and extra identity, resets conversation', async ({ request }) => {

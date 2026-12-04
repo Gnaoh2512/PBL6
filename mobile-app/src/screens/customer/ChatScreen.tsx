@@ -66,7 +66,7 @@ export default function ChatScreen() {
   const [error, setError] = useState('');
   const conversation = useRef<string | null>(null);
   const request = useRef<AbortController | null>(null);
-  const list = useRef<ScrollView>(null);
+  const list = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const pending = useRef(false);
   const active = useRef(true);
 

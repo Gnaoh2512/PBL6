@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Azure Bay AI Service — Tài liệu &amp; Hướng dẫn Vận hành</title>
+  <style>
+    :root {
+      --bg: #f6fafb;
+      --surface: #ffffff;
+      --surface-alt: #edf5f7;
+      --border: #d4e4e8;
+      --text: #152b33;
+      --text-muted: #4b6873;
+      --primary: #1b5c69;
+      --primary-light: #247280;
+      --primary-soft: #e3f1f4;
+      --accent: #c9861f;
+      --accent-soft: #fff6e5;
+      --ok: #1b7a4b;
+      --ok-soft: #e6f6ee;
+      --warn: #9a5b08;
+      --warn-soft: #fef4e3;
+      --danger: #a52834;
+      --danger-soft: #fcecee;
+      --code-bg: #132229;
+      --code-text: #e7f3f6;
+      --shadow: 0 6px 24px rgba(15, 48, 58, 0.07);
+      --radius: 10px;
+      --sidebar-w: 272px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1a1f;
+      --surface: #15242b;
+      --surface-alt: #1b2f38;
+      --border: #26404c;
+      --text: #e7f2f5;
+      --text-muted: #9ab5bf;
+      --primary: #4db3c7;
+      --primary-light: #6cc5d6;
+      --primary-soft: rgba(77, 179, 199, 0.14);
+      --accent: #e8aa46;
+      --accent-soft: rgba(232, 170, 70, 0.14);
+      --ok: #55d191;
+      --ok-soft: rgba(85, 209, 145, 0.14);
+      --warn: #f0b44c;
+      --warn-soft: rgba(240, 180, 76, 0.14);
+      --danger: #f27480;
+      --danger-soft: rgba(242, 116, 128, 0.14);
+      --code-bg: #0a1216;
+      --code-text: #dceef2;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.65;
+    }
+
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Top bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 24px;
+      background: linear-gradient(135deg, #164c57 0%, #226b79 100%);
+      color: #ffffff;
+      box-shadow: 0 2px 14px rgba(10, 36, 44, 0.22);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.96);
+      color: #1b5c69;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: 0.04em;
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .brand-sub {
+      font-size: 12px;
+      opacity: 0.85;
+    }
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .pill-status {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      color: #fff;
+      white-space: nowrap;
+    }
+    .btn-ghost {
+      border: 1px solid rgba(255, 255, 255, 0.34);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.22); }
+
+    /* Layout */
+    .layout {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      max-width: 1380px;
+      margin: 0 auto;
+    }
+
+    .sidebar {
+      position: sticky;
+      top: 61px;
+      height: calc(100vh - 61px);
+      overflow-y: auto;
+      padding: 22px 16px 32px 20px;
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .sidebar h4 {
+      margin: 14px 0 6px;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .sidebar h4:first-child { margin-top: 0; }
+    .nav-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .nav-list a {
+      display: block;
+      padding: 7px 10px;
+      border-radius: 7px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-list a:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+      text-decoration: none;
+    }
+    .nav-list a.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .content {
+      padding: 28px 36px 72px;
+      min-width: 0;
+    }
+
+    /* Hero */
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px 28px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: 28px;
+      line-height: 1.25;
+      color: var(--text);
+    }
+    .hero p {
+      margin: 0 0 18px;
+      color: var(--text-muted);
+      max-width: 820px;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+    }
+    .kpi {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+    }
+    .kpi-label {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+    .kpi-val {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-top: 2px;
+    }
+    .kpi-note {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Sections */
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 78px;
+    }
+    section h2 {
+      margin: 0 0 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 20px;
+      color: var(--text);
+    }
+    section h3 {
+      margin: 20px 0 8px;
+      font-size: 16px;
+      color: var(--primary);
+    }
+    p { margin: 8px 0 12px; }
+    ul, ol { margin: 6px 0 14px; padding-left: 22px; }
+    li { margin: 4px 0; }
+
+    /* Badges & Callouts */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      vertical-align: middle;
+    }
+    .badge-ok { background: var(--ok-soft); color: var(--ok); }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); }
+    .badge-info { background: var(--primary-soft); color: var(--primary); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+
+    .callout {
+      border-left: 4px solid var(--primary);
+      background: var(--primary-soft);
+      padding: 12px 16px;
+      border-radius: 0 8px 8px 0;
+      margin: 14px 0;
+      font-size: 14px;
+    }
+    .callout.warn { border-left-color: var(--accent); background: var(--accent-soft); }
+    .callout.ok { border-left-color: var(--ok); background: var(--ok-soft); }
+    .callout.danger { border-left-color: var(--danger); background: var(--danger-soft); }
+    .callout strong { display: inline-block; margin-bottom: 2px; }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 12px 0 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    tr:last-child td { border-bottom: 0; }
+
+    /* Code blocks */
+    code {
+      font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      font-size: 0.89em;
+      background: var(--surface-alt);
+      color: var(--primary);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+    .code-block {
+      position: relative;
+      margin: 12px 0 16px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--code-bg);
+      color: var(--code-text);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 12px;
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 12px;
+      color: #a9c4cd;
+    }
+    .copy-btn {
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.08);
+      color: #e7f3f6;
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.18); }
+    pre {
+      margin: 0;
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      font-size: inherit;
+    }
+
+    /* Architecture diagram */
+    .diagram-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px;
+      overflow-x: auto;
+      margin: 14px 0;
+    }
+    .diagram-box svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+
+    /* Cards grid */
+    .cards-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+      margin: 12px 0;
+    }
+    .mini-card {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+    }
+    .mini-card h4 {
+      margin: 0 0 6px;
+      font-size: 14.5px;
+      color: var(--primary);
+    }
+    .mini-card p { margin: 0; font-size: 13.5px; color: var(--text-muted); }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      border: 1px solid transparent;
+      border-bottom: 0;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 8px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      border-radius: 8px 8px 0 0;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: var(--border);
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+      padding: 18px 0 0;
+    }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar {
+        position: static;
+        height: auto;
+        border-right: 0;
+        border-bottom: 1px solid var(--border);
+        padding: 14px 18px;
+      }
+      .nav-list { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+      .content { padding: 18px 16px 56px; }
+    }
+
+    @media print {
+      .topbar, .sidebar, .copy-btn { display: none !important; }
+      .layout { display: block; }
+      section, .hero { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">AB</div>
+      <div>
+        <div class="brand-title">AZURE BAY · AI SERVICE</div>
+        <div class="brand-sub">Tài liệu Kiến trúc, Cài đặt &amp; Runbook Vận hành (D1–D4 + Multi-Intent)</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span class="pill-status">Cập nhật: 2026-12-04</span>
+      <button class="btn-ghost" id="themeToggle" type="button">Đổi giao diện Sáng / Tối</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" aria-label="Mục lục">
+      <h4>Tổng quan</h4>
+      <ul class="nav-list">
+        <li><a href="#overview">1. Giới thiệu &amp; Trạng thái</a></li>
+        <li><a href="#architecture">2. Kiến trúc &amp; Luồng dữ liệu</a></li>
+        <li><a href="#structure">3. Cấu trúc thư mục</a></li>
+      </ul>
+      <h4>Cài đặt &amp; Khởi chạy</h4>
+      <ul class="nav-list">
+        <li><a href="#quickstart">4. Cài đặt nhanh (Python)</a></li>
+        <li><a href="#runbook">5. Runbook Production &amp; Demo</a></li>
+        <li><a href="#flags">6. Biến môi trường &amp; Kill Switches</a></li>
+      </ul>
+      <h4>Hợp đồng &amp; An toàn</h4>
+      <ul class="nav-list">
+        <li><a href="#api">7. API nội bộ &amp; Hành vi</a></li>
+        <li><a href="#knowledge">8. Corpus 14 tài liệu &amp; Gate</a></li>
+        <li><a href="#security">9. Ranh giới bảo mật &amp; Observability</a></li>
+      </ul>
+      <h4>Kiểm thử &amp; Sự cố</h4>
+      <ul class="nav-list">
+        <li><a href="#testing">10. Kiểm thử &amp; Bằng chứng mới nhất</a></li>
+        <li><a href="#troubleshooting">11. Xử lý sự cố thường gặp</a></li>
+      </ul>
+    </aside>
+
+    <main class="content">
+      <div class="hero" id="overview">
+        <h1>Azure Bay — Hotel Concierge AI Service</h1>
+        <p>
+          Dịch vụ trợ lý khách sạn chạy bằng <strong>Python / FastAPI</strong>, kết hợp
+          <strong>Hybrid RAG (SQLite FTS5 + Qdrant)</strong>, <strong>Phase 3 Verification Gate</strong>
+          và <strong>Spring Boot Read-Only Tool Broker</strong> để hỗ trợ khách hỏi đáp FAQ, tìm phòng trống/giá phòng,
+          dịch vụ, tra cứu đơn đặt phòng cá nhân khi đăng nhập và đối chiếu chính sách khách sạn.
+        </p>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Phạm vi triển khai</div>
+            <div class="kpi-val">D1 – D4</div>
+            <div class="kpi-note">FAQ + Tools + Booking + Multi-intent</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Production Corpus</div>
+            <div class="kpi-val">14 tài liệu</div>
+            <div class="kpi-note">60 chunks · 49 facts · 38 rules</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Kiểm thử Offline</div>
+            <div class="kpi-val">697 passed</div>
+            <div class="kpi-note">D4 eval 80/80 · E2E 3/3</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Ngân sách mỗi lượt</div>
+            <div class="kpi-val">20s / 8k in</div>
+            <div class="kpi-note">Tối đa 4 tools · 2 batches · 2k out</div>
+          </div>
+        </div>
+      </div>
+
+      <section>
+        <h2>1. Tóm tắt trạng thái hiện tại</h2>
+        <ul>
+          <li><span class="badge badge-ok">Đã triển khai</span> <strong>D1 (Verified FAQ)</strong>: Hybrid retrieval (BM25 FTS5 + Qdrant RRF), Phase 3 Verification Gate bắt buộc (<code>FactSelectionProposal</code> gọn &amp; <code>CandidateDraft</code> v2), máy tính giả định cọc phía host (<code>D-A14</code>), không có nhánh free-form bypass.</li>
+          <li><span class="badge badge-ok">Đã triển khai</span> <strong>D2 (Business Tools chỉ đọc)</strong>: <code>search_rooms</code>, <code>list_services</code> thực thi in-process tại Spring Boot qua <code>AssistantToolBroker</code>, render tất định không gọi thêm LLM.</li>
+          <li><span class="badge badge-ok">Đã triển khai</span> <strong>D3 (Booking cá nhân)</strong>: <code>list_my_bookings</code>, <code>get_my_booking</code> khóa chặt theo principal <code>ROLE_CUSTOMER</code> + khóa ngoại <code>Customer.account.accountId</code>, thống nhất mã <code>NOT_FOUND</code> chống oracle.</li>
+          <li><span class="badge badge-ok">Đã triển khai</span> <strong>D4 &amp; Multi-intent</strong>: <code>booking_with_policy</code>, <code>rooms_and_services</code>, <code>policy_and_rooms</code> qua <code>ContinuationStore</code> single-use (TTL ≤ 120s), khóa host-owned <code>payload.message</code> cho <code>QuestionBinding</code>.</li>
+          <li><span class="badge badge-ok">Đã triển khai</span> <strong>Corpus Production 14 tài liệu</strong>: Đã đối chiếu 100% với <code>dummy_data.sql</code> và đóng gói đặc tả nguồn <code>knowledge/policies/approved/policy-catalog-spec.json</code> để tái tạo catalog <code>azure-bay-production-2026-12-02-v1</code> độc lập trên máy sạch/CI.</li>
+          <li><span class="badge badge-warn">Còn mở trước Go-Live</span> Rebuild Qdrant hybrid cho corpus production 14 tài liệu, benchmark live Gemini dài hạn (hạn mức HTTP 429 ở Free Tier) và ký nghiệm thu production chính thức.</li>
+        </ul>
+      </section>
+
+      <section id="architecture">
+        <h2>2. Kiến trúc &amp; Luồng dữ liệu</h2>
+        <p>
+          Nguyên tắc cốt lõi: <strong>Spring Boot sở hữu xác thực, quyền sở hữu booking, MySQL, giá và tồn phòng.</strong>
+          <code>ai-service</code> tuyệt đối không kết nối MySQL, không nhận JWT khách hàng, không dùng SDK LLM nặng hay LangChain — chỉ giao tiếp qua REST API nội bộ có xác thực token riêng.
+        </p>
+
+        <div class="diagram-box" aria-label="Sơ đồ luồng yêu cầu AI Service">
+          <svg viewBox="0 0 960 280" width="940" height="274" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#247280" />
+              </marker>
+            </defs>
+            <!-- Nodes -->
+            <rect x="16" y="40" width="150" height="74" rx="10" fill="#1b5c69" />
+            <text x="91" y="70" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">Web / Mobile UI</text>
+            <text x="91" y="90" fill="#d5eef2" font-size="11" text-anchor="middle">React Widget · Expo</text>
+
+            <rect x="210" y="25" width="205" height="104" rx="10" fill="#ffffff" stroke="#1b5c69" stroke-width="2" />
+            <text x="312" y="52" fill="#1b5c69" font-size="13" font-weight="700" text-anchor="middle">Spring Boot (:9090)</text>
+            <text x="312" y="72" fill="#3a5964" font-size="11" text-anchor="middle">JWT Auth · Origin · Cookie</text>
+            <text x="312" y="89" fill="#3a5964" font-size="11" text-anchor="middle">AssistantOrchestrator</text>
+            <text x="312" y="106" fill="#3a5964" font-size="11" text-anchor="middle">AssistantToolBroker (Read-only)</text>
+
+            <rect x="462" y="25" width="215" height="104" rx="10" fill="#ffffff" stroke="#247280" stroke-width="2" />
+            <text x="569" y="52" fill="#1b5c69" font-size="13" font-weight="700" text-anchor="middle">FastAPI AI Service (:8006)</text>
+            <text x="569" y="72" fill="#3a5964" font-size="11" text-anchor="middle">Service Auth · 128 KiB Cap</text>
+            <text x="569" y="89" fill="#3a5964" font-size="11" text-anchor="middle">TurnPlan · ContinuationStore</text>
+            <text x="569" y="106" fill="#3a5964" font-size="11" text-anchor="middle">Phase 3 Verification Gate</text>
+
+            <rect x="728" y="20" width="210" height="58" rx="9" fill="#e3f1f4" stroke="#247280" stroke-width="1.5" />
+            <text x="833" y="45" fill="#152b33" font-size="12.5" font-weight="700" text-anchor="middle">Gemini REST (HTTPX)</text>
+            <text x="833" y="63" fill="#4b6873" font-size="11" text-anchor="middle">countTokens + generateContent</text>
+
+            <rect x="728" y="96" width="210" height="64" rx="9" fill="#e3f1f4" stroke="#247280" stroke-width="1.5" />
+            <text x="833" y="122" fill="#152b33" font-size="12.5" font-weight="700" text-anchor="middle">Hybrid Retrieval (RRF)</text>
+            <text x="833" y="141" fill="#4b6873" font-size="11" text-anchor="middle">SQLite FTS5 + Qdrant (:6333)</text>
+
+            <rect x="210" y="182" width="205" height="72" rx="9" fill="#fff6e5" stroke="#c9861f" stroke-width="1.5" />
+            <text x="312" y="210" fill="#6b4408" font-size="12.5" font-weight="700" text-anchor="middle">MySQL (:3306)</text>
+            <text x="312" y="230" fill="#7d5618" font-size="11" text-anchor="middle">Phòng · Giá · Dịch vụ · Booking</text>
+
+            <rect x="462" y="182" width="215" height="72" rx="9" fill="#e6f6ee" stroke="#1b7a4b" stroke-width="1.5" />
+            <text x="569" y="208" fill="#145c38" font-size="12.5" font-weight="700" text-anchor="middle">Approved Knowledge</text>
+            <text x="569" y="227" fill="#206d45" font-size="11" text-anchor="middle">14 tài liệu duyệt · SHA-256 Pin</text>
+            <text x="569" y="242" fill="#206d45" font-size="10.5" text-anchor="middle">Catalog &amp; Source Receipts</text>
+
+            <!-- Arrows -->
+            <line x1="166" y1="77" x2="208" y2="77" stroke="#247280" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrow)" />
+            <line x1="415" y1="77" x2="460" y2="77" stroke="#247280" stroke-width="2" marker-end="url(#arrow)" marker-start="url(#arrow)" />
+            <line x1="677" y1="54" x2="725" y2="49" stroke="#247280" stroke-width="2" marker-end="url(#arrow)" />
+            <line x1="677" y1="104" x2="725" y2="124" stroke="#247280" stroke-width="2" marker-end="url(#arrow)" />
+            <line x1="312" y1="129" x2="312" y2="179" stroke="#c9861f" stroke-width="2" marker-end="url(#arrow)" />
+            <line x1="569" y1="129" x2="569" y2="179" stroke="#1b7a4b" stroke-width="2" marker-end="url(#arrow)" />
+          </svg>
+        </div>
+
+        <div class="cards-2">
+          <div class="mini-card">
+            <h4>Luồng FAQ / Chính sách (D1)</h4>
+            <p>Phân loại ý định → Truy xuất Hybrid RRF (tối đa 3 evidence) → Host <code>QuestionBinding</code> → Gemini đề xuất Fact IDs → Deterministic Verification Gate kiểm tra span/hash/qualifier → Canonical Renderer phát câu trả lời + trích dẫn thật.</p>
+          </div>
+          <div class="mini-card">
+            <h4>Luồng Business / Booking Tools (D2–D4)</h4>
+            <p>FastAPI đề xuất <code>tool_calls</code> + <code>continuationId</code> single-use → Spring kiểm tra quyền &amp; gọi service MySQL in-process → Trả DTO tối thiểu về <code>resume</code> → FastAPI render tất định (không gọi LLM) hoặc ghép chính sách qua Verification Gate.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="structure">
+        <h2>3. Cấu trúc thư mục <code>ai-service/</code></h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Đường dẫn</th><th>Trách nhiệm chính</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>app/main.py</code>, <code>app/api/boundary.py</code></td><td>FastAPI factory (tắt Swagger/OpenAPI), ASGI middleware xác thực token trước khi đọc body, giới hạn 128 KiB, `/health`, `/ready`, `/internal/assistant/turn`, dependency latch.</td></tr>
+              <tr><td><code>app/settings.py</code>, <code>app/indexing.py</code></td><td>Đọc cấu hình bằng <code>pydantic-settings</code> với <code>SecretStr</code> + <code>hide_input_in_errors=True</code>. Không có cờ giả lập readiness.</td></tr>
+              <tr><td><code>app/orchestration/</code></td><td>Điều phối <code>faq.py</code>, <code>tools.py</code>, <code>continuations.py</code> (single-use TTL) và thư mục con <code>verification/</code> (catalog, questions, gate, calculator, renderer, runtime).</td></tr>
+              <tr><td><code>app/ingestion/</code></td><td>Build snapshot offline allowlisted: <code>snapshot.py</code> (BM25 SQLite FTS5), <code>documents.py</code> (chunking + YAML unique-key), <code>vector_pipeline.py</code> &amp; <code>vector_cli.py</code> (paired FTS5 + Qdrant).</td></tr>
+              <tr><td><code>app/retrieval/</code></td><td><code>index.py</code> (FTS5 bigrams tiếng Việt), <code>hybrid.py</code> (chạy song song BM25 thread + vector search), <code>fusion.py</code> (rank-only RRF).</td></tr>
+              <tr><td><code>app/providers/</code></td><td><code>gemini.py</code> (HTTPX REST + bounded transient retry 429/503 + <code>thinkingConfig</code>), <code>retrieval_http.py</code> (embedding &amp; Qdrant async), <code>http_timing.py</code> (trace bounded).</td></tr>
+              <tr><td><code>app/diagnostics.py</code></td><td>Logger JSON ra <code>stderr</code> chỉ cho phép enum/số đo — tuyệt đối không ghi prompt, PII, JWT, URL hay traceback.</td></tr>
+              <tr><td><code>knowledge/</code></td><td>14 tài liệu production đã duyệt (<code>faq/</code>, <code>services/</code>, <code>policies/approved/</code> + <code>policy-catalog-spec.json</code>) và bản <code>policies/publication-draft/</code> giữ cho regression <code>demo_synthetic</code>.</td></tr>
+              <tr><td><code>tests/</code></td><td>38 file unit test + 14 file integration test (chặn toàn bộ socket mạng ngoài qua <code>conftest.py</code>), <code>evaluation/</code> (bộ 80 ca D4, production catalog builder).</td></tr>
+              <tr><td><code>docs/</code></td><td>Bộ tài liệu chuyên sâu: <a href="docs/architecture.md">architecture.md</a>, <a href="docs/API.md">API.md</a>, <a href="docs/GROUNDING.md">GROUNDING.md</a>, <a href="docs/HYBRID.md">HYBRID.md</a>, <a href="docs/INGESTION.md">INGESTION.md</a>, <a href="docs/PROCESS.md">PROCESS.md</a>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="quickstart">
+        <h2>4. Cài đặt nhanh (Windows / PowerShell)</h2>
+        <p>Yêu cầu tối thiểu: <strong>Python 3.12+</strong> (đã kiểm thử chuẩn trên <strong>Python 3.13.10</strong>). Mọi lệnh dưới đây chạy từ thư mục <code>ai-service/</code>.</p>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span>PowerShell — Tạo virtualenv, cài dependency khóa phiên bản &amp; tạo .env</span>
+            <button class="copy-btn" type="button">Copy</button>
+          </div>
+          <pre><code>cd ai-service
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.lock
+Copy-Item settings.example.env .env</code></pre>
+        </div>
+
+        <div class="callout warn">
+          <strong>Lưu ý cấu hình bí mật:</strong> File <code>.env</code> đã nằm trong <code>.gitignore</code>, tuyệt đối không commit lên Git.
+          Đặt <code>AI_SERVICE_AUTH_TOKEN</code> là chuỗi ngẫu nhiên 1–512 ký tự ASCII in được (không có khoảng trắng), khớp với <code>AI_SERVICE_AUTH_TOKEN</code> của Spring Boot — <strong>không dùng JWT khách hàng</strong>.
+        </div>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span>PowerShell — Khởi chạy FastAPI (chỉ bind loopback)</span>
+            <button class="copy-btn" type="button">Copy</button>
+          </div>
+          <pre><code>.\.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8006</code></pre>
+        </div>
+
+        <p>Sau khi khởi chạy, kiểm tra sức khỏe tiến trình và trạng thái sẵn sàng:</p>
+        <div class="code-block">
+          <div class="code-header">
+            <span>PowerShell — Kiểm tra /health và /ready</span>
+            <button class="copy-btn" type="button">Copy</button>
+          </div>
+          <pre><code>Invoke-RestMethod http://127.0.0.1:8006/health
+Invoke-RestMethod http://127.0.0.1:8006/ready</code></pre>
+        </div>
+      </section>
+
+      <section id="runbook">
+        <h2>5. Runbook vận hành: Production vs. Demo Synthetic</h2>
+
+        <div class="tabs" role="tablist">
+          <button class="tab-btn active" type="button" data-tab="prod-bm25">Production (BM25 — Gọn, không cần Qdrant)</button>
+          <button class="tab-btn" type="button" data-tab="prod-hybrid">Production (Hybrid — FTS5 + Qdrant)</button>
+          <button class="tab-btn" type="button" data-tab="demo-local">Demo Synthetic (Local MySQL + Qdrant)</button>
+        </div>
+
+        <div class="tab-panel active" id="prod-bm25">
+          <p>Phù hợp triển khai nhanh không cần Docker Qdrant nhưng vẫn bật đủ 14 tài liệu đã duyệt và Phase 3 Verification Gate (49 facts / 38 rules).</p>
+          <div class="code-block">
+            <div class="code-header">
+              <span>1. Build snapshot BM25 &amp; Production Grounding Catalog (tái tạo độc lập từ Git)</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre><code>.\.venv\Scripts\python.exe -X utf8 -B -m tests.evaluation.build_production_catalog --retrieval-mode bm25 --force</code></pre>
+          </div>
+          <p>Lệnh trên in ra JSON chứa <code>snapshot_path</code>, <code>catalog_path</code>, <code>catalog_sha256</code>, <code>sources_path</code>, <code>sources_sha256</code>. Điền vào <code>ai-service/.env</code>:</p>
+          <div class="code-block">
+            <div class="code-header">
+              <span>2. Cấu hình mẫu ai-service/.env cho Production BM25</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre><code>AI_SERVICE_AUTH_TOKEN=&lt;shared-secret-token&gt;
+GEMINI_API_KEY=&lt;your-gemini-api-key&gt;
+GEMINI_MODEL=gemini-3.6-flash
+GEMINI_THINKING_LEVEL=MINIMAL
+GEMINI_TRANSIENT_RETRIES=1
+AI_CORPUS_MODE=production
+AI_RETRIEVAL_MODE=bm25
+AI_INDEX_PATH=.local/assistant-index/production/&lt;snapshot_id&gt;
+AI_GROUNDING={"catalog_path":".local/grounding/production/azure-bay-production-2026-12-02-v1/catalog.json","catalog_sha256":"&lt;catalog_sha256&gt;","sources_path":".local/grounding/production/azure-bay-production-2026-12-02-v1/sources.json","sources_sha256":"&lt;sources_sha256&gt;","authorities":["user-azure-bay"],"proposal_mode":"fact_selection"}</code></pre>
+          </div>
+          <div class="callout warn">
+            <strong>Tránh bẫy cấu hình:</strong> Khi đặt <code>AI_CORPUS_MODE=production</code>, phải xóa hoặc giữ mặc định <code>AI_DEMO_SOURCE_PACK=d1_fixture</code>. Nếu để sót <code>AI_DEMO_SOURCE_PACK=academic_policies</code> trong <code>.env</code>, service sẽ từ chối khởi chạy (fail-closed).
+          </div>
+        </div>
+
+        <div class="tab-panel" id="prod-hybrid">
+          <p>Kết hợp tìm kiếm từ khóa FTS5 và ngữ nghĩa vector qua Qdrant (RRF).</p>
+          <div class="code-block">
+            <div class="code-header">
+              <span>1. Khởi chạy Qdrant (chỉ bind loopback 127.0.0.1:6333)</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre><code>docker compose -f compose.qdrant.yaml up -d</code></pre>
+          </div>
+          <div class="code-block">
+            <div class="code-header">
+              <span>2. Build Paired Index (gọi Gemini Embeddings API) &amp; Hybrid Grounding Catalog</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre><code>.\.venv\Scripts\python.exe -B -m app.ingestion.vector_cli rebuild --mode production --allow-embedding-api
+.\.venv\Scripts\python.exe -X utf8 -B -m tests.evaluation.build_production_catalog --retrieval-mode hybrid --release azure-bay-production-hybrid-v1 --force</code></pre>
+          </div>
+          <p>Đặt <code>AI_CORPUS_MODE=production</code>, <code>AI_RETRIEVAL_MODE=hybrid</code> và cập nhật <code>AI_GROUNDING</code> bằng hash mới in ra ở bước 2.</p>
+        </div>
+
+        <div class="tab-panel" id="demo-local">
+          <p>Chế độ Academic Demo (chỉ được Spring Boot chấp nhận khi chạy với <code>SPRING_PROFILES_ACTIVE=local</code>).</p>
+          <div class="code-block">
+            <div class="code-header">
+              <span>1. Kiểm tra preflight contract Azure Bay demo</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre><code>docker compose -f compose.qdrant.yaml up -d
+.\.venv\Scripts\python.exe -B -m app.azure_bay_preflight --contract azure-bay.contract.json</code></pre>
+          </div>
+          <div class="code-block">
+            <div class="code-header">
+              <span>2. Khởi chạy toàn bộ 3 tiến trình (AI Service :8006, Spring :9090, FE :3000)</span>
+              <button class="copy-btn" type="button">Copy</button>
+            </div>
+            <pre><code># Terminal 1 — AI Service
+cd ai-service
+.\.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8006
+
+# Terminal 2 — Spring Boot (BE)
+cd BE
+$env:SPRING_PROFILES_ACTIVE="local"
+$env:AI_ASSISTANT_ENABLED="true"
+$env:AI_CORPUS_MODE="demo_synthetic"
+$env:AI_SERVICE_AUTH_TOKEN="&lt;same-token&gt;"
+.\mvnw.cmd spring-boot:run
+
+# Terminal 3 — Frontend (FE)
+cd FE
+$env:VITE_ASSISTANT_ENABLED="true"
+npm run dev</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <section id="flags">
+        <h2>6. Biến môi trường &amp; Kill Switches</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Tầng</th><th>Biến / Property</th><th>Mặc định</th><th>Mô tả &amp; Tác dụng</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Spring (<code>BE</code>)</td><td><code>AI_ASSISTANT_ENABLED</code></td><td><code>false</code></td><td>Công tắc tổng bật/tắt <code>/api/assistant/*</code>. Tắt nhanh trả <code>503 AI_NOT_CONFIGURED</code>.</td></tr>
+              <tr><td>Spring (<code>BE</code>)</td><td><code>AI_BUSINESS_TOOLS_ENABLED</code></td><td><code>true</code></td><td>Bật/tắt D2 business tools (<code>search_rooms</code>, <code>list_services</code>).</td></tr>
+              <tr><td>Spring (<code>BE</code>)</td><td><code>AI_BOOKING_TOOLS_ENABLED</code></td><td><code>true</code></td><td>Bật/tắt D3/D4 booking tools cá nhân (<code>list_my_bookings</code>, <code>get_my_booking</code>, <code>booking_with_policy</code>).</td></tr>
+              <tr><td>Spring (<code>BE</code>)</td><td><code>AI_CORPUS_MODE</code></td><td><code>production</code></td><td><code>demo_synthetic</code> chỉ được phép khi Spring bật profile <code>local</code>.</td></tr>
+              <tr><td>FastAPI (<code>AI</code>)</td><td><code>AI_SERVICE_AUTH_TOKEN</code></td><td><em>Bắt buộc</em></td><td>Token chia sẻ nội bộ Spring ↔ FastAPI (1–512 ký tự ASCII in được).</td></tr>
+              <tr><td>FastAPI (<code>AI</code>)</td><td><code>GEMINI_API_KEY</code> / <code>GEMINI_MODEL</code></td><td><code>gemini-3.1-flash-lite</code></td><td>Khóa &amp; model Gemini REST (khuyến nghị <code>gemini-3.6-flash</code> + <code>GEMINI_THINKING_LEVEL=MINIMAL</code>).</td></tr>
+              <tr><td>FastAPI (<code>AI</code>)</td><td><code>GEMINI_TRANSIENT_RETRIES</code></td><td><code>0</code> (0..2)</td><td>Số lần retry có giới hạn cho lỗi tạm thời <code>HTTP 429</code> / <code>503</code> (tôn trọng <code>Retry-After</code> ≤ 5s).</td></tr>
+              <tr><td>FastAPI (<code>AI</code>)</td><td><code>AI_DEPENDENCY_LATCH_COOLDOWN_S</code></td><td><code>0.0</code></td><td>Thời gian tự hồi phục <code>/ready</code> sau lỗi dependency (<code>0</code> = giữ not-ready tới khi restart).</td></tr>
+              <tr><td>React (<code>FE</code>)</td><td><code>VITE_ASSISTANT_ENABLED</code></td><td><em>Bật (ẩn khi =<code>false</code>)</em></td><td>Ẩn/hiện widget góc dưới bên phải (luôn tự ẩn tại <code>/admin*</code> và <code>/staff*</code>).</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="api">
+        <h2>7. Hợp đồng API nội bộ &amp; Mã trạng thái</h2>
+        <p>Tất cả endpoint của FastAPI chỉ phục vụ nội bộ cho Spring Boot; Swagger/OpenAPI bị tắt hoàn toàn.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Endpoint / Tình huống</th><th>HTTP</th><th>Mã / Phản hồi</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>GET /health</code></td><td><code>200</code></td><td><code>{"status": "alive"}</code> — kiểm tra tiến trình còn sống.</td></tr>
+              <tr><td><code>GET /ready</code></td><td><code>200</code> / <code>503</code></td><td>Chỉ trả <code>200 ready</code> khi cấu hình, index, catalog/receipts và startup probe Gemini hợp lệ &amp; không bị dependency latch.</td></tr>
+              <tr><td><code>POST /internal/assistant/turn</code> thiếu token cấu hình</td><td><code>503</code></td><td><code>AI_NOT_CONFIGURED</code> (kiểm tra trước khi đọc body).</td></tr>
+              <tr><td>Thiếu/sai <code>Bearer</code> token hoặc gửi nhầm JWT khách</td><td><code>401</code></td><td><code>UNAUTHORIZED</code> (so sánh bằng <code>secrets.compare_digest</code>).</td></tr>
+              <tr><td>Body JSON lỗi cú pháp / sai schema / lệch <code>X-Request-ID</code></td><td><code>400</code> / <code>422</code></td><td><code>INVALID_JSON</code> hoặc <code>VALIDATION_ERROR</code> (không phản chiếu dữ liệu đầu vào).</td></tr>
+              <tr><td>Body vượt 128 KiB (kể cả chunked transfer)</td><td><code>413</code></td><td><code>PAYLOAD_TOO_LARGE</code>.</td></tr>
+              <tr><td><code>phase="start"</code> hợp lệ</td><td><code>200</code></td><td>Trả <code>kind="final"</code> (FAQ có trích dẫn / abstention / clarification) hoặc <code>kind="tool_calls"</code> + <code>continuationId</code>.</td></tr>
+              <tr><td><code>phase="resume"</code> hợp lệ</td><td><code>200</code></td><td>Tiêu thụ nguyên tử <code>ContinuationStore</code> single-use → render tất định hoặc ghép chính sách qua Verification Gate.</td></tr>
+              <tr><td><code>resume</code> sai ID / replay / hết TTL 120s / lệch turn</td><td><code>409</code></td><td><code>CONTINUATION_NOT_FOUND</code>.</td></tr>
+              <tr><td>Lỗi giao thức / vượt ngân sách / hết hạn 20s</td><td><code>502</code> / <code>503</code> / <code>504</code></td><td><code>AI_PROTOCOL_ERROR</code> (<code>retryable=false</code>), <code>BUDGET_EXCEEDED</code> (<code>retryable=false</code>), <code>DEADLINE_EXCEEDED</code> (<code>retryable=true</code>).</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="knowledge">
+        <h2>8. Corpus Production 14 tài liệu &amp; Verification Gate</h2>
+        <p>
+          Danh sách allowlist <code>SOURCES["production"]</code> gồm đúng <strong>14 tài liệu đã duyệt</strong> (<code>approved: true</code>, <code>approved_by: "user-azure-bay"</code>, <code>effective_from: 2026-12-02</code>, <code>synthetic: false</code>), tạo ra <strong>60 chunks</strong>, <strong>49 facts</strong> và <strong>38 question rules</strong>:
+        </p>
+        <div class="cards-2">
+          <div class="mini-card">
+            <h4>4 tài liệu Danh mục gắn Database (<code>dummy_data.sql</code> V4)</h4>
+            <p>
+              <code>knowledge/faq/general.md</code> · <code>room-catalog.md</code> · <code>booking-guide.md</code> · <code>knowledge/services/usage-guide.md</code>.<br />
+              Khớp 4 hạng phòng (<code>Standard</code>, <code>Deluxe</code>, <code>Suite</code>, <code>VIP</code>), 15 dịch vụ active, 4 hạng Loyalty (<code>Seashell</code>, <code>Starfish</code>, <code>Coral</code>, <code>Pearl</code>). Không bịa đặt tiện ích không có trong DB (hồ bơi, phòng gym, bãi đỗ xe → tự động fail-closed <code>insufficient_evidence</code>).
+            </p>
+          </div>
+          <div class="mini-card">
+            <h4>10 tài liệu Chính sách vận hành chính thức</h4>
+            <p>
+              <code>knowledge/policies/approved/pol-01-booking.md</code> → <code>pol-10-privacy.md</code> cùng đặc tả tái tạo <code>policy-catalog-spec.json</code>.<br />
+              Bao phủ đặt phòng, giữ chỗ 15 phút, giờ nhận/trả phòng (14:00/12:00), cọc 30%, thuế GTGT 10%, hủy/hoàn cọc, trẻ em, thú cưng, dịch vụ lưu trú, khiếu nại và lưu trữ dữ liệu.
+            </p>
+          </div>
+        </div>
+        <div class="callout ok">
+          <strong>Nguyên tắc không bịa đặt của Phase 3 Gate:</strong> Mọi câu trả lời FAQ đều đi qua <code>bind_question(catalog, payload.message)</code> phía host (không tin <code>policyQuery</code> do LLM viết lại), kiểm tra span Unicode &amp; SHA-256 trước khi <code>renderer.py</code> xuất văn bản từ template đã duyệt.
+        </div>
+      </section>
+
+      <section id="security">
+        <h2>9. Ranh giới bảo mật &amp; Observability</h2>
+        <ul>
+          <li><strong>Cách ly định danh &amp; dữ liệu khách:</strong> Spring xác thực JWT, kiểm tra <code>Origin</code>, gắn cookie <code>HttpOnly/SameSite=Lax</code> <code>assistant_session</code>, lọc PII trước khi trả DTO và không bao giờ gửi JWT hay mã hóa đơn nhạy cảm sang Python/Gemini/Qdrant.</li>
+          <li><strong>Chống prompt injection &amp; giả mạo thẻ:</strong> <code>AssistantOrchestrator</code> chỉ lắp ráp <code>cards</code> từ Turn Ledger do Spring tự thực thi và chỉ cho phép <code>actions</code> trong allowlist (<code>open_room_search</code>, <code>open_services</code>, <code>open_login</code>).</li>
+          <li><strong>Diagnostics ẩn danh (<code>stderr</code> JSON):</strong>
+            <ul>
+              <li><code>ai_service.diagnostics</code>: chỉ xuất <code>diagnostic_id</code>, <code>operation</code>, <code>phase</code>, <code>provider_method</code>, <code>outcome</code>, <code>duration_ms</code>, <code>remaining_budget_ms</code>, <code>http_status</code>, <code>error_category</code>.</li>
+              <li><code>ai_service.http_timing</code>: tối đa 32 samples, queue 128 records non-blocking, không đọc <code>info</code> hay dump header/body.</li>
+              <li>Spring <code>AssistantController</code> &amp; <code>AssistantOrchestrator</code>: ghi audit log tối giản (<code>requestId</code>, <code>auth</code>, <code>tool</code>, <code>outcome</code>, <code>errorCode</code>, <code>durationMs</code>) — không ghi nội dung tin nhắn hay JWT.</li>
+            </ul>
+          </li>
+        </ul>
+      </section>
+
+      <section id="testing">
+        <h2>10. Lệnh kiểm thử &amp; Bằng chứng xác minh (2026-12-04)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Hạng mục</th><th>Lệnh đã chạy</th><th>Kết quả thực tế</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>AI Service Unit &amp; Integration</strong></td>
+                <td><code>.\.venv\Scripts\python.exe -m pytest -q</code></td>
+                <td><span class="badge badge-ok">697 passed, 0 failed</span> (7 skip: Docker Qdrant opt-in)</td>
+              </tr>
+              <tr>
+                <td><strong>AI Service Lint &amp; Format</strong></td>
+                <td><code>ruff check</code> &amp; <code>ruff format --check</code></td>
+                <td><span class="badge badge-ok">PASS (113/113 files)</span> · <code>pip check</code> sạch</td>
+              </tr>
+              <tr>
+                <td><strong>D4 Offline Evaluation (80 ca)</strong></td>
+                <td><code>tests/evaluation/run_d4_eval.py</code></td>
+                <td><span class="badge badge-ok">80/80 passed</span> (dev 47/47, held_out 33/33, p50=54.5ms, p95=201.7ms)</td>
+              </tr>
+              <tr>
+                <td><strong>Azure Bay Preflight</strong></td>
+                <td><code>python -m app.azure_bay_preflight --contract azure-bay.contract.json</code></td>
+                <td><span class="badge badge-ok">LOCAL_ARTIFACTS_VALID (7/7)</span></td>
+              </tr>
+              <tr>
+                <td><strong>Spring Boot Assistant Tests</strong></td>
+                <td><code>BE\mvnw.cmd -f BE\pom.xml -Dtest="Assistant*" test</code></td>
+                <td><span class="badge badge-ok">PASS (exit code 0)</span> + đóng gói JAR <code>local-h2</code> OK</td>
+              </tr>
+              <tr>
+                <td><strong>FE Vitest, Lint &amp; Build</strong></td>
+                <td><code>npm --prefix FE run test -- --run</code> · <code>lint</code> · <code>build</code></td>
+                <td><span class="badge badge-ok">22/22 passed (6/6 files)</span> · 0 lỗi oxlint · build 5.51s</td>
+              </tr>
+              <tr>
+                <td><strong>Playwright Browser E2E</strong></td>
+                <td><code>npm --prefix FE run test:e2e</code> (FastAPI + Spring + React)</td>
+                <td><span class="badge badge-ok">3/3 passed (33.9s)</span></td>
+              </tr>
+              <tr>
+                <td><strong>Mobile AI TypeScript</strong></td>
+                <td><code>mobile-app\node_modules\.bin\tsc.cmd --noEmit</code></td>
+                <td><span class="badge badge-ok">0 lỗi TS</span> ở <code>ChatScreen.tsx</code>, <code>assistantService.ts</code>, <code>useAuthStore.ts</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="code-block">
+          <div class="code-header">
+            <span>PowerShell — Bộ lệnh kiểm chứng toàn diện từ gốc repository</span>
+            <button class="copy-btn" type="button">Copy</button>
+          </div>
+          <pre><code># 1. AI Service (tests + lint + 80-case D4 eval)
+Set-Location ai-service
+.\.venv\Scripts\ruff.exe check app tests/unit tests/integration
+.\.venv\Scripts\ruff.exe format --check app tests/unit tests/integration
+.\.venv\Scripts\python.exe -m pytest -q
+$env:PYTHONPATH=".;tests;tests/unit"
+.\.venv\Scripts\python.exe tests/evaluation/run_d4_eval.py
+
+# 2. Backend Assistant tests &amp; local-h2 JAR
+Set-Location ..
+BE\mvnw.cmd -f BE\pom.xml -Dtest="Assistant*" test
+BE\mvnw.cmd -f BE\pom.xml -Plocal-h2 "-Dassistant.build.directory=target-assistant-d1" -DskipTests package
+
+# 3. Frontend unit + lint + Playwright E2E
+npm --prefix FE run test -- --run
+npm --prefix FE run lint
+npm --prefix FE run test:e2e</code></pre>
+        </div>
+      </section>
+
+      <section id="troubleshooting">
+        <h2>11. Xử lý sự cố thường gặp</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Triệu chứng / Mã lỗi</th><th>Nguyên nhân phổ biến</th><th>Cách khắc phục</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>GET /ready</code> trả <code>503 not_ready</code></td>
+                <td>Thiếu/sai hash <code>AI_GROUNDING</code>, sai <code>AI_DEMO_SOURCE_PACK</code> khi chạy <code>production</code>, Qdrant chưa bật (hybrid), hoặc startup probe Gemini lỗi.</td>
+                <td>Kiểm tra <code>checks</code> trong JSON trả về (<code>configuration</code>, <code>llm</code>, <code>retrieval</code>), đọc JSON log trên <code>stderr</code> và đảm bảo không để <code>AI_DEMO_SOURCE_PACK=academic_policies</code> ở mode <code>production</code>.</td>
+              </tr>
+              <tr>
+                <td><code>503 AI_NOT_CONFIGURED</code></td>
+                <td><code>AI_ASSISTANT_ENABLED</code> ở Spring đang là <code>false</code> hoặc thiếu <code>AI_SERVICE_AUTH_TOKEN</code>.</td>
+                <td>Bật <code>AI_ASSISTANT_ENABLED=true</code> ở Spring và cấu hình cùng <code>AI_SERVICE_AUTH_TOKEN</code> ở cả BE lẫn <code>ai-service/.env</code>.</td>
+              </tr>
+              <tr>
+                <td><code>401 UNAUTHORIZED</code> / <code>AI_AUTH_FAILED</code></td>
+                <td>Token nội bộ giữa Spring và FastAPI không khớp.</td>
+                <td>Đồng bộ lại <code>AI_SERVICE_AUTH_TOKEN</code> (chú ý biến môi trường hệ điều hành ghi đè file <code>.env</code>).</td>
+              </tr>
+              <tr>
+                <td><code>403 FORBIDDEN</code> từ trình duyệt / Mobile</td>
+                <td>Header <code>Origin</code> chưa nằm trong <code>assistant.origins</code> của Spring.</td>
+                <td>Thêm domain/origin hợp lệ vào <code>assistant.origins</code> trong cấu hình Spring Boot.</td>
+              </tr>
+              <tr>
+                <td><code>404 CONVERSATION_NOT_FOUND</code> hoặc <code>409 CONTINUATION_NOT_FOUND</code></td>
+                <td>Restart server (session in-memory bị xóa), đổi tài khoản đăng nhập, hoặc hết TTL (30 phút session / 120 giây continuation).</td>
+                <td>Bắt đầu lượt chat mới; FE và Mobile đã tự reset <code>conversationId = null</code> khi nhận <code>CONVERSATION_NOT_FOUND</code>.</td>
+              </tr>
+              <tr>
+                <td><code>503 DEPENDENCY_UNAVAILABLE</code> (HTTP 429)</td>
+                <td>Hết hạn mức Gemini Free Tier.</td>
+                <td>Đặt <code>GEMINI_TRANSIENT_RETRIES=1</code>, dùng khóa/gói trả phí, hoặc đặt <code>AI_DEPENDENCY_LATCH_COOLDOWN_S=5.0</code> để tự hồi phục sau cooldown.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer>
+        Azure Bay Hotel Management System (PBL6) · <code>ai-service/README.html</code> · Tài liệu tự chạy offline, không phụ thuộc CDN ngoài.
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    // Dark / light theme toggle with localStorage persistence
+    (function () {
+      const root = document.documentElement;
+      const btn = document.getElementById("themeToggle");
+      try {
+        const saved = localStorage.getItem("azure-bay-ai-docs-theme");
+        if (saved === "dark" || saved === "light") root.setAttribute("data-theme", saved);
+      } catch (_) {}
+      btn.addEventListener("click", function () {
+        const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        root.setAttribute("data-theme", next);
+        try { localStorage.setItem("azure-bay-ai-docs-theme", next); } catch (_) {}
+      });
+
+      // Runbook tabs
+      const tabBtns = document.querySelectorAll(".tab-btn");
+      const tabPanels = document.querySelectorAll(".tab-panel");
+      tabBtns.forEach(function (b) {
+        b.addEventListener("click", function () {
+          const target = b.getAttribute("data-tab");
+          tabBtns.forEach(function (x) { x.classList.toggle("active", x === b); });
+          tabPanels.forEach(function (p) { p.classList.toggle("active", p.id === target); });
+        });
+      });
+
+      // Copy code buttons
+      document.querySelectorAll(".copy-btn").forEach(function (button) {
+        button.addEventListener("click", function () {
+          const pre = button.closest(".code-block").querySelector("pre");
+          const text = pre ? pre.innerText : "";
+          if (!navigator.clipboard) return;
+          navigator.clipboard.writeText(text).then(function () {
+            const old = button.textContent;
+            button.textContent = "Đã copy!";
+            setTimeout(function () { button.textContent = old; }, 1400);
+          });
+        });
+      });
+
+      // Active sidebar link on scroll
+      const links = Array.from(document.querySelectorAll(".nav-list a"));
+      const sections = links
+        .map(function (a) { return document.querySelector(a.getAttribute("href")); })
+        .filter(Boolean);
+      const observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          const id = "#" + entry.target.id;
+          links.forEach(function (a) { a.classList.toggle("active", a.getAttribute("href") === id); });
+        });
+      }, { rootMargin: "-20% 0px -65% 0px" });
+      sections.forEach(function (sec) { observer.observe(sec); });
+    })();
+  </script>
+</body>
+</html>
