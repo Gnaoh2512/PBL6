@@ -6,6 +6,7 @@ import { apiCall, formatVND, getCategoryName, getCategoryTone } from "../../serv
 import { useToast } from "../../contexts/ToastContext";
 import SearchInput from "../../components/common/SearchInput";
 import Paginated from "../../components/common/TablePagination";
+import TableCardHeader from "../../components/common/TableCardHeader";
 
 export default function AdminServicesPage() {
   const { addToast } = useToast();
@@ -217,19 +218,12 @@ export default function AdminServicesPage() {
       </div>
 
       <div className="hc-card">
-        <div className="hc-card-body u-row-ruled m-fields">
-          <SearchInput
-            type="search"
-            wrapStyle={{ flex: "1 1 280px" }}
-            placeholder="Tìm theo tên dịch vụ..."
-            aria-label="Tìm dịch vụ"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-          <div style={{ flex: "0 0 240px" }}>
+        <TableCardHeader onRefresh={loadData} loading={loading}>
+          <SearchInput type="search" wrapClassName="tc-grow" placeholder="Tìm theo tên dịch vụ..." aria-label="Tìm dịch vụ" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+          <div>
             <SelectMenu value={categoryFilter} onChange={setCategoryFilter} options={categoryFilterOptions} ariaLabel="Lọc danh mục" icon="bi-funnel" />
           </div>
-        </div>
+        </TableCardHeader>
 
         {loading ? (
           <div className="hc-loading-spinner">

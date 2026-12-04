@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { apiCall, formatDateTime } from "../../services/api";
-import "../../components/common/SearchInput.css";
+import SearchInput from "../../components/common/SearchInput";
+import TableCardHeader from "../../components/common/TableCardHeader";
 import SelectMenu from "../../components/common/SelectMenu";
 import Paginated from "../../components/common/TablePagination";
 import { roleLabel } from "../../utils/labels";
@@ -135,15 +136,10 @@ export default function AdminActivityLogPage() {
 
   return (
     <main className="ops-page">
-      <div className="hc-page-title" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 16 }}>
+      <div className="hc-page-title">
         <div>
           <h2>Nhật Ký Hoạt Động Toàn Hệ Thống (Audit Logs)</h2>
           <p>Truy vết chi tiết mọi thao tác của Quản trị viên, Nhân viên và Khách hàng trên tất cả các phân hệ.</p>
-        </div>
-        <div className="u-row-10">
-          <button className="hc-btn hc-btn-primary" type="button" onClick={loadLogs} disabled={loading}>
-            <i className="bi bi-arrow-clockwise" /> Làm mới dữ liệu
-          </button>
         </div>
       </div>
 
@@ -154,31 +150,12 @@ export default function AdminActivityLogPage() {
       )}
 
       <section className="hc-card">
-        <div className="hc-card-header">
-          <div className="m-fields" style={{ display: "flex", gap: "12px", flexWrap: "wrap", width: "100%", justifyContent: "space-between", alignItems: "center" }}>
-            <div style={{ position: "relative", minWidth: "320px", flex: 1, maxWidth: "450px" }}>
-              <i className="bi bi-search" style={{ position: "absolute", left: "12px", top: "10px", color: "var(--hc-text-muted)" }}></i>
-              <input
-                type="text"
-                className="hc-input"
-                style={{ paddingLeft: "36px", height: "38px", fontSize: "13px" }}
-                placeholder="Tìm theo người thực hiện, hành động, phòng, mã đơn..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
-
-            <div style={{ width: "220px" }}>
-              <SelectMenu
-                ariaLabel="Lọc phân hệ"
-                icon="bi-funnel"
-                value={moduleFilter}
-                onChange={setModuleFilter}
-                options={availableModules.map((m) => ({ value: m, label: m === "ALL" ? "Tất cả phân hệ" : m }))}
-              />
-            </div>
+        <TableCardHeader onRefresh={loadLogs} loading={loading}>
+          <SearchInput type="search" wrapClassName="tc-grow" placeholder="Tìm theo người thực hiện, hành động, phòng, mã đơn..." aria-label="Tìm nhật ký" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+          <div>
+            <SelectMenu ariaLabel="Lọc phân hệ" icon="bi-funnel" value={moduleFilter} onChange={setModuleFilter} options={availableModules.map((m) => ({ value: m, label: m === "ALL" ? "Tất cả phân hệ" : m }))} />
           </div>
-        </div>
+        </TableCardHeader>
 
         <div className="hc-card-body flush">
           {loading ? (

@@ -6,6 +6,7 @@ import Modal from "../../components/common/Modal";
 import SelectMenu from "../../components/common/SelectMenu";
 import SearchInput from "../../components/common/SearchInput";
 import Paginated from "../../components/common/TablePagination";
+import TableCardHeader from "../../components/common/TableCardHeader";
 
 const TIER_COLORS = {
   SEASHELL: "#94a3b8",
@@ -157,6 +158,18 @@ export default function AdminLoyaltyPage() {
       // silent
     }
   }, []);
+
+  // Reloads ONLY the customer table (tiers are kept as they are)
+  const [customersLoading, setCustomersLoading] = useState(false);
+  const loadCustomers = useCallback(async () => {
+    setCustomersLoading(true);
+    setLoadError("");
+    const [customersRes] = await Promise.allSettled([apiCall("/api/admin/loyalty/customers", { silentError: true })]);
+    const c = readList(customersRes, "Không thể tải danh sách khách hàng.");
+    setCustomers(c.list.map((row) => normalizeCustomer(row, tiers[0])));
+    setLoadError(c.error || "");
+    setCustomersLoading(false);
+  }, [tiers]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -556,9 +569,6 @@ export default function AdminLoyaltyPage() {
           <h2>Quản Lý Chương Trình Loyalty</h2>
           <p>Xem hạng thành viên, điểm tích lũy và điều chỉnh điểm thưởng cho khách hàng.</p>
         </div>
-        <button type="button" className="hc-btn hc-btn-outline" onClick={loadData} disabled={loading}>
-          <i className="bi bi-arrow-clockwise"></i> Làm mới
-        </button>
       </div>
 
       {/* Tier Overview Cards */}
@@ -608,30 +618,14 @@ export default function AdminLoyaltyPage() {
              CARD 1: DANH SÁCH KHÁCH HÀNG
              ========================================================================= */}
           <div className="hc-card">
-            <div className="hc-card-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--hc-border-light)" }}>
+            <TableCardHeader icon="bi-people" title="Danh sách Khách hàng" onRefresh={loadCustomers} loading={customersLoading}>
+              <SearchInput type="search" wrapClassName="tc-grow" placeholder="Tên, SĐT, email, số giấy tờ, quốc tịch, hạng..." aria-label="Tìm kiếm hội viên" value={search} onChange={(e) => setSearch(e.target.value)} />
               <div>
-                <h3 className="hc-card-title" style={{ margin: 0, fontSize: "15px", fontWeight: 700 }}>
-                  <i className="bi bi-people u-text-primary u-mr-6"></i>
-                  Danh sách Khách hàng
-                </h3>
-              </div>
-            </div>
-
-            <div className="hc-card-body u-row-ruled m-fields">
-              <SearchInput
-                type="search"
-                wrapClassName="u-flex-240"
-                placeholder="Tên, SĐT, email, số giấy tờ, quốc tịch, hạng..."
-                aria-label="Tìm kiếm hội viên"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-              <div className="u-flex-220">
                 <SelectMenu value={tierFilter} onChange={setTierFilter} options={tierFilterOptions} ariaLabel="Lọc hạng thành viên" icon="bi-funnel" />
               </div>
-            </div>
+            </TableCardHeader>
 
-            {loadError && !loading && (
+            {loadError && !loading && !customersLoading && (
               <div
                 role="alert"
                 style={{
@@ -653,7 +647,7 @@ export default function AdminLoyaltyPage() {
               </div>
             )}
 
-            {loading ? (
+            {loading || customersLoading ? (
               <div className="hc-loading-spinner">
                 <div className="hc-spinner"></div>
               </div>
@@ -742,42 +736,25 @@ export default function AdminLoyaltyPage() {
              Nằm ngay bên dưới danh sách Khách hàng theo đúng yêu cầu đề bài
              ========================================================================= */}
           <div className="hc-card">
-            <div className="hc-card-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px", borderBottom: "1px solid var(--hc-border-light)" }}>
-              <div>
-                <h3 className="hc-card-title" style={{ margin: "0 0 4px", fontSize: "15px", fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}>
-                  <i className="bi bi-gift u-text-primary"></i>
-                  Đặc quyền hội viên
-                </h3>
-                <span style={{ fontSize: "12.5px", color: "var(--hc-text-muted)" }}>
-                  Cấu hình các ưu đãi, giảm giá phòng và dịch vụ miễn phí tự động theo hạng thành viên.
-                </span>
-              </div>
-              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={loadBenefits} disabled={benefitsLoading} title="Làm mới đặc quyền">
-                  <i className={`bi bi-arrow-clockwise${benefitsLoading ? " admin-schedule-spin" : ""}`}></i> Làm mới
-                </button>
+            <TableCardHeader
+              icon="bi-gift"
+              title="Đặc quyền hội viên"
+              onRefresh={loadBenefits}
+              loading={benefitsLoading}
+              actions={
                 <button type="button" className="hc-btn hc-btn-primary hc-btn-sm" onClick={openCreateBenefit}>
                   <i className="bi bi-plus-lg"></i> Thêm đặc quyền
                 </button>
-              </div>
-            </div>
-
-            {/* Filter Toolbar for Benefits */}
-            <div className="hc-card-body m-fields" style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap", borderBottom: "1px solid var(--hc-border-light)", background: "var(--hc-bg-subtle, #f8fafc)" }}>
-              <SearchInput
-                type="search"
-                wrapClassName="u-flex-200"
-                placeholder="Tìm tên đặc quyền, dịch vụ, mô tả..."
-                value={benefitSearch}
-                onChange={(e) => setBenefitSearch(e.target.value)}
-              />
-              <div style={{ flex: "0 1 180px", minWidth: 160 }}>
+              }
+            >
+              <SearchInput type="search" wrapClassName="tc-grow" placeholder="Tìm tên đặc quyền, dịch vụ, mô tả..." value={benefitSearch} onChange={(e) => setBenefitSearch(e.target.value)} />
+              <div>
                 <SelectMenu value={benefitTierFilter} onChange={setBenefitTierFilter} options={benefitTierFilterOptions} ariaLabel="Lọc theo hạng" icon="bi-gem" />
               </div>
-              <div style={{ flex: "0 1 200px", minWidth: 170 }}>
+              <div>
                 <SelectMenu value={benefitTypeFilter} onChange={setBenefitTypeFilter} options={benefitTypeFilterOptions} ariaLabel="Lọc theo loại" icon="bi-funnel" />
               </div>
-            </div>
+            </TableCardHeader>
 
             {/* Benefits Table */}
             {benefitsLoading ? (

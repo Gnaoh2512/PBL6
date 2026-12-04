@@ -9,7 +9,10 @@ import com.example.pbl6.dto.service.ServiceUsageResponse;
 import com.example.pbl6.service.CustomerBillingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -20,6 +23,9 @@ import java.util.List;
 public class PublicBillingController {
 
     private final CustomerBillingService billingService;
+
+    @Value("${hotel.demo.simulate-enabled:false}")
+    private boolean simulateEnabled;
 
     /**
      * Lấy danh mục dịch vụ (Ẩm thực, Nước uống, Giặt ủi...)
@@ -37,9 +43,13 @@ public class PublicBillingController {
      */
     @PostMapping("/services/order")
     public ResponseEntity<ApiResponse<ServiceUsageResponse>> orderInStayService(
-            @Valid @RequestBody ServiceOrderRequest request
+            @Valid @RequestBody ServiceOrderRequest request,
+            Authentication authentication
     ) {
-        ServiceUsageResponse response = billingService.orderInStayService(request, "GUEST_ONLINE");
+        String actor = (authentication != null && authentication.isAuthenticated())
+                ? authentication.getName()
+                : "GUEST_ONLINE";
+        ServiceUsageResponse response = billingService.orderInStayService(request, actor);
         return ResponseEntity.ok(ApiResponse.ok("Gọi dịch vụ phòng thành công! Dịch vụ đã được ghi nhận vào hóa đơn.", response));
     }
 
@@ -48,10 +58,23 @@ public class PublicBillingController {
      */
     @GetMapping("/bookings/{bookingCode}/folio")
     public ResponseEntity<ApiResponse<LiveFolioResponse>> getLiveFolio(
-            @PathVariable String bookingCode
+            @PathVariable String bookingCode,
+            Authentication authentication
     ) {
         LiveFolioResponse folio = billingService.getLiveFolio(bookingCode);
+        boolean isAuthenticated = authentication != null && authentication.isAuthenticated();
+        if (!isAuthenticated && folio != null && folio.getCustomerPhone() != null) {
+            folio.setCustomerPhone(maskPhone(folio.getCustomerPhone()));
+        }
         return ResponseEntity.ok(ApiResponse.ok("Tra cứu hóa đơn lưu trú thành công", folio));
+    }
+
+    private static String maskPhone(String phone) {
+        String trimmed = phone.trim();
+        if (trimmed.length() <= 5 || "N/A".equalsIgnoreCase(trimmed)) {
+            return trimmed;
+        }
+        return trimmed.substring(0, 3) + "****" + trimmed.substring(trimmed.length() - 3);
     }
 
     /**
@@ -61,6 +84,9 @@ public class PublicBillingController {
     public ResponseEntity<ApiResponse<LiveFolioResponse>> simulateSettlement(
             @PathVariable String bookingCode
     ) {
+        if (!simulateEnabled) {
+            throw new AccessDeniedException("Chức năng giả lập tất toán chỉ khả dụng ở môi trường phát triển/demo");
+        }
         SettlementRequest request = SettlementRequest.builder()
                 .paymentMethod("BANK_TRANSFER")
                 .note("Giả lập thanh toán tất toán qua VietQR Ngân hàng")

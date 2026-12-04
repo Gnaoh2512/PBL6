@@ -4,8 +4,10 @@ import { useToast } from "../../contexts/ToastContext";
 import { useAuth } from "../../contexts/AuthContext";
 import useConfirm from "../../components/common/useConfirm";
 import SelectMenu from "../../components/common/SelectMenu";
+import SearchInput from "../../components/common/SearchInput";
 import Modal from "../../components/common/Modal";
 import Paginated from "../../components/common/TablePagination";
+import TableCardHeader from "../../components/common/TableCardHeader";
 import { SERVICE_STATUS_LABEL } from "../../utils/labels";
 
 const STATUS_META = {
@@ -26,6 +28,12 @@ const STATUS_OPTIONS = [
 ];
 
 const CLOSED_STATUSES = ["COMPLETED", "CANCELED", "CANCELLED"];
+
+const ASSIGNMENT_OPTIONS = [
+  { value: "ALL", label: "Mọi phân công" },
+  { value: "UNASSIGNED", label: "Chưa có người nhận" },
+  { value: "ASSIGNED", label: "Đã có người nhận" },
+];
 
 
 // Accept the timestamp names used by both Java DTOs and SQL-oriented responses.
@@ -52,11 +60,13 @@ const sortRequestsNewestFirst = (items) =>
     return timeB - timeA;
   });
 
-export default function StaffRequestsPage() {
+export default function StaffRequestsPage({ embedded = false }) {
   const { addToast } = useToast();
   const [confirm, confirmModal] = useConfirm();
   const [requests, setRequests] = useState([]);
   const [status, setStatus] = useState("PENDING"); // default: yêu cầu đang chờ tiếp nhận
+  const [search, setSearch] = useState("");
+  const [assignment, setAssignment] = useState("ALL");
   const [loading, setLoading] = useState(true);
   const [workingId, setWorkingId] = useState(null);
   const { hasRole } = useAuth();
@@ -105,6 +115,14 @@ export default function StaffRequestsPage() {
   useEffect(() => {
     loadRequests();
   }, [loadRequests]);
+
+  const filteredRequests = requests.filter((r) => {
+    const q = search.trim().toLowerCase();
+    if (q && !`${r.roomNumber || ""} ${r.serviceName || ""} ${r.customerName || ""} ${r.bookingCode || ""} ${r.note || ""} ${r.assignedToStaff || ""}`.toLowerCase().includes(q)) return false;
+    if (assignment === "UNASSIGNED" && (r.assignedToId || r.assignedToStaff)) return false;
+    if (assignment === "ASSIGNED" && !(r.assignedToId || r.assignedToStaff)) return false;
+    return true;
+  });
 
   const updateRequest = async (request, action) => {
     setWorkingId(request.serviceRequestId);
@@ -199,39 +217,40 @@ export default function StaffRequestsPage() {
   ];
 
   return (
-    <div className="ops-page">
-      <div className="hc-page-title u-text-left">
-        <h2>Yêu cầu dịch vụ</h2>
-        <p>Tiếp nhận, xử lý và hoàn tất các yêu cầu từ khách lưu trú.</p>
-      </div>
-
-      <div className="hc-card">
-        <div className="hc-card-header">
-          <div className="hc-card-title">
-            <i className="bi bi-bell text-primary u-mr-8"></i>
-            Danh sách yêu cầu
-          </div>
-          <div className="m-fields" style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}>
-            <div style={{ minWidth: "200px" }}>
-              <SelectMenu value={status} onChange={setStatus} options={STATUS_OPTIONS} ariaLabel="Lọc trạng thái" icon="bi-funnel" />
-            </div>
-            <button type="button" className="hc-btn hc-btn-outline" onClick={loadRequests} disabled={loading}>
-              <i className="bi bi-arrow-clockwise"></i> Làm mới
-            </button>
+    <div className={`ops-page${embedded ? " ops-embedded" : ""}`}>
+      {!embedded && (
+        <div className="hc-page-title">
+          <div>
+            <h2>Yêu cầu dịch vụ</h2>
+            <p>Tiếp nhận, xử lý và hoàn tất các yêu cầu từ khách lưu trú.</p>
           </div>
         </div>
+      )}
+
+      <div className="hc-card">
+        <TableCardHeader onRefresh={loadRequests} loading={loading}>
+          <SearchInput type="search" wrapClassName="tc-grow" placeholder="Tìm theo phòng, dịch vụ, khách, mã đặt phòng..." aria-label="Tìm yêu cầu dịch vụ" value={search} onChange={(e) => setSearch(e.target.value)} />
+          <div>
+            <SelectMenu value={status} onChange={setStatus} options={STATUS_OPTIONS} ariaLabel="Lọc trạng thái" icon="bi-funnel" />
+          </div>
+          {!isServiceStaff && (
+            <div>
+              <SelectMenu value={assignment} onChange={setAssignment} options={ASSIGNMENT_OPTIONS} ariaLabel="Lọc phân công" icon="bi-person-check" />
+            </div>
+          )}
+        </TableCardHeader>
 
         {loading ? (
           <div className="hc-loading-spinner">
             <div className="hc-spinner"></div>
           </div>
-        ) : requests.length === 0 ? (
+        ) : filteredRequests.length === 0 ? (
           <div className="hc-empty-state">
             <i className="bi bi-inbox"></i>
             <p>Không có yêu cầu dịch vụ phù hợp.</p>
           </div>
         ) : (
-          <Paginated items={requests}>
+          <Paginated items={filteredRequests}>
             {(pageRows, pager) => (
               <>
                 <div className="hc-card-body flush u-scroll-x" style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>

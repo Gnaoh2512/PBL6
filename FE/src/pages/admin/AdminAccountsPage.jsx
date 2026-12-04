@@ -8,6 +8,8 @@ import "../../components/common/SearchInput.css";
 import SelectMenu from "../../components/common/SelectMenu";
 import Paginated from "../../components/common/TablePagination";
 import { roleLabel } from "../../utils/labels";
+import TableCardHeader from "../../components/common/TableCardHeader";
+import SearchInput from "../../components/common/SearchInput";
 
 const ROLE_FILTER_OPTIONS = [
   { value: "ALL", label: "Tất cả vai trò" },
@@ -275,7 +277,7 @@ export default function AdminAccountsPage() {
 
   return (
     <div className="ops-page">
-      <div className="hc-page-title" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "16px" }}>
+      <div className="hc-page-title u-bar">
         <div>
           <h2>Tài Khoản Người Dùng</h2>
           <p>Quản lý tài khoản và vai trò truy cập hệ thống.</p>
@@ -290,25 +292,12 @@ export default function AdminAccountsPage() {
 
       {
         <div className="hc-card">
-          <div className="hc-card-header">
-            <div className="m-fields" style={{ display: "flex", gap: "12px", flexWrap: "wrap", width: "100%", justifyContent: "space-between" }}>
-              <div style={{ position: "relative", width: "320px" }}>
-                <i className="bi bi-search" style={{ position: "absolute", left: "12px", top: "10px", color: "var(--hc-text-muted)" }}></i>
-                <input
-                  type="text"
-                  className="hc-input"
-                  style={{ paddingLeft: "36px", height: "38px", fontSize: "13px" }}
-                  placeholder="Tìm theo username, tên, SĐT..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-
-              <div style={{ width: "200px" }}>
-                <SelectMenu ariaLabel="Lọc vai trò" icon="bi-funnel" value={roleFilter} onChange={setRoleFilter} options={ROLE_FILTER_OPTIONS} />
-              </div>
+          <TableCardHeader onRefresh={loadData} loading={loading}>
+            <SearchInput type="search" wrapClassName="tc-grow" placeholder="Tìm theo username, tên, SĐT..." aria-label="Tìm tài khoản" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+            <div>
+              <SelectMenu ariaLabel="Lọc vai trò" icon="bi-funnel" value={roleFilter} onChange={setRoleFilter} options={ROLE_FILTER_OPTIONS} />
             </div>
-          </div>
+          </TableCardHeader>
 
           <div className="hc-card-body flush">
             {loading ? (

@@ -11,11 +11,13 @@ import com.example.pbl6.entity.CashierShift;
 import com.example.pbl6.entity.Payment;
 import com.example.pbl6.entity.Shift;
 import com.example.pbl6.entity.WorkSchedule;
+import com.example.pbl6.exception.ConflictException;
 import com.example.pbl6.exception.ResourceNotFoundException;
 import com.example.pbl6.repository.AccountRepository;
 import com.example.pbl6.repository.BookingRoomRepository;
 import com.example.pbl6.repository.CashierShiftRepository;
 import com.example.pbl6.repository.PaymentRepository;
+import com.example.pbl6.repository.RoleRepository;
 import com.example.pbl6.repository.WorkScheduleRepository;
 import com.example.pbl6.security.CustomUserDetails;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +41,7 @@ public class CashierShiftServiceImpl implements CashierShiftService {
     private final CashierShiftRepository cashierShiftRepository;
     private final AccountRepository accountRepository;
     private final WorkScheduleRepository workScheduleRepository;
+    private final RoleRepository roleRepository;
     private final AuditLogService auditLogService;
     private final PaymentRepository paymentRepository;
     private final BookingRoomRepository bookingRoomRepository;
@@ -66,13 +69,20 @@ public class CashierShiftServiceImpl implements CashierShiftService {
     @Override
     @Transactional
     public CashierShiftResponse openShift(CustomUserDetails userDetails, OpenCashierShiftRequest request) {
+        if (request == null || request.getOpeningCash() == null || request.getOpeningCash().compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Tiền mặt đầu ca không được để trống hoặc âm");
+        }
+
+        // Khóa anchor row trong DB để tuần tự hóa thao tác mở ca thu ngân chung (chống 2 lễ tân mở 2 ca OPEN song song)
+        roleRepository.findByRoleCodeForUpdate("ROLE_RECEPTIONIST");
+
         Account account = userDetails.getAccount();
 
         // Kiểm tra xem hiện tại đã có ca thu ngân chung nào đang mở (OPEN) trong ngày/ca hiện tại chưa
         Optional<CashierShift> existingOpen = findSharedOpenShiftEntity();
         if (existingOpen.isPresent()) {
             CashierShift openCs = existingOpen.get();
-            throw new IllegalArgumentException("Hiện đã có ca thu ngân chung #" + openCs.getCashierShiftId()
+            throw new ConflictException("Hiện đã có ca thu ngân chung #" + openCs.getCashierShiftId()
                     + " đang mở (Người mở: " + (openCs.getAccount() != null ? openCs.getAccount().getFullName() : "Nhân viên")
                     + "). Vui lòng sử dụng chung ca hiện tại hoặc đóng ca trước khi mở ca mới.");
         }
@@ -111,11 +121,16 @@ public class CashierShiftServiceImpl implements CashierShiftService {
     @Override
     @Transactional
     public CashierShiftResponse closeShift(Integer cashierShiftId, CustomUserDetails userDetails, CloseCashierShiftRequest request) {
-        CashierShift shift = cashierShiftRepository.findById(cashierShiftId)
+        if (request == null || request.getClosingCashActual() == null || request.getClosingCashActual().compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Tiền mặt kiểm đếm cuối ca không được để trống hoặc âm");
+        }
+
+        // Khóa dòng ca thu ngân để chống đóng ca trùng đồng thời
+        CashierShift shift = cashierShiftRepository.findByIdForUpdate(cashierShiftId)
                 .orElseThrow(() -> new ResourceNotFoundException("CashierShift", "id", cashierShiftId));
 
         if (!"OPEN".equalsIgnoreCase(shift.getStatus())) {
-            throw new IllegalArgumentException("Ca thu ngân này không ở trạng thái OPEN.");
+            throw new ConflictException("Ca thu ngân này đã được đóng trước đó (không còn ở trạng thái OPEN).");
         }
 
         Account receivedBy = null;

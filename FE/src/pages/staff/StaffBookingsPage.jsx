@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import Modal from "../../components/common/Modal";
 import useConfirm from "../../components/common/useConfirm";
 import CheckoutModal from "../../components/common/CheckoutModal";
 import SelectMenu from "../../components/common/SelectMenu";
 import { apiCall, formatDate, formatVND } from "../../services/api";
 import { useToast } from "../../contexts/ToastContext";
+import TableCardHeader from "../../components/common/TableCardHeader";
 import SearchInput from "../../components/common/SearchInput";
 import Paginated from "../../components/common/TablePagination";
 
@@ -24,7 +25,8 @@ export default function StaffBookingsPage() {
   const { addToast } = useToast();
   const [confirm, confirmModal] = useConfirm();
   const [bookings, setBookings] = useState([]);
-  const [keyword, setKeyword] = useState("");
+  const [searchParams] = useSearchParams();
+  const [keyword, setKeyword] = useState(searchParams.get("keyword") || ""); // deep link from the overview rows
   const [status, setStatus] = useState("PENDING_DEPOSIT"); // default: đặt phòng đang chờ xử lý cọc
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState("");
@@ -169,24 +171,19 @@ export default function StaffBookingsPage() {
       </div>
 
       <div className="hc-card">
-        <div
-          className="hc-card-body u-row-ruled m-fields"
-        >
+        <TableCardHeader onRefresh={loadBookings} loading={loading}>
           <SearchInput
             type="search"
-            wrapStyle={{ flex: "1 1 280px" }}
+            wrapClassName="tc-grow"
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
             placeholder="Tên khách, số điện thoại, mã đặt phòng"
             aria-label="Tìm khách hoặc mã đặt phòng"
           />
-          <div className="u-flex-220">
+          <div>
             <SelectMenu value={status} onChange={setStatus} options={STATUS_OPTIONS} ariaLabel="Lọc trạng thái" icon="bi-funnel" />
           </div>
-          <button type="button" className="hc-btn hc-btn-outline" onClick={loadBookings} disabled={loading}>
-            <i className="bi bi-search"></i> Tìm kiếm
-          </button>
-        </div>
+        </TableCardHeader>
 
         {loading ? (
           <div className="hc-loading-spinner">

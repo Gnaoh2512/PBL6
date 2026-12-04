@@ -5,6 +5,7 @@ import { apiCall } from "../../services/api";
 import { useToast } from "../../contexts/ToastContext";
 import { useAuth } from "../../contexts/AuthContext";
 import "./StaffSchedulesPage.css";
+import TableCardHeader from "../../components/common/TableCardHeader";
 
 const pad2 = (value) => String(value).padStart(2, "0");
 
@@ -173,99 +174,72 @@ export default function StaffSchedulesPage() {
   return (
     <div className="ops-page staff-schedule-page">
       {/* Page Title */}
-      <div className="hc-page-title staff-schedule-heading" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "16px" }}>
+      <div className="hc-page-title staff-schedule-heading u-bar">
         <div>
           <h2>Ca & Lịch Làm Việc Của Tôi</h2>
           <p>Theo dõi chi tiết các ca trực cá nhân, khung giờ làm việc và trạng thái phân công trong tháng.</p>
-        </div>
-        <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-          <button
-            type="button"
-            className="hc-btn hc-btn-outline"
-            onClick={() => {
-              setSelectedSchedule(null);
-              setVisibleMonth(monthStart(new Date()));
-            }}
-          >
-            <i className="bi bi-calendar-event"></i> Hôm nay
-          </button>
-          <button type="button" className="hc-btn hc-btn-outline" onClick={loadSchedules} disabled={loading}>
-            <i className={`bi bi-arrow-clockwise${loading ? " staff-schedule-spin" : ""}`} />
-            Làm mới
-          </button>
         </div>
       </div>
 
       {/* Calendar Card */}
       <section className="hc-card staff-calendar-card">
-        {/* Calendar Toolbar */}
-        <div className="hc-card-header staff-calendar-toolbar" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "16px", padding: "16px 20px" }}>
-          <div className="staff-calendar-month" style={{ display: "flex", alignItems: "baseline", gap: "12px" }}>
-            <h3 className="hc-card-title" style={{ fontSize: "18px", fontWeight: "700", margin: 0, color: "var(--hc-text-dark, #0f172a)" }}>
-              {monthLabel}
-            </h3>
-            <span style={{ color: "var(--hc-text-muted)", fontSize: "13px" }}>
-              ({filteredSchedules.length} ca trực được hiển thị)
-            </span>
-          </div>
-
-          <div style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}>
-            {/* Filter by Shift */}
-            <div style={{ width: "150px" }}>
-              <SelectMenu
-                ariaLabel="Lọc ca làm việc"
-                icon="bi-clock"
-                value={shiftFilter}
-                onChange={setShiftFilter}
-                options={[
-                  { value: "ALL", label: "Tất cả ca" },
-                  { value: "SÁNG", label: "Ca Sáng" },
-                  { value: "CHIỀU", label: "Ca Chiều" },
-                  { value: "ĐÊM", label: "Ca Đêm" },
-                ]}
-              />
-            </div>
-
-            {/* Filter by Status */}
-            <div style={{ width: "165px" }}>
-              <SelectMenu
-                ariaLabel="Lọc trạng thái"
-                icon="bi-funnel"
-                value={statusFilter}
-                onChange={setStatusFilter}
-                options={[
-                  { value: "ALL", label: "Tất cả trạng thái" },
-                  { value: "SCHEDULED", label: "Đã phân công" },
-                  { value: "COMPLETED", label: "Đã hoàn thành" },
-                  { value: "ABSENT", label: "Vắng mặt" },
-                  { value: "OFF", label: "Nghỉ phép" },
-                ]}
-              />
-            </div>
-
-            {/* Month Nav Buttons */}
-            <div className="staff-calendar-nav" style={{ display: "flex", gap: "6px" }}>
-              <button
-                type="button"
-                className="hc-btn hc-btn-outline hc-btn-sm"
-                aria-label="Tháng trước"
-                onClick={() => changeMonth(-1)}
-                title="Tháng trước"
-              >
+        {/* Calendar header */}
+        <TableCardHeader
+          icon="bi-calendar-week"
+          title={monthLabel}
+          onRefresh={loadSchedules}
+          loading={loading}
+          actions={
+            <>
+              <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" aria-label="Tháng trước" title="Tháng trước" onClick={() => changeMonth(-1)}>
                 <i className="bi bi-chevron-left" />
               </button>
               <button
                 type="button"
                 className="hc-btn hc-btn-outline hc-btn-sm"
-                aria-label="Tháng sau"
-                onClick={() => changeMonth(1)}
-                title="Tháng sau"
+                onClick={() => {
+                  setSelectedSchedule(null);
+                  setVisibleMonth(monthStart(new Date()));
+                }}
               >
+                Hôm nay
+              </button>
+              <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" aria-label="Tháng sau" title="Tháng sau" onClick={() => changeMonth(1)}>
                 <i className="bi bi-chevron-right" />
               </button>
-            </div>
+            </>
+          }
+        >
+          <div>
+            <SelectMenu
+              ariaLabel="Lọc ca làm việc"
+              icon="bi-clock"
+              value={shiftFilter}
+              onChange={setShiftFilter}
+              options={[
+                { value: "ALL", label: "Tất cả ca" },
+                { value: "SÁNG", label: "Ca Sáng" },
+                { value: "CHIỀU", label: "Ca Chiều" },
+                { value: "ĐÊM", label: "Ca Đêm" },
+              ]}
+            />
           </div>
-        </div>
+          <div>
+            <SelectMenu
+              ariaLabel="Lọc trạng thái"
+              icon="bi-funnel"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={[
+                { value: "ALL", label: "Tất cả trạng thái" },
+                { value: "SCHEDULED", label: "Đã phân công" },
+                { value: "COMPLETED", label: "Đã hoàn thành" },
+                { value: "ABSENT", label: "Vắng mặt" },
+                { value: "OFF", label: "Nghỉ phép" },
+              ]}
+            />
+          </div>
+        </TableCardHeader>
 
         {/* Legend */}
         <div className="staff-calendar-legend" style={{ display: "flex", flexWrap: "wrap", gap: "16px", padding: "10px 20px", borderBottom: "1px solid var(--hc-border-light, #e2e8f0)", fontSize: "12px", alignItems: "center" }}>
@@ -363,14 +337,6 @@ export default function StaffSchedulesPage() {
                 );
               })}
             </div>
-          </div>
-        )}
-
-        {!loading && filteredSchedules.length === 0 && (
-          <div className="staff-calendar-empty">
-            <i className="bi bi-calendar2-check" />
-            <strong>Không có ca làm việc nào</strong>
-            <span>Không có ca trực nào được phân công cho bạn trong khoảng thời gian này.</span>
           </div>
         )}
       </section>

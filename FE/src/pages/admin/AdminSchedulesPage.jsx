@@ -18,6 +18,8 @@ import { apiCall, formatDate } from "../../services/api";
 import { useToast } from "../../contexts/ToastContext";
 import "./AdminSchedulesPage.css";
 import Paginated from "../../components/common/TablePagination";
+import SearchInput from "../../components/common/SearchInput";
+import "../../components/common/TableCardHeader.css";
 
 const pad = (v) => String(v).padStart(2, "0");
 const toISO = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -916,29 +918,23 @@ export default function AdminSchedulesPage() {
         </div>
       </div>
 
-      {/* Tabs + filters on one row */}
-      <div className="admin-schedule-toolbar">
-        <div className="hc-tab-group admin-schedule-tabs">
-          <button type="button" className={`hc-tab-btn ${activeTab === "SCHEDULES" ? "active" : ""}`} onClick={() => setActiveTab("SCHEDULES")}>
+      {/* Tabs + filters in one card (same pattern as the admin overview) */}
+      <div className="hc-card tc-tabcard admin-schedule-toolbar">
+        <div className="tc-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={activeTab === "SCHEDULES"} className={`hc-btn hc-btn-sm ${activeTab === "SCHEDULES" ? "hc-btn-primary" : "hc-btn-outline"}`} onClick={() => setActiveTab("SCHEDULES")}>
             <i className="bi bi-calendar-week" /> Lịch làm việc
           </button>
-          <button type="button" className={`hc-tab-btn ${activeTab === "SHIFTS" ? "active" : ""}`} onClick={() => setActiveTab("SHIFTS")}>
+          <button type="button" role="tab" aria-selected={activeTab === "SHIFTS"} className={`hc-btn hc-btn-sm ${activeTab === "SHIFTS" ? "hc-btn-primary" : "hc-btn-outline"}`} onClick={() => setActiveTab("SHIFTS")}>
             <i className="bi bi-clock-history" /> Định nghĩa ca trực
           </button>
         </div>
 
-        {/* Filters (same row as the tab switcher) */}
         {activeTab === "SCHEDULES" && (
           <div className="admin-schedule-filters">
-            <div className="admin-filter-search">
-              <i className="bi bi-search" />
-              <input className="hc-input" type="search" placeholder="Tìm nhân viên, ca trực hoặc ghi chú…" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
-            </div>
-
+            <SearchInput type="search" wrapClassName="admin-filter-search" placeholder="Tìm nhân viên, ca trực hoặc ghi chú…" aria-label="Tìm lịch làm việc" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
             <div className="admin-schedule-filter-select">
               <SelectMenu value={shiftFilter} onChange={setShiftFilter} options={shiftFilterOptions} ariaLabel="Lọc theo ca" icon="bi-clock" />
             </div>
-
             <div className="admin-schedule-filter-select">
               <SelectMenu value={roleFilter} onChange={setRoleFilter} options={roleFilterOptions} ariaLabel="Lọc theo vai trò" icon="bi-people" />
             </div>

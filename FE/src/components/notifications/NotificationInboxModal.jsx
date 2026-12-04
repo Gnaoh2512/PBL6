@@ -7,7 +7,7 @@ import { formatDateTime } from "../../services/api";
 import "../../pages/notifications/NotificationInboxPage.css";
 import "./NotificationInboxModal.css";
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 6; // latest 6 first, "Tải thêm" loads 6 more each time
 
 function destinationFor(item) {
   const query = item.targetId == null ? "" : `?targetId=${encodeURIComponent(item.targetId)}`;

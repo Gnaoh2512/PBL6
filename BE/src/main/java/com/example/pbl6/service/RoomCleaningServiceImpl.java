@@ -7,6 +7,7 @@ import com.example.pbl6.entity.Account;
 import com.example.pbl6.entity.Booking;
 import com.example.pbl6.entity.Room;
 import com.example.pbl6.entity.RoomCleaningRequest;
+import com.example.pbl6.exception.ConflictException;
 import com.example.pbl6.exception.ResourceNotFoundException;
 import com.example.pbl6.repository.AccountRepository;
 import com.example.pbl6.repository.BookingRepository;
@@ -83,8 +84,15 @@ public class RoomCleaningServiceImpl implements RoomCleaningService {
     @Override
     @Transactional
     public RoomCleaningResponse createRequest(RoomCleaningRequestDto dto, String username) {
-        Room room = roomRepository.findById(dto.getRoomId())
+        // Khóa dòng phòng (PESSIMISTIC_WRITE) để chống tạo trùng phiếu dọn phòng và xung đột đổi trạng thái phòng
+        Room room = roomRepository.findByIdForUpdate(dto.getRoomId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phòng #" + dto.getRoomId()));
+
+        boolean hasOpenRequest = cleaningRepository.findByRoom_RoomId(room.getRoomId()).stream()
+                .anyMatch(r -> "PENDING".equalsIgnoreCase(r.getStatus()) || "IN_PROGRESS".equalsIgnoreCase(r.getStatus()));
+        if (hasOpenRequest) {
+            throw new ConflictException("Phòng " + room.getRoomNumber() + " hiện đã có yêu cầu dọn phòng đang chờ hoặc đang xử lý!");
+        }
 
         Account requester = null;
         if (StringUtils.hasText(username)) {
@@ -136,7 +144,7 @@ public class RoomCleaningServiceImpl implements RoomCleaningService {
     @Override
     @Transactional
     public RoomCleaningResponse assignStaff(Integer id, Integer staffAccountId, String actorUsername) {
-        RoomCleaningRequest req = cleaningRepository.findById(id)
+        RoomCleaningRequest req = cleaningRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu dọn phòng #" + id));
 
         String oldStatus = req.getStatus();
@@ -185,7 +193,7 @@ public class RoomCleaningServiceImpl implements RoomCleaningService {
     @Override
     @Transactional
     public RoomCleaningResponse completeCleaning(Integer id, String note, String actorUsername, boolean ownOnly) {
-        RoomCleaningRequest req = cleaningRepository.findById(id)
+        RoomCleaningRequest req = cleaningRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu dọn phòng #" + id));
 
         if (ownOnly && (req.getAssignedTo() == null || req.getAssignedTo().getUsername() == null
@@ -226,7 +234,7 @@ public class RoomCleaningServiceImpl implements RoomCleaningService {
     @Override
     @Transactional
     public RoomCleaningResponse approveCleaning(Integer id, String actorUsername) {
-        RoomCleaningRequest req = cleaningRepository.findById(id)
+        RoomCleaningRequest req = cleaningRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu dọn phòng #" + id));
         if (!"AWAITING_INSPECTION".equalsIgnoreCase(req.getStatus())) {
             throw new IllegalStateException("Chỉ có thể duyệt yêu cầu đang chờ kiểm tra (hiện tại: " + req.getStatus() + ")");
@@ -247,7 +255,7 @@ public class RoomCleaningServiceImpl implements RoomCleaningService {
     @Override
     @Transactional
     public RoomCleaningResponse rejectCleaning(Integer id, String reason, String actorUsername) {
-        RoomCleaningRequest req = cleaningRepository.findById(id)
+        RoomCleaningRequest req = cleaningRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu dọn phòng #" + id));
         if (!"AWAITING_INSPECTION".equalsIgnoreCase(req.getStatus())) {
             throw new IllegalStateException("Chỉ có thể trả lại yêu cầu đang chờ kiểm tra (hiện tại: " + req.getStatus() + ")");
@@ -270,9 +278,23 @@ public class RoomCleaningServiceImpl implements RoomCleaningService {
     @Override
     @Transactional
     public void deleteRequest(Integer id, String actorUsername) {
-        RoomCleaningRequest req = cleaningRepository.findById(id)
+        RoomCleaningRequest req = cleaningRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu dọn phòng #" + id));
+        Room room = req.getRoom();
         cleaningRepository.delete(req);
+
+        // Nếu xóa phiếu dọn cuối cùng của phòng đang CLEANING, mở lại phòng AVAILABLE để tránh bị treo phòng
+        if (room != null && RoomStatus.CLEANING.name().equalsIgnoreCase(room.getStatus())) {
+            boolean hasOtherOpenCleaning = cleaningRepository.findByRoom_RoomId(room.getRoomId()).stream()
+                    .anyMatch(r -> !id.equals(r.getCleaningId())
+                            && ("PENDING".equalsIgnoreCase(r.getStatus())
+                            || "IN_PROGRESS".equalsIgnoreCase(r.getStatus())
+                            || "AWAITING_INSPECTION".equalsIgnoreCase(r.getStatus())));
+            if (!hasOtherOpenCleaning) {
+                releaseRoomAfterCleaning(room);
+            }
+        }
+
         auditLogService.log("BUỒNG PHÒNG", "DELETE_CLEANING", "roomcleaning_request", Long.valueOf(id),
                 "Xóa yêu cầu dọn phòng #" + id + " bởi " + actorUsername);
         notificationService.notifyCircle("Cleaning request deleted", describeRoom(req),

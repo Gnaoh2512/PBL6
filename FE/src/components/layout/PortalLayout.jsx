@@ -5,7 +5,6 @@ import { useToast } from "../../contexts/ToastContext";
 import { getPrimaryRole } from "../../services/api";
 import { roleLabel } from "../../utils/labels";
 import NotificationLink from "../notifications/NotificationLink";
-import NotificationInboxModal from "../notifications/NotificationInboxModal";
 import "./PortalLayout.css";
 
 const portalLinks = {
@@ -15,7 +14,6 @@ const portalLinks = {
     { to: "/guest/services", label: "Dịch vụ & hóa đơn", short: "Dịch vụ", icon: "bi-stars" },
     { to: "/guest/loyalty", label: "Đặc quyền hội viên", short: "Hội viên", icon: "bi-gem" },
     { to: "/guest/profile", label: "Hồ sơ", icon: "bi-person-circle" },
-    { to: "/notifications", label: "Thông báo", icon: "bi-bell" },
   ],
   staff: [
     { to: "/staff/overview", label: "Hôm nay", icon: "bi-grid", roles: ["ADMIN", "MANAGER", "RECEPTIONIST", "HOUSEKEEPING", "MAINTENANCE", "SERVICE_STAFF"] },
@@ -28,10 +26,10 @@ const portalLinks = {
     { to: "/staff/maintenance", label: "Bảo trì", icon: "bi-tools", roles: ["MAINTENANCE", "HOUSEKEEPING", "RECEPTIONIST", "MANAGER", "ADMIN"] },
     { to: "/staff/equipment", label: "Thiết bị & tài sản", short: "Thiết bị", icon: "bi-cpu", roles: ["RECEPTIONIST", "MAINTENANCE"] },
     { to: "/staff/profile", label: "Hồ sơ", icon: "bi-person-circle", roles: ["MANAGER", "RECEPTIONIST", "HOUSEKEEPING", "SERVICE_STAFF", "MAINTENANCE"] },
-    { to: "/notifications", label: "Thông báo", icon: "bi-bell" },
   ],
   admin: [
     { to: "/admin/overview", label: "Tổng quan", icon: "bi-grid" },
+    { to: "/admin/reports", label: "Báo cáo", icon: "bi-bar-chart-line" },
     { to: "/admin/history", label: "Lịch sử hoạt động", short: "Lịch sử", icon: "bi-clock-history", roles: ["ADMIN"] },
     { to: "/admin/accounts", label: "Tài khoản", short: "Tài khoản", icon: "bi-people", roles: ["ADMIN"] },
     { to: "/admin/rooms", label: "Phòng & hạng phòng", short: "Phòng", icon: "bi-door-closed" },
@@ -41,7 +39,6 @@ const portalLinks = {
     { to: "/admin/equipment", label: "Thiết bị & tài sản", short: "Thiết bị", icon: "bi-cpu" },
     { to: "/admin/loyalty", label: "Hội viên & Loyalty", short: "Hội viên", icon: "bi-gem" },
     { to: "/admin/profile", label: "Hồ sơ", icon: "bi-person-circle", roles: ["MANAGER"] },
-    { to: "/notifications", label: "Thông báo", icon: "bi-bell" },
   ],
 };
 
@@ -56,8 +53,6 @@ export default function PortalLayout({ type }) {
   const links = portalLinks[type].filter((link) => !link.roles || hasRole(link.roles));
   const current = links.find((link) => link.to === location.pathname);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [inboxOpen, setInboxOpen] = useState(false);
-  const openInbox = () => { setMoreOpen(false); setInboxOpen(true); };
   const TAB_SLOTS = 4;
   const tabLinks = links.slice(0, TAB_SLOTS);
   const moreLinks = links.slice(TAB_SLOTS);
@@ -102,12 +97,7 @@ export default function PortalLayout({ type }) {
         </NavLink>
         <div className="portal-caption">{portalTitles[type]}</div>
         <nav aria-label="Điều hướng cổng thông tin">
-          {links.map((link) => link.to === "/notifications" ? (
-            <button key={link.to} type="button" className="portal-link" onClick={openInbox}>
-              <i className={`bi ${link.icon}`} />
-              <span>{link.label}</span>
-            </button>
-          ) : (
+          {links.map((link) => (
             <NavLink key={link.to} to={link.to} end className={({ isActive }) => `portal-link ${isActive ? "active" : ""}`}>
               <i className={`bi ${link.icon}`} />
               <span>{link.label}</span>
@@ -220,12 +210,7 @@ export default function PortalLayout({ type }) {
             </div>
             {moreLinks.length > 0 && (
               <div className="portal-sheet-grid">
-                {moreLinks.map((link) => link.to === "/notifications" ? (
-                  <button key={link.to} type="button" className="portal-sheet-item" onClick={openInbox}>
-                    <i className={`bi ${link.icon}`} />
-                    <span>{link.short || link.label}</span>
-                  </button>
-                ) : (
+                {moreLinks.map((link) => (
                   <NavLink key={link.to} to={link.to} end className={({ isActive }) => `portal-sheet-item ${isActive ? "active" : ""}`}>
                     <i className={`bi ${link.icon}`} />
                     <span>{link.short || link.label}</span>
@@ -252,7 +237,6 @@ export default function PortalLayout({ type }) {
           </div>
         </>
       )}
-      {inboxOpen && <NotificationInboxModal onClose={() => setInboxOpen(false)} />}
     </div>
   );
 }

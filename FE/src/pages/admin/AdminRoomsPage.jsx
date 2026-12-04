@@ -7,6 +7,7 @@ import { apiCall, formatVND, getRoomTypeName, getRoomBasePrice, getRoomTypeId } 
 import { useToast } from "../../contexts/ToastContext";
 import { useAuth } from "../../contexts/AuthContext";
 import Paginated from "../../components/common/TablePagination";
+import TableCardHeader from "../../components/common/TableCardHeader";
 
 const STATUS_META = {
   AVAILABLE: { label: "Trống", badge: "hc-badge-success" },
@@ -385,14 +386,14 @@ export default function AdminRoomsPage() {
       </div>
 
       <div className="hc-card">
-        <div className="hc-card-body u-row-ruled m-fields">
-          <div className="u-flex-200">
+        <TableCardHeader onRefresh={loadData} loading={loading}>
+          <div>
             <SelectMenu value={typeFilter} onChange={setTypeFilter} options={typeFilterOptions} ariaLabel="Lọc hạng phòng" icon="bi-layers" />
           </div>
-          <div className="u-flex-220">
+          <div>
             <SelectMenu value={statusFilter} onChange={setStatusFilter} options={STATUS_FILTER_OPTIONS} ariaLabel="Lọc trạng thái" icon="bi-funnel" />
           </div>
-        </div>
+        </TableCardHeader>
 
         {loading ? (
           <div className="hc-loading-spinner">

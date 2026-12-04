@@ -1,5 +1,6 @@
 package com.example.pbl6.service;
 
+import com.example.pbl6.config.BankConfig;
 import com.example.pbl6.dto.room.AvailableRoomResponse;
 import com.example.pbl6.dto.room.RoomSearchRequest;
 import com.example.pbl6.dto.room.RoomTypeResponse;
@@ -15,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Slf4j
@@ -25,6 +27,7 @@ public class RoomCatalogServiceImpl implements RoomCatalogService {
     private final RoomTypeRepository roomTypeRepository;
     private final RoomRepository roomRepository;
     private final FinancialCalculator financialCalculator;
+    private final BankConfig bankConfig;
 
     @Value("${hotel.bank.deposit-percentage:${hotel.deposit-percentage:30}}")
     private int depositPercentage;
@@ -53,13 +56,15 @@ public class RoomCatalogServiceImpl implements RoomCatalogService {
 
         long nights = financialCalculator.calculateNights(checkInDate, checkOutDate);
 
+        LocalDateTime pendingExpiryThreshold = LocalDateTime.now().minusMinutes(bankConfig.getPaymentTimeoutMinutes());
         List<Room> rooms = roomRepository.findAvailableRooms(
                 checkInDate,
                 checkOutDate,
                 request.getRoomTypeId(),
                 request.getGuestCount(),
                 request.getMinPrice(),
-                request.getMaxPrice()
+                request.getMaxPrice(),
+                pendingExpiryThreshold
         );
 
         if ("PRICE_DESC".equalsIgnoreCase(request.getSortBy())) {

@@ -383,7 +383,7 @@ export default function BookingPage() {
               <div className="hc-card booking-customer-card">
                 <div className="hc-card-header">
                   <div className="hc-card-title">
-                    <i className="bi bi-person-lines-fill text-primary hc-icon-gap"></i>
+                    <i className="bi bi-person-lines-fill"></i>
                     Thông Tin Khách Lưu Trú
                   </div>
                 </div>
@@ -489,7 +489,7 @@ export default function BookingPage() {
                 <div className="hc-card bk-voucher-card">
                   <div className="hc-card-header">
                     <div className="hc-card-title">
-                      <i className="bi bi-ticket-perforated text-primary hc-icon-gap"></i>
+                      <i className="bi bi-ticket-perforated"></i>
                       Mã Ưu Đãi
                     </div>
                   </div>
@@ -531,7 +531,7 @@ export default function BookingPage() {
                 <div className="hc-card">
                   <div className="hc-card-header">
                     <div className="hc-card-title">
-                      <i className="bi bi-receipt text-primary hc-icon-gap"></i>
+                      <i className="bi bi-receipt"></i>
                       Tạm Tính Chi Phí
                     </div>
                   </div>

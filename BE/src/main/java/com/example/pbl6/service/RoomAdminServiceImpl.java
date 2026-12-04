@@ -1,5 +1,7 @@
 package com.example.pbl6.service;
 
+import com.example.pbl6.common.enums.BookingStatus;
+import com.example.pbl6.common.enums.RoomStatus;
 import com.example.pbl6.dto.adminroom.RoomRequest;
 import com.example.pbl6.dto.adminroom.RoomTypeRequest;
 import com.example.pbl6.dto.booking.BookingDetailResponse;
@@ -9,6 +11,7 @@ import com.example.pbl6.entity.BookingRoom;
 import com.example.pbl6.entity.Customer;
 import com.example.pbl6.entity.Room;
 import com.example.pbl6.entity.RoomType;
+import com.example.pbl6.exception.ConflictException;
 import com.example.pbl6.exception.ResourceNotFoundException;
 import com.example.pbl6.repository.BookingRoomRepository;
 import com.example.pbl6.repository.RoomRepository;
@@ -36,6 +39,7 @@ public class RoomAdminServiceImpl implements RoomAdminService {
     @Override
     @Transactional
     public RoomType createRoomType(RoomTypeRequest request) {
+        validateRoomTypeRequest(request);
         RoomType roomType = RoomType.builder()
                 .typeName(request.getTypeName())
                 .capacity(request.getCapacity())
@@ -54,6 +58,7 @@ public class RoomAdminServiceImpl implements RoomAdminService {
     @Override
     @Transactional
     public RoomType updateRoomType(Integer id, RoomTypeRequest request) {
+        validateRoomTypeRequest(request);
         RoomType roomType = roomTypeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("RoomType", "id", id));
 
@@ -130,17 +135,55 @@ public class RoomAdminServiceImpl implements RoomAdminService {
     @Override
     @Transactional
     public Room updateRoomStatus(Integer id, String status) {
-        Room room = roomRepository.findById(id)
+        String normalizedStatus = validateRoomStatus(status);
+        Room room = roomRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Room", "id", id));
+
+        if (!RoomStatus.OCCUPIED.name().equalsIgnoreCase(normalizedStatus)) {
+            boolean hasCheckedInGuest = bookingRoomRepository.findByRoom_RoomId(room.getRoomId()).stream()
+                    .anyMatch(br -> br.getBooking() != null
+                            && BookingStatus.CHECKED_IN.name().equalsIgnoreCase(br.getBooking().getStatus()));
+            if (hasCheckedInGuest) {
+                throw new ConflictException("Phòng " + room.getRoomNumber()
+                        + " hiện đang có khách lưu trú (CHECKED_IN), không thể chuyển thủ công sang trạng thái " + normalizedStatus);
+            }
+        }
+
         String oldStatus = room.getStatus();
-        room.setStatus(status);
+        room.setStatus(normalizedStatus);
         Room updated = roomRepository.save(room);
 
         auditLogService.log("PHÒNG & HẠNG PHÒNG", "STATUS_CHANGE", "room", Long.valueOf(updated.getRoomId()),
                 oldStatus,
-                "Đổi trạng thái phòng " + updated.getRoomNumber() + ": " + oldStatus + " ➔ " + status);
+                "Đổi trạng thái phòng " + updated.getRoomNumber() + ": " + oldStatus + " ➔ " + normalizedStatus);
 
         return updated;
+    }
+
+    private void validateRoomTypeRequest(RoomTypeRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("Thông tin hạng phòng không được để trống");
+        }
+        if (request.getCapacity() == null || request.getCapacity() <= 0) {
+            throw new IllegalArgumentException("Sức chứa hạng phòng phải lớn hơn 0");
+        }
+        if (request.getBasePrice() == null || request.getBasePrice().compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Giá cơ bản của hạng phòng không được âm");
+        }
+    }
+
+    private String validateRoomStatus(String status) {
+        if (status == null || status.isBlank()) {
+            throw new IllegalArgumentException("Trạng thái phòng không được để trống");
+        }
+        String normalized = status.trim().toUpperCase();
+        try {
+            RoomStatus.valueOf(normalized);
+            return normalized;
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("Trạng thái phòng không hợp lệ: " + status
+                    + " (chỉ chấp nhận AVAILABLE, OCCUPIED, CLEANING, MAINTENANCE)");
+        }
     }
 
     @Override

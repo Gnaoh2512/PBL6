@@ -7,6 +7,7 @@ import { useToast } from "../../contexts/ToastContext";
 import { useAuth } from "../../contexts/AuthContext";
 import SearchInput from "../../components/common/SearchInput";
 import Paginated from "../../components/common/TablePagination";
+import TableCardHeader from "../../components/common/TableCardHeader";
 
 const STATUS_META = {
   AVAILABLE: { label: "Trống", badge: "hc-badge-success" },
@@ -71,7 +72,7 @@ const PRIORITY_OPTIONS = [
   { value: "URGENT", label: "Khẩn cấp" },
 ];
 
-export default function StaffRoomsPage() {
+export default function StaffRoomsPage({ embedded = false }) {
   const { addToast } = useToast();
   const [confirm, confirmModal] = useConfirm();
   const { hasRole } = useAuth();
@@ -428,50 +429,39 @@ export default function StaffRoomsPage() {
 
 
   return (
-    <div className="ops-page">
-      <div className="hc-page-title u-bar">
-        <div>
-          <h2>{isFieldStaff ? "Công Việc Dọn Phòng Của Tôi" : "Sơ Đồ & Buồng Phòng"}</h2>
-          <p>{isFieldStaff ? "Danh sách phòng được phân công cho bạn. Bấm Hoàn tất khi đã dọn xong." : "Theo dõi tình trạng vệ sinh phòng, phân công ca trực dọn phòng chặt chẽ và nghiệm thu buồng phòng."}</p>
+    <div className={`ops-page${embedded ? " ops-embedded" : ""}`}>
+      {!embedded && (
+        <div className="hc-page-title u-bar">
+          <div>
+            <h2>{isFieldStaff ? "Công Việc Dọn Phòng Của Tôi" : "Sơ Đồ & Buồng Phòng"}</h2>
+            <p>{isFieldStaff ? "Danh sách phòng được phân công cho bạn. Bấm Hoàn tất khi đã dọn xong." : "Theo dõi tình trạng vệ sinh phòng, phân công ca trực dọn phòng chặt chẽ và nghiệm thu buồng phòng."}</p>
+          </div>
+          {!isFieldStaff && (
+            <div className="hc-tab-group in-title">
+              <button type="button" className={`hc-tab-btn ${activeTab === "ROOMS" ? "active" : ""}`} onClick={() => setActiveTab("ROOMS")}>
+                <i className="bi bi-door-open u-mr-6"></i>
+                Sơ đồ phòng
+              </button>
+              <button type="button" className={`hc-tab-btn ${activeTab === "CLEANING" ? "active" : ""}`} onClick={() => setActiveTab("CLEANING")}>
+                <i className="bi bi-brush u-mr-6"></i>
+                Yêu cầu dọn phòng
+              </button>
+            </div>
+          )}
         </div>
-
-        <button type="button" className="hc-btn hc-btn-outline" onClick={loadData} disabled={loading}>
-          <i className="bi bi-arrow-clockwise"></i> Làm mới
-        </button>
-      </div>
-
-      {/* Tabs */}
-      <div className="hc-tab-group" style={{ marginBottom: "20px" }}>
-        {!isFieldStaff && (
-          <button type="button" className={`hc-tab-btn ${activeTab === "ROOMS" ? "active" : ""}`} onClick={() => setActiveTab("ROOMS")}>
-            <i className="bi bi-door-open u-mr-6"></i>
-            Sơ đồ phòng
-          </button>
-        )}
-        <button type="button" className={`hc-tab-btn ${activeTab === "CLEANING" ? "active" : ""}`} onClick={() => setActiveTab("CLEANING")}>
-          <i className="bi bi-brush u-mr-6"></i>
-          Yêu cầu dọn phòng
-        </button>
-      </div>
+      )}
 
       {!isFieldStaff && activeTab === "ROOMS" && (
         <div className="hc-card">
-          <div className="hc-card-body u-row-ruled m-fields">
-            <SearchInput
-              type="search"
-              wrapClassName="u-flex-240"
-              placeholder="Tìm theo số phòng..."
-              aria-label="Tìm phòng"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            <div className="u-flex-200">
+          <TableCardHeader onRefresh={loadData} loading={loading}>
+            <SearchInput type="search" wrapClassName="tc-grow" placeholder="Tìm theo số phòng..." aria-label="Tìm phòng" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+            <div>
               <SelectMenu value={typeFilter} onChange={setTypeFilter} options={typeFilterOptions} ariaLabel="Lọc hạng phòng" icon="bi-layers" />
             </div>
-            <div className="u-flex-220">
+            <div>
               <SelectMenu value={statusFilter} onChange={setStatusFilter} options={STATUS_FILTER_OPTIONS} ariaLabel="Lọc trạng thái" icon="bi-funnel" />
             </div>
-          </div>
+          </TableCardHeader>
 
           {loading ? (
             <div className="hc-loading-spinner">
@@ -583,15 +573,11 @@ export default function StaffRoomsPage() {
 
       {activeTab === "CLEANING" && (
         <div className="hc-card">
-          <div className="hc-card-header">
-            <div className="hc-card-title">
-              <i className="bi bi-brush text-primary u-mr-8"></i>
-              Danh sách yêu cầu dọn phòng
-            </div>
-            <div style={{ minWidth: "220px" }}>
+          <TableCardHeader icon={isFieldStaff ? undefined : "bi-brush"} title={isFieldStaff ? undefined : "Danh sách yêu cầu dọn phòng"} onRefresh={loadData} loading={loading}>
+            <div>
               <SelectMenu value={cleaningStatusFilter} onChange={setCleaningStatusFilter} options={CLEANING_STATUS_OPTIONS} ariaLabel="Lọc trạng thái dọn" icon="bi-funnel" />
             </div>
-          </div>
+          </TableCardHeader>
 
           {loading ? (
             <div className="hc-loading-spinner">

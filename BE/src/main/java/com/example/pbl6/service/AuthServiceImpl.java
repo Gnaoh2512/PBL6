@@ -23,11 +23,19 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
+
+    private static final int MAX_FAILED_ATTEMPTS = 5;
+    private static final int LOCK_DURATION_MINUTES = 5;
+
+    private record AttemptState(int failures, LocalDateTime lockedUntil) {}
+    private final Map<String, AttemptState> loginAttempts = new ConcurrentHashMap<>();
 
     private final AccountRepository accountRepository;
     private final RoleRepository roleRepository;
@@ -99,12 +107,22 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public AuthResponse login(LoginRequest request) {
         String username = request.getUsername().trim();
-        Account account = accountRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("Tên đăng nhập hoặc mật khẩu không chính xác"));
+        String attemptKey = username.toLowerCase(java.util.Locale.ROOT);
 
-        if (!passwordEncoder.matches(request.getPassword(), account.getPasswordHash())) {
+        AttemptState currentAttempt = loginAttempts.get(attemptKey);
+        if (currentAttempt != null && currentAttempt.lockedUntil() != null
+                && LocalDateTime.now().isBefore(currentAttempt.lockedUntil())) {
+            throw new IllegalStateException("Tài khoản tạm thời bị khóa do đăng nhập sai quá " + MAX_FAILED_ATTEMPTS
+                    + " lần liên tiếp. Vui lòng thử lại sau " + LOCK_DURATION_MINUTES + " phút!");
+        }
+
+        Account account = accountRepository.findByUsername(username).orElse(null);
+        if (account == null || !passwordEncoder.matches(request.getPassword(), account.getPasswordHash())) {
+            recordFailedLogin(attemptKey);
             throw new IllegalArgumentException("Tên đăng nhập hoặc mật khẩu không chính xác");
         }
+
+        loginAttempts.remove(attemptKey);
 
         if ("LOCKED".equalsIgnoreCase(account.getStatus())) {
             throw new IllegalArgumentException("Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên");
@@ -141,5 +159,16 @@ public class AuthServiceImpl implements AuthService {
         Account account = accountRepository.findByUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin tài khoản: " + username));
         return AccountResponse.fromEntity(account);
+    }
+
+    private void recordFailedLogin(String attemptKey) {
+        loginAttempts.compute(attemptKey, (k, existing) -> {
+            int nextFailures = (existing == null || (existing.lockedUntil() != null && LocalDateTime.now().isAfter(existing.lockedUntil())))
+                    ? 1 : existing.failures() + 1;
+            LocalDateTime lockedUntil = nextFailures >= MAX_FAILED_ATTEMPTS
+                    ? LocalDateTime.now().plusMinutes(LOCK_DURATION_MINUTES)
+                    : null;
+            return new AttemptState(nextFailures, lockedUntil);
+        });
     }
 }

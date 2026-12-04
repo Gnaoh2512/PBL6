@@ -7,6 +7,7 @@ import com.example.pbl6.dto.voucher.VoucherCreateRequest;
 import com.example.pbl6.dto.voucher.VoucherResponse;
 import com.example.pbl6.entity.Voucher;
 import com.example.pbl6.exception.ResourceNotFoundException;
+import com.example.pbl6.repository.BookingRepository;
 import com.example.pbl6.repository.VoucherRepository;
 import com.example.pbl6.service.financial.FinancialCalculator;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +28,7 @@ import java.util.stream.Collectors;
 public class VoucherServiceImpl implements VoucherService {
 
     private final VoucherRepository voucherRepository;
+    private final BookingRepository bookingRepository;
     private final FinancialCalculator financialCalculator;
     private final BankConfig bankConfig;
     private final AuditLogService auditLogService;
@@ -95,12 +97,19 @@ public class VoucherServiceImpl implements VoucherService {
     @Override
     @Transactional
     public Voucher validateAndUseVoucher(String code, BigDecimal orderAmount) {
+        return validateAndUseVoucher(code, orderAmount, null);
+    }
+
+    @Override
+    @Transactional
+    public Voucher validateAndUseVoucher(String code, BigDecimal orderAmount, Integer customerId) {
         if (!StringUtils.hasText(code)) {
             return null;
         }
 
         String cleanCode = code.trim().toUpperCase();
-        Voucher voucher = voucherRepository.findByCodeIgnoreCase(cleanCode)
+        // Khóa dòng voucher (PESSIMISTIC_WRITE) để chống vượt usageLimit khi nhiều người áp mã cùng lúc
+        Voucher voucher = voucherRepository.findByVoucherCodeForUpdate(cleanCode)
                 .orElseThrow(() -> new IllegalArgumentException("Mã voucher không hợp lệ: " + cleanCode));
 
         String error = checkVoucherValidity(voucher, orderAmount);
@@ -108,13 +117,39 @@ public class VoucherServiceImpl implements VoucherService {
             throw new IllegalArgumentException(error);
         }
 
-        voucher.setUsedCount(voucher.getUsedCount() + 1);
+        if (customerId != null && voucher.getUsageLimitPerCustomer() != null && voucher.getUsageLimitPerCustomer() > 0) {
+            long customerUsed = bookingRepository.countActiveVoucherUsageByCustomer(customerId, voucher.getVoucherId());
+            if (customerUsed >= voucher.getUsageLimitPerCustomer()) {
+                throw new IllegalArgumentException("Bạn đã sử dụng hết lượt áp dụng mã voucher '" + cleanCode
+                        + "' (tối đa " + voucher.getUsageLimitPerCustomer() + " lượt/khách)");
+            }
+        }
+
+        int currentUsed = voucher.getUsedCount() != null ? voucher.getUsedCount() : 0;
+        voucher.setUsedCount(currentUsed + 1);
         Voucher saved = voucherRepository.save(voucher);
 
         auditLogService.log("ƯU ĐÃI & VOUCHER", "USE_VOUCHER", "voucher", Long.valueOf(saved.getVoucherId()),
                 "Sử dụng mã ưu đãi: " + saved.getCode() + " cho đơn hàng " + orderAmount + " VNĐ");
 
         return saved;
+    }
+
+    @Override
+    @Transactional
+    public void releaseVoucher(Integer voucherId) {
+        if (voucherId == null) {
+            return;
+        }
+        voucherRepository.findByIdForUpdate(voucherId).ifPresent(voucher -> {
+            int currentUsed = voucher.getUsedCount() != null ? voucher.getUsedCount() : 0;
+            if (currentUsed > 0) {
+                voucher.setUsedCount(currentUsed - 1);
+                voucherRepository.save(voucher);
+                auditLogService.log("ƯU ĐÃI & VOUCHER", "RELEASE_VOUCHER", "voucher", Long.valueOf(voucher.getVoucherId()),
+                        "Hoàn trả 1 lượt sử dụng mã ưu đãi " + voucher.getCode() + " do đơn đặt phòng bị hủy/hết hạn");
+            }
+        });
     }
 
     @Override
@@ -211,7 +246,8 @@ public class VoucherServiceImpl implements VoucherService {
         if (voucher.getEndDate() != null && today.isAfter(voucher.getEndDate())) {
             return "Mã voucher đã hết hạn sử dụng (hết hạn ngày " + voucher.getEndDate() + ")";
         }
-        if (voucher.getUsageLimit() != null && voucher.getUsedCount() >= voucher.getUsageLimit()) {
+        int currentUsed = voucher.getUsedCount() != null ? voucher.getUsedCount() : 0;
+        if (voucher.getUsageLimit() != null && currentUsed >= voucher.getUsageLimit()) {
             return "Mã voucher đã hết số lượt sử dụng";
         }
         if (voucher.getMinOrderAmount() != null && orderAmount.compareTo(voucher.getMinOrderAmount()) < 0) {

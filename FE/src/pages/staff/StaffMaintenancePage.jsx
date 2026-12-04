@@ -6,6 +6,8 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import "./StaffMaintenance.css";
 import Paginated from "../../components/common/TablePagination";
+import TableCardHeader from "../../components/common/TableCardHeader";
+import "./StaffMaintenance.css";
 
 const TECHNICIANS_ENDPOINT = "/api/staff/available-in-shift?roleCode=ROLE_MAINTENANCE";
 
@@ -73,7 +75,7 @@ const sortByUrgency = (items) =>
       (Date.parse(b.reportedAt || "") || 0) - (Date.parse(a.reportedAt || "") || 0),
   );
 
-export default function StaffMaintenancePage() {
+export default function StaffMaintenancePage({ embedded = false }) {
   const { hasRole } = useAuth();
   const { addToast } = useToast();
   const [requests, setRequests] = useState([]);
@@ -231,79 +233,31 @@ export default function StaffMaintenancePage() {
   const busy = workingId !== null;
 
   return (
-    <div className="ops-page">
-      <div className="hc-page-title u-text-left">
-        <h2>Bảo trì & sự cố</h2>
-        <p>Báo cáo, theo dõi và nghiệm thu các yêu cầu sửa chữa.</p>
-      </div>
-
-      {canReport && (
-        <div className="hc-card" style={{ marginBottom: "24px" }}>
-          <div className="hc-card-header">
-            <div className="hc-card-title">
-              <i className="bi bi-exclamation-triangle text-primary u-mr-8"></i>
-              Tạo yêu cầu bảo trì
-            </div>
-          </div>
-          <div className="hc-card-body">
-            <form onSubmit={reportIssue}>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px" }}>
-                <div className="hc-form-group">
-                  <label className="hc-label">
-                    Phòng <span className="u-text-error">*</span>
-                  </label>
-                  <SelectMenu value={form.roomId} onChange={(value) => setForm({ ...form, roomId: value })} options={roomFormOptions} ariaLabel="Chọn phòng" icon="bi-door-open" />
-                </div>
-                <div className="hc-form-group">
-                  <label className="hc-label">Mức độ ưu tiên</label>
-                  <SelectMenu value={form.priority} onChange={(value) => setForm({ ...form, priority: value })} options={PRIORITY_FORM_OPTIONS} ariaLabel="Mức độ ưu tiên" icon="bi-flag" />
-                </div>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px" }}>
-                <div className="hc-form-group">
-                  <label className="hc-label">
-                    Tiêu đề <span className="u-text-error">*</span>
-                  </label>
-                  <input className="hc-input" required value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="Mô tả ngắn sự cố" />
-                </div>
-                <div className="hc-form-group">
-                  <label className="hc-label">Mô tả</label>
-                  <input className="hc-input" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="Thông tin bổ sung" />
-                </div>
-              </div>
-
-              <button type="submit" className="hc-btn hc-btn-primary" disabled={submitting || !rooms.length}>
-                {submitting ? "Đang gửi…" : "Gửi báo cáo"}
-              </button>
-            </form>
+    <div className={`ops-page${embedded ? " ops-embedded" : ""}`}>
+      {!embedded && (
+        <div className="hc-page-title">
+          <div>
+            <h2>Bảo trì & sự cố</h2>
+            <p>Báo cáo, theo dõi và nghiệm thu các yêu cầu sửa chữa.</p>
           </div>
         </div>
       )}
 
+      <div className={canReport ? "mt-layout" : undefined}>
       <div className="hc-card">
-        <div className="hc-card-header">
-          <div className="hc-card-title">
-            <i className="bi bi-wrench-adjustable text-primary u-mr-8"></i>
-            Danh sách yêu cầu
+        <TableCardHeader icon={embedded ? "bi-wrench-adjustable" : undefined} title={embedded ? "Yêu cầu bảo trì" : undefined} onRefresh={loadData} loading={loading}>
+          <div>
+            <SelectMenu value={status} onChange={setStatus} options={STATUS_OPTIONS} ariaLabel="Lọc trạng thái" icon="bi-funnel" />
           </div>
-          <div className="m-fields" style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}>
-            <div style={{ minWidth: "180px" }}>
-              <SelectMenu value={status} onChange={setStatus} options={STATUS_OPTIONS} ariaLabel="Lọc trạng thái" icon="bi-funnel" />
-            </div>
-            <div style={{ minWidth: "160px" }}>
-              <SelectMenu value={priority} onChange={setPriority} options={PRIORITY_FILTER_OPTIONS} ariaLabel="Lọc ưu tiên" icon="bi-flag" />
-            </div>
-            {canReport && (
-              <div style={{ minWidth: "160px" }}>
-                <SelectMenu value={roomFilter} onChange={setRoomFilter} options={roomFilterOptions} ariaLabel="Lọc phòng" icon="bi-door-open" />
-              </div>
-            )}
-            <button type="button" className="hc-btn hc-btn-outline" onClick={loadData} disabled={loading}>
-              <i className="bi bi-arrow-clockwise"></i> Làm mới
-            </button>
+          <div>
+            <SelectMenu value={priority} onChange={setPriority} options={PRIORITY_FILTER_OPTIONS} ariaLabel="Lọc ưu tiên" icon="bi-flag" />
           </div>
-        </div>
+          {canReport && (
+            <div>
+              <SelectMenu value={roomFilter} onChange={setRoomFilter} options={roomFilterOptions} ariaLabel="Lọc phòng" icon="bi-door-open" />
+            </div>
+          )}
+        </TableCardHeader>
 
         {loading ? (
           <div className="hc-loading-spinner">
@@ -371,6 +325,51 @@ export default function StaffMaintenancePage() {
               </>
             )}
           </Paginated>
+        )}
+      </div>
+
+        {canReport && (
+          <div className="hc-card mt-form-card">
+            <div className="hc-card-header">
+              <div className="hc-card-title">
+                <i className="bi bi-exclamation-triangle"></i>
+                Tạo yêu cầu bảo trì
+              </div>
+            </div>
+            <div className="hc-card-body">
+              <form onSubmit={reportIssue}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px" }}>
+                  <div className="hc-form-group">
+                    <label className="hc-label">
+                      Phòng <span className="u-text-error">*</span>
+                    </label>
+                    <SelectMenu value={form.roomId} onChange={(value) => setForm({ ...form, roomId: value })} options={roomFormOptions} ariaLabel="Chọn phòng" icon="bi-door-open" />
+                  </div>
+                  <div className="hc-form-group">
+                    <label className="hc-label">Mức độ ưu tiên</label>
+                    <SelectMenu value={form.priority} onChange={(value) => setForm({ ...form, priority: value })} options={PRIORITY_FORM_OPTIONS} ariaLabel="Mức độ ưu tiên" icon="bi-flag" />
+                  </div>
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px" }}>
+                  <div className="hc-form-group">
+                    <label className="hc-label">
+                      Tiêu đề <span className="u-text-error">*</span>
+                    </label>
+                    <input className="hc-input" required value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="Mô tả ngắn sự cố" />
+                  </div>
+                  <div className="hc-form-group">
+                    <label className="hc-label">Mô tả</label>
+                    <input className="hc-input" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} placeholder="Thông tin bổ sung" />
+                  </div>
+                </div>
+
+                <button type="submit" className="hc-btn hc-btn-primary" disabled={submitting || !rooms.length}>
+                  {submitting ? "Đang gửi…" : "Gửi báo cáo"}
+                </button>
+              </form>
+            </div>
+          </div>
         )}
       </div>
 

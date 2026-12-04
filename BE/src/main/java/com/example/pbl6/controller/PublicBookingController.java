@@ -9,8 +9,10 @@ import com.example.pbl6.service.CustomerBookingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,19 +25,23 @@ public class PublicBookingController {
 
     private final CustomerBookingService customerBookingService;
 
+    @Value("${hotel.demo.simulate-enabled:false}")
+    private boolean simulateEnabled;
+
     /**
      * Khách hàng đặt phòng trực tuyến & nhận mã VietQR nộp cọc
      */
     @PostMapping("/api/public/bookings")
     public ResponseEntity<ApiResponse<BookingDetailResponse>> createBooking(
             @Valid @RequestBody BookingCreateRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             Authentication authentication) {
 
         String currentUsername = authentication != null && authentication.isAuthenticated()
                 ? authentication.getName()
                 : null;
 
-        BookingDetailResponse response = customerBookingService.createBooking(request, currentUsername);
+        BookingDetailResponse response = customerBookingService.createBooking(request, currentUsername, idempotencyKey);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.ok("Khởi tạo đơn đặt phòng thành công. Vui lòng chuyển khoản tiền cọc để giữ phòng!", response));
     }
@@ -73,6 +79,9 @@ public class PublicBookingController {
      */
     @PostMapping("/api/public/bookings/{bookingCode}/simulate-deposit")
     public ResponseEntity<ApiResponse<PaymentStatusResponse>> simulateDeposit(@PathVariable String bookingCode) {
+        if (!simulateEnabled) {
+            throw new AccessDeniedException("Chức năng giả lập thanh toán chỉ khả dụng ở môi trường phát triển/demo");
+        }
         PaymentStatusResponse response = customerBookingService.simulateDeposit(bookingCode);
         return ResponseEntity.ok(ApiResponse.ok("Giả lập nộp cọc thành công!", response));
     }
