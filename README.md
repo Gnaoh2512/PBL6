@@ -1,6 +1,21 @@
 # 🏨 PBL6 – Hotel Management System
 
-> **Thiết kế trợ lý AI bổ sung (2026-11-11):** widget góc dưới bên phải cho FAQ, phòng/giá, dịch vụ, booking cá nhân và chính sách. Xem [kiến trúc và cấu trúc thư mục](ai-service/docs/architecture.md), [bố cục](ai-service/docs/UI.md) và [hướng dẫn repository](AGENTS.md). Hiện mới có bộ hướng dẫn; chưa triển khai widget hoặc runtime RAG.
+## 🔑 Tài khoản mặc định
+
+| Username | Password | Vai trò |
+|---|---|---|
+| `admin` | `123456` | ADMIN |
+| `manager` | `123456` | MANAGER |
+| `reception1` | `123456` | RECEPTIONIST |
+| `housekeeping1` | `123456` | HOUSEKEEPING |
+| `maintenance1` | `123456` | MAINTENANCE |
+| `service1` | `123456` | SERVICE_STAFF |
+| `customer1` | `123456` | CUSTOMER |
+| `customer2` | `123456` | CUSTOMER |
+
+> Mật khẩu chung cho toàn bộ tài khoản mẫu (từ `dummy_data.sql`): `123456`. **Đổi mật khẩu** trước khi triển khai production.
+
+> **Trợ lý AI Azure Bay:** widget góc dưới bên phải cho FAQ, phòng/giá, dịch vụ, booking cá nhân và chính sách (D1–D4 + multi-intent). Xem [hướng dẫn AI Service (HTML)](./ai-service/README.html), [kiến trúc](ai-service/docs/architecture.md), [bố cục](ai-service/docs/UI.md) và [hướng dẫn repository](AGENTS.md).
 
 Hệ thống quản lý khách sạn bao gồm ba thành phần chính:
 
@@ -232,11 +247,18 @@ PBL6-2026/
 
 ## 🔑 7. Tài khoản mặc định
 
-Sau khi `DataInitializer` chạy, hệ thống có sẵn tài khoản:
+Sau khi import `schema_v4_clean.sql` và `dummy_data.sql` (hoặc chạy `init_database.ps1`), hệ thống có sẵn các tài khoản mặc định với mật khẩu chung `123456`:
 
 | Username | Password | Vai trò |
 |---|---|---|
-| `admin` | `admin123` | ADMIN |
+| `admin` | `123456` | ADMIN |
+| `manager` | `123456` | MANAGER |
+| `reception1` | `123456` | RECEPTIONIST |
+| `housekeeping1` | `123456` | HOUSEKEEPING |
+| `maintenance1` | `123456` | MAINTENANCE |
+| `service1` | `123456` | SERVICE_STAFF |
+| `customer1` | `123456` | CUSTOMER |
+| `customer2` | `123456` | CUSTOMER |
 
 > Tài khoản mặc định chỉ dùng cho môi trường phát triển. **Đổi mật khẩu** trước khi triển khai production.
 
@@ -256,7 +278,8 @@ Sau khi `DataInitializer` chạy, hệ thống có sẵn tài khoản:
 
 - **API cho FE:** [`BE/API_DOCUMENTATION_FOR_FE.md`](./BE/API_DOCUMENTATION_FOR_FE.md)
 - **API nội bộ BE:** [`BE/API_DOC_FOR_BE.md`](./BE/API_DOC_FOR_BE.md)
-- **AI Service:** [`ai-service/README.md`](./ai-service/README.md)
+- **AI Service (Markdown):** [`ai-service/README.md`](./ai-service/README.md)
+- **AI Service (HTML Guide):** [`ai-service/README.html`](./ai-service/README.html)
 
 ---
 
