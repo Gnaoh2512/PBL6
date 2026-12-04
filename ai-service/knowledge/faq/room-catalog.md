@@ -10,9 +10,9 @@ approved_at: "2026-12-02"
 effective_from: 2026-12-02
 effective_to: null
 synthetic: false
-source_ref: "database:hotel_management/room_type;ids=1,2,3,4"
-observed_at: "2026-12-02"
-updated_at: "2026-12-02"
+source_ref: "database:hotel_management/room_type;ids=1,2,3"
+observed_at: "2026-12-04"
+updated_at: "2026-12-04"
 ---
 
 # Hạng phòng và tiện nghi — Azure Bay
@@ -45,15 +45,6 @@ Minibar là tiện nghi có trong hạng phòng Deluxe; không mặc định đ�
 - Tiện nghi ghi nhận: Wi-Fi, TV, living area (khu vực tiếp khách), bathtub (bồn tắm).
 
 Tổng số khách lưu trú phải nằm trong sức chứa `3` khách được xác nhận cho hạng Suite; không tự tăng sức chứa ngoài dữ liệu hệ thống.
-
-## ROOM-04 — Hạng VIP
-
-- Mã hạng phòng: `4` (`VIP`).
-- Sức chứa tiêu chuẩn theo cơ sở dữ liệu: `2` khách.
-- Mô tả nguồn: VIP room.
-- Tiện nghi ghi nhận: Wi-Fi, sea view (hướng biển), lounge access (quyền sử dụng lounge).
-
-Hướng biển và quyền sử dụng lounge được ghi nhận riêng cho hạng VIP; không tự suy ra áp dụng chung cho mọi hạng phòng khác.
 
 ## ROOM-05 — Cập nhật và tra cứu giá phòng
 

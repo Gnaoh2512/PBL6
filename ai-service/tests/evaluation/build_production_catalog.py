@@ -7,7 +7,7 @@ Combines:
 - 7 database-grounded catalog facts (7 question rules) bound directly to
   `knowledge/faq/general.md`, `knowledge/faq/room-catalog.md`, and
   `knowledge/services/usage-guide.md` (verified against `dummy_data.sql` V4:
-  4 room types, 15 active services in 4 categories, 4 loyalty tiers; zero
+  3 room types, 15 active services in 4 categories, 4 loyalty tiers; zero
   unverified facilities such as swimming pool, gym, or parking).
 
 Supports both `--retrieval-mode bm25` (offline SQLite FTS5 snapshot) and
@@ -217,7 +217,7 @@ def _db_catalog_additions() -> tuple[list[dict], list[dict], list[dict], list[di
         {
             "id": "hotel_room_types_catalog",
             "valueKind": "enum",
-            "enumValues": ["standard_deluxe_suite_vip"],
+            "enumValues": ["standard_deluxe_suite"],
             "units": [],
             "cardinality": "single",
         },
@@ -231,7 +231,7 @@ def _db_catalog_additions() -> tuple[list[dict], list[dict], list[dict], list[di
         {
             "id": "room_special_amenities_catalog",
             "valueKind": "enum",
-            "enumValues": ["vip_seaview_deluxe_balcony_suite_bathtub"],
+            "enumValues": ["deluxe_balcony_suite_bathtub"],
             "units": [],
             "cardinality": "single",
         },
@@ -271,18 +271,15 @@ def _db_catalog_additions() -> tuple[list[dict], list[dict], list[dict], list[di
             "bindingId": "bind-cat-room-types-v1",
             "factKey": "catalog.room_types_and_capacities",
             "predicate": "hotel_room_types_catalog",
-            "value": {"kind": "enum", "data": "standard_deluxe_suite_vip"},
+            "value": {"kind": "enum", "data": "standard_deluxe_suite"},
             "sectionId": "FAQ-01",
             "anchor": (
-                "Azure Bay có 4 hạng phòng trong cơ sở dữ liệu: `Standard` (sức chứa `2` khách), "
-                "`Deluxe` (sức chứa `2` khách), `Suite` (sức chứa `3` khách) và `VIP` "
-                "(sức chứa `2` khách)."
+                "Azure Bay có 3 hạng phòng trong cơ sở dữ liệu: `Standard` (sức chứa `2` khách), "
+                "`Deluxe` (sức chứa `2` khách) và `Suite` (sức chứa `3` khách)."
             ),
             "templateKey": "tmpl-cat-room-types-v1",
-            "valueLabel": (
-                "Standard (2 khách), Deluxe (2 khách), Suite (3 khách) và VIP (2 khách)"
-            ),
-            "prefix": " Azure Bay hiện có 4 hạng phòng trong danh mục hệ thống: ",
+            "valueLabel": "Standard (2 khách), Deluxe (2 khách) và Suite (3 khách)",
+            "prefix": " Azure Bay hiện có 3 hạng phòng trong danh mục hệ thống: ",
             "suffix": (
                 ". Tổng số người lưu trú (kể cả trẻ sơ sinh) phải nằm trong sức chứa của hạng phòng; "
                 "để kiểm tra phòng trống và giá theo ngày, vui lòng cung cấp ngày nhận/trả và số khách."
@@ -330,14 +327,14 @@ def _db_catalog_additions() -> tuple[list[dict], list[dict], list[dict], list[di
             "value": {"kind": "boolean", "data": True},
             "sectionId": "FAQ-02",
             "anchor": (
-                "Cả 4 hạng phòng (`Standard`, `Deluxe`, `Suite` và `VIP`) đều ghi nhận tiện nghi "
+                "Cả 3 hạng phòng (`Standard`, `Deluxe` và `Suite`) đều ghi nhận tiện nghi "
                 "`Wi-Fi` trong bảng `room_type`."
             ),
             "templateKey": "tmpl-cat-room-wifi-v1",
             "valueLabel": "Có",
             "prefix": " ",
             "suffix": (
-                " — cả 4 hạng phòng (Standard, Deluxe, Suite và VIP) tại Azure Bay đều có Wi-Fi "
+                " — cả 3 hạng phòng (Standard, Deluxe và Suite) tại Azure Bay đều có Wi-Fi "
                 "theo danh mục hệ thống. Mật khẩu Wi-Fi không công khai trong tài liệu và được "
                 "cung cấp tại lễ tân hoặc trong phòng khi nhận phòng."
             ),
@@ -371,19 +368,18 @@ def _db_catalog_additions() -> tuple[list[dict], list[dict], list[dict], list[di
             "bindingId": "bind-cat-room-special-amenities-v1",
             "factKey": "catalog.room_special_amenities",
             "predicate": "room_special_amenities_catalog",
-            "value": {"kind": "enum", "data": "vip_seaview_deluxe_balcony_suite_bathtub"},
+            "value": {"kind": "enum", "data": "deluxe_balcony_suite_bathtub"},
             "sectionId": "FAQ-03",
             "anchor": (
-                "- Hạng `VIP` (ID `4`) ghi nhận hướng biển (`sea view`) và quyền sử dụng lounge "
-                "(`lounge access`).\n"
                 "- Hạng `Deluxe` (ID `2`) ghi nhận ban công (`balcony`) và `minibar`.\n"
                 "- Hạng `Suite` (ID `3`) ghi nhận khu vực tiếp khách (`living area`) và bồn tắm "
-                "(`bathtub`)."
+                "(`bathtub`).\n"
+                "- Hạng `Standard` (ID `1`) ghi nhận Wi-Fi, TV và điều hòa (`air conditioning`)."
             ),
             "templateKey": "tmpl-cat-room-special-amenities-v1",
             "valueLabel": (
-                "VIP có hướng biển và quyền sử dụng lounge; Deluxe có ban công và minibar; "
-                "Suite có khu vực tiếp khách và bồn tắm; Standard có Wi-Fi, TV và điều hòa"
+                "Deluxe có ban công và minibar; Suite có khu vực tiếp khách và bồn tắm; "
+                "Standard có Wi-Fi, TV và điều hòa"
             ),
             "prefix": " Theo danh mục tiện nghi phòng Azure Bay: ",
             "suffix": (
@@ -392,10 +388,8 @@ def _db_catalog_additions() -> tuple[list[dict], list[dict], list[dict], list[di
             "rule": {
                 "bindingKey": "q-cat-room-special-amenities",
                 "aliases": [
-                    "Phòng nào có hướng biển?",
                     "Hạng phòng nào có ban công?",
                     "Phòng nào có bồn tắm?",
-                    "Hạng phòng nào có lounge access?",
                     "Tiện nghi từng hạng phòng gồm những gì?",
                 ],
                 "patterns": [
@@ -404,14 +398,10 @@ def _db_catalog_additions() -> tuple[list[dict], list[dict], list[dict], list[di
                         "allOf": [
                             ["phong", "hang phong", "loai phong", "tien nghi"],
                             [
-                                "huong bien",
-                                "view bien",
-                                "sea view",
                                 "ban cong",
                                 "balcony",
                                 "bon tam",
                                 "bathtub",
-                                "lounge",
                                 "minibar",
                                 "tien nghi",
                             ],

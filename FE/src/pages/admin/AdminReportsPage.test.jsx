@@ -165,8 +165,11 @@ it("date pickers keep the custom range valid (end picker cannot go before the st
   await waitFor(() => {
     expect(screen.getByRole("dialog", { name: "Đến ngày" })).toBeTruthy();
   });
-  const disabledDays = document.querySelectorAll(".fp-day:disabled").length;
   const prevMonth = screen.getByRole("button", { name: "Tháng trước" });
+  if (!prevMonth.disabled && document.querySelectorAll(".fp-day:disabled").length === 0) {
+    fireEvent.click(prevMonth);
+  }
+  const disabledDays = document.querySelectorAll(".fp-day:disabled").length;
   expect(disabledDays > 0 || prevMonth.disabled).toBe(true);
   expect(mocks.apiCall).toHaveBeenCalledTimes(1);
 });

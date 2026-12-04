@@ -341,9 +341,10 @@ class NotificationRoleFlowTest {
         customerBookingService.cancelBooking(code, "guest asked by phone", "receptionist");
         assertThat(whoGot("Booking canceled")).containsExactlyInAnyOrder("customer1", "admin", "manager");
 
-        // cancelling twice is idempotent for notifications
+        // cancelling twice is rejected by state guard and emits no duplicate notifications
         long beforeSecondCancel = notificationRepository.count();
-        customerBookingService.cancelBooking(code, "again", "receptionist");
+        assertThatThrownBy(() -> customerBookingService.cancelBooking(code, "again", "receptionist"))
+                .isInstanceOf(IllegalStateException.class);
         assertThat(notificationRepository.count()).isEqualTo(beforeSecondCancel);
 
         for (String outsider : List.of("receptionist", "housekeeper", "technician", "servicestaff")) {
