@@ -468,7 +468,7 @@ export default function ServicesPage({ portal = false }) {
         {usages.length === 0 ? (
           <div className="svc-folio-empty">Chưa có dịch vụ nào được gọi thêm</div>
         ) : (
-          <ServiceHistoryList items={usages} showUnitPrice />
+          <ServiceHistoryList items={usages} showUnitPrice variant="folio" />
         )}
 
         <div className="svc-sum">

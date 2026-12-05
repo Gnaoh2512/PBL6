@@ -413,7 +413,7 @@ export default function AdminAccountsPage() {
             : "Xem hoặc chỉnh sửa thông tin tài khoản"
         }
         icon={isCust ? "bi-person-badge" : "bi-person-gear"}
-        maxWidth="880px"
+        maxWidth="1120px"
         headerExtra={
           editTarget ? (
             <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>

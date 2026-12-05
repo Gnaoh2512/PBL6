@@ -4,6 +4,7 @@ import com.example.pbl6.common.ApiResponse;
 import com.example.pbl6.dto.cashier.CashierShiftResponse;
 import com.example.pbl6.dto.cashier.CloseCashierShiftRequest;
 import com.example.pbl6.dto.cashier.OpenCashierShiftRequest;
+import com.example.pbl6.exception.ResourceNotFoundException;
 import com.example.pbl6.security.CustomUserDetails;
 import com.example.pbl6.service.CashierShiftService;
 import jakarta.validation.Valid;
@@ -49,6 +50,20 @@ public class StaffCashierShiftController {
             @AuthenticationPrincipal CustomUserDetails userDetails) {
         Integer self = userDetails != null && userDetails.getAccount() != null ? userDetails.getAccount().getAccountId() : null;
         return ApiResponse.ok(cashierShiftService.getHandoverCandidates(self));
+    }
+
+    /**
+     * Same lookup as /me, but "no open shift" is a normal answer here (success, data = null)
+     * instead of a 404, so dashboards can poll it without error noise in the browser console.
+     */
+    @GetMapping("/current")
+    public ApiResponse<CashierShiftResponse> getCurrentShift(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        try {
+            return ApiResponse.ok(cashierShiftService.getActiveShift(userDetails));
+        } catch (ResourceNotFoundException ex) {
+            return ApiResponse.ok("Không có ca thu ngân đang mở", (CashierShiftResponse) null);
+        }
     }
 
     @GetMapping("/me")

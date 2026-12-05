@@ -18,6 +18,14 @@ export default function StaffShiftsPage() {
   const [activeTab, setActiveTab] = useState("CURRENT"); // "CURRENT" | "HISTORY"
   const [currentShift, setCurrentShift] = useState(null);
   const [historyShifts, setHistoryShifts] = useState([]);
+  const [historySearch, setHistorySearch] = useState("");
+  const [historyStatus, setHistoryStatus] = useState("ALL");
+  const historyQuery = historySearch.trim().toLowerCase();
+  const shownHistory = historyShifts.filter((sh) => {
+    if (historyStatus === "OPEN" && sh.status !== "OPEN") return false;
+    if (historyStatus === "CLOSED" && sh.status === "OPEN") return false;
+    return !historyQuery || [sh.accountFullName, sh.receivedByFullName].some((v) => String(v ?? "").toLowerCase().includes(historyQuery));
+  });
   const [loading, setLoading] = useState(true);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -585,22 +593,37 @@ export default function StaffShiftsPage() {
       {/* TAB 2: SHIFT HISTORY VIEW */}
       {activeTab === "HISTORY" && (
         <div className="hc-card">
-          <TableCardHeader icon="bi-clock-history" title="Lịch sử đối soát ca thu ngân" count={`${historyShifts.length} ca`} onRefresh={loadHistoryShifts} loading={loadingHistory} />
+          <TableCardHeader icon="bi-clock-history" title="Lịch sử đối soát ca thu ngân" count={`${shownHistory.length} ca`} onRefresh={loadHistoryShifts} loading={loadingHistory}>
+            <SearchInput type="search" wrapClassName="tc-grow" placeholder="Tìm theo thu ngân, người nhận bàn giao..." aria-label="Tìm ca thu ngân" value={historySearch} onChange={(e) => setHistorySearch(e.target.value)} />
+            <div>
+              <SelectMenu
+                value={historyStatus}
+                onChange={setHistoryStatus}
+                ariaLabel="Lọc trạng thái ca"
+                icon="bi-funnel"
+                options={[
+                  { value: "ALL", label: "Tất cả trạng thái" },
+                  { value: "OPEN", label: "Đang mở" },
+                  { value: "CLOSED", label: "Đã đóng" },
+                ]}
+              />
+            </div>
+          </TableCardHeader>
 
           <div className="hc-card-body flush u-scroll-x">
             {loadingHistory ? (
               <div className="hc-loading-spinner" style={{ padding: "40px 0" }}>
                 <div className="hc-spinner"></div>
               </div>
-            ) : historyShifts.length === 0 ? (
+            ) : shownHistory.length === 0 ? (
               <div className="hc-empty-state" style={{ padding: "40px 20px" }}>
                 <i className="bi bi-inbox" style={{ fontSize: "2rem", opacity: 0.4 }}></i>
                 <p style={{ marginTop: "10px", color: "var(--hc-text-secondary)" }}>
-                  Chưa có ca thu ngân nào được lưu lại trong lịch sử.
+                  {historyShifts.length ? "Không tìm thấy ca thu ngân phù hợp." : "Chưa có ca thu ngân nào được lưu lại trong lịch sử."}
                 </p>
               </div>
             ) : (
-              <Paginated items={historyShifts}>
+              <Paginated items={shownHistory}>
                 {(pageRows, pager) => (
                   <>
                     <table className="hc-table">

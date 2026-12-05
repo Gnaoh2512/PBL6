@@ -72,3 +72,17 @@
   text-decoration: line-through;
   color: var(--hc-text-muted, #64748b);
 }
+
+/* Guest services bill (narrow card, scrolls sideways): give service + status room so they never look cramped */
+.svc-history-table.is-folio .col-name {
+  min-width: 240px;
+  padding-right: 28px;
+}
+.svc-history-table.is-folio .col-status {
+  min-width: 150px;
+  padding-left: 24px;
+  padding-right: 28px;
+}
+.svc-history-table.is-folio thead th:nth-child(2) {
+  padding-left: 24px;
+}

@@ -211,6 +211,9 @@ function derive(raw, today) {
   const inHouse = bookings.filter((b) => b.status === "CHECKED_IN");
   const arrivals = bookings.filter((b) => dayKey(b.checkInDate) === today && ["CONFIRMED", "PENDING_DEPOSIT"].includes(b.status));
   const departures = bookings.filter((b) => dayKey(b.checkOutDate) === today && b.status === "CHECKED_IN");
+  // Everything scheduled for today, finished or not (same definition as the reception overview)
+  const arrivalsToday = bookings.filter((b) => dayKey(b.checkInDate) === today && ["CONFIRMED", "PENDING_DEPOSIT", "CHECKED_IN", "CHECKED_OUT"].includes(b.status));
+  const departuresToday = bookings.filter((b) => dayKey(b.checkOutDate) === today && ["CHECKED_IN", "CHECKED_OUT"].includes(b.status));
   const overdueOut = bookings.filter((b) => b.status === "CHECKED_IN" && dayKey(b.checkOutDate) < today);
   const noShow = bookings.filter((b) => ["CONFIRMED", "PENDING_DEPOSIT"].includes(b.status) && dayKey(b.checkInDate) < today);
   const pendingDeposit = bookings.filter((b) => b.status === "PENDING_DEPOSIT");
@@ -344,7 +347,7 @@ function derive(raw, today) {
 
   return {
     today, rooms, roomCounts, occupied, sellable, occupancy, floors,
-    bookings, alive, inHouse, guests: sumBy(inHouse, (b) => b.guestCount || 1), arrivals, departures, overdueOut, noShow, pendingDeposit, statusCounts, movement, forecast, byType, adr, avgNights, avgGuests, cancelRate, recent,
+    bookings, arrivalsToday, departuresToday, alive, inHouse, guests: sumBy(inHouse, (b) => b.guestCount || 1), arrivals, departures, overdueOut, noShow, pendingDeposit, statusCounts, movement, forecast, byType, adr, avgNights, avgGuests, cancelRate, recent,
     tasks, taskStats, openTasks, lateTasks, unassignedTotal, urgentMaint,
     equipment, eqCounts, eqIssues,
     schedules, shiftGroups, coverage, uncovered, absent, openCashier, cashier,
@@ -365,7 +368,7 @@ function SummaryTab({ d }) {
       <div className="ov-kpis">
         <Kpi label="Công suất phòng" value={`${d.occupancy}%`} sub={`${d.occupied}/${d.sellable || d.rooms.length} phòng có khách`} icon="bi-door-closed" tone="primary" to="/admin/rooms" />
         <Kpi label="Khách đang lưu trú" value={d.guests} sub={`${d.inHouse.length} lượt đặt phòng`} icon="bi-people" tone="success" to="/staff/bookings" />
-        <Kpi label="Đến / đi hôm nay" value={`${d.arrivals.length} / ${d.departures.length}`} sub="khách nhận / trả phòng" icon="bi-arrow-left-right" tone="info" to="/staff/bookings" />
+        <Kpi label="Đến / đi hôm nay" value={`${d.arrivalsToday.length} / ${d.departuresToday.length}`} sub={`còn ${d.arrivals.length} chờ nhận · ${d.departures.length} chờ trả`} icon="bi-arrow-left-right" tone="info" to="/staff/bookings" />
         <Kpi label="Thu hôm nay" value={compactVND(d.revToday.total)} sub={`${compactVND(d.rev7.total)} trong 7 ngày`} icon="bi-cash-stack" tone="success" to="/admin/reports" />
         <Kpi label="Việc đang tồn" value={d.openTasks.length} sub={`${d.lateTasks.length} việc quá hạn`} icon="bi-list-task" tone={d.lateTasks.length ? "danger" : "primary"} />
         <Kpi label="Chờ đặt cọc" value={d.pendingDeposit.length} sub="cần theo dõi" icon="bi-hourglass-split" tone="warning" to="/staff/bookings" />
@@ -373,16 +376,17 @@ function SummaryTab({ d }) {
         <Kpi label="Nhân sự trực hôm nay" value={new Set(d.schedules.filter((s) => String(s.status).toUpperCase() !== "OFF").map((s) => s.accountId)).size} sub={d.absent.length ? `${d.absent.length} vắng mặt` : "không ai vắng"} icon="bi-person-badge" tone="primary" to="/admin/schedules" />
       </div>
 
-      <div className="ov-two">
+      <div className="ov-two is-equal">
         <div className="hc-card">
           <div className="hc-card-header">
             <CardTitle icon="bi-exclamation-diamond">Cần chú ý ngay</CardTitle>
+            {d.alerts.length > 3 && <span className="ov-muted ov-more">+{d.alerts.length - 3} mục khác</span>}
           </div>
           {d.alerts.length === 0 ? (
             <Empty icon="bi-check2-circle">Không có vấn đề nào cần xử lý. Mọi thứ đang ổn.</Empty>
           ) : (
             <div className="ov-tasks">
-              {d.alerts.map((a) => (
+              {d.alerts.slice(0, 3).map((a) => (
                 <Link key={a.text} to={a.to} className="ov-task">
                   <span className={`ov-task-room is-${a.tone}`}>
                     <i className={`bi ${a.icon}`}></i>
@@ -408,15 +412,17 @@ function SummaryTab({ d }) {
         </div>
       </div>
 
-      <div className="ov-two">
+      <div className="ov-two is-equal">
         <div className="hc-card">
           <div className="hc-card-header">
             <CardTitle icon="bi-graph-up">Dự báo công suất 7 ngày tới</CardTitle>
           </div>
-          <div className="hc-card-body">
+          <div className="hc-card-body ov-chart-body">
             <ColumnChart
               columns={d.forecast.map((f) => ({ key: f.day, top: shortDay(f.day).dow, bottom: shortDay(f.day).dm, parts: [{ name: "Công suất", value: f.pct, color: "var(--hc-primary)" }] }))}
               format={(v) => `${v}%`}
+              defaultIndex={0}
+              defaultLabel="Hôm nay"
             />
             <p className="ov-card-note">Tính theo các đặt phòng đã xác nhận và đang lưu trú, trên tổng số phòng.</p>
           </div>
@@ -425,7 +431,7 @@ function SummaryTab({ d }) {
           <div className="hc-card-header">
             <CardTitle icon="bi-arrow-left-right">Lượt đến / đi 7 ngày tới</CardTitle>
           </div>
-          <div className="hc-card-body">
+          <div className="hc-card-body ov-chart-body">
             <ColumnChart
               columns={d.movement.map((m) => ({
                 key: m.day,
@@ -436,6 +442,8 @@ function SummaryTab({ d }) {
                   { name: "Đi", value: m.out, color: "var(--hc-info)" },
                 ],
               }))}
+              defaultIndex={0}
+              defaultLabel="Hôm nay"
             />
             <Legend items={[{ label: "Khách đến", color: "var(--hc-primary)" }, { label: "Khách đi", color: "var(--hc-info)" }]} />
           </div>
@@ -480,7 +488,7 @@ function BookingsTab({ d }) {
         </div>
       </div>
 
-      <div className="ov-two">
+      <div className="ov-two is-equal">
 <div className="hc-card">
           <div className="hc-card-header">
             <CardTitle icon="bi-building">Hạng phòng bán chạy</CardTitle>
@@ -489,7 +497,7 @@ function BookingsTab({ d }) {
             {d.byType.length === 0 ? (
               <Empty icon="bi-building">Chưa có dữ liệu.</Empty>
             ) : (
-              <table className="hc-table">
+              <table className="hc-table ov-table">
                 <thead>
                   <tr>
                     <th>Hạng phòng</th>
@@ -499,7 +507,7 @@ function BookingsTab({ d }) {
                   </tr>
                 </thead>
                 <tbody>
-                  {d.byType.map((t) => (
+                  {d.byType.slice(0, 3).map((t) => (
                     <tr key={t.name}>
                       <td>
                         <strong>{t.name}</strong>
@@ -525,7 +533,7 @@ function BookingsTab({ d }) {
             <Empty icon="bi-calendar-x">Chưa có đặt phòng.</Empty>
           ) : (
             <div className="hc-card-body flush u-scroll-x">
-              <table className="hc-table">
+              <table className="hc-table ov-table">
                 <thead>
                   <tr>
                     <th>Khách</th>
@@ -571,7 +579,7 @@ function BookingsTab({ d }) {
             </Link>
           </div>
           <div className="hc-card-body flush u-scroll-x">
-            <table className="hc-table">
+            <table className="hc-table ov-table">
               <thead>
                 <tr>
                   <th>Mã đặt phòng</th>
@@ -665,25 +673,39 @@ function OpsTab({ d }) {
 
       <div className="hc-card ov-full">
         <div className="hc-card-header">
-          <CardTitle icon="bi-buildings">Sơ đồ phòng theo tầng</CardTitle>
-          <Legend items={Object.entries(ROOM_STATUS).filter(([k]) => k !== "VACANT").map(([, v]) => ({ label: v.label, color: v.color }))} />
+          <CardTitle icon="bi-buildings">Sơ đồ phòng</CardTitle>
+          <Link className="ov-link" to="/admin/rooms">
+            Quản lý phòng →
+          </Link>
         </div>
         <div className="hc-card-body">
           {d.floors.length === 0 ? (
             <Empty icon="bi-door-closed">Chưa có dữ liệu phòng.</Empty>
           ) : (
-            d.floors.map((f) => (
-              <div className="ov-floor" key={String(f.floor)}>
-                <span className="ov-floor-name">Tầng {f.floor ?? "—"}</span>
-                <div className="ov-floor-rooms">
-                  {f.rooms.map((r) => (
-                    <span key={r.roomId || r.roomNumber} className="ov-roomcell" style={{ "--c": ROOM_STATUS[r.status]?.color || "var(--hc-border)" }} title={`${r.roomNumber} · ${ROOM_STATUS[r.status]?.label || r.status}`}>
-                      {r.roomNumber}
-                    </span>
-                  ))}
-                </div>
+            <div className="ov-eq-grid">
+              <Donut
+                horizontal
+                centerLabel="Phòng"
+                segments={Object.entries(ROOM_STATUS)
+                  .filter(([k]) => k !== "VACANT")
+                  .map(([k, v]) => ({ label: v.label, value: (d.roomCounts[k] || 0) + (k === "AVAILABLE" ? d.roomCounts.VACANT || 0 : 0), color: v.color }))}
+              />
+              <div>
+                <div className="ov-sub-title">Tình trạng sử dụng phòng</div>
+                {d.floors.map((f) => (
+                  <div className="ov-floor" key={String(f.floor)}>
+                    <span className="ov-floor-name">Tầng {f.floor ?? "—"}</span>
+                    <div className="ov-floor-rooms">
+                      {f.rooms.map((r) => (
+                        <span key={r.roomId || r.roomNumber} className="ov-roomcell" style={{ "--c": ROOM_STATUS[r.status]?.color || "var(--hc-border)" }} title={`${r.roomNumber} · ${ROOM_STATUS[r.status]?.label || r.status}`}>
+                          {r.roomNumber}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))
+            </div>
           )}
         </div>
       </div>
@@ -738,7 +760,7 @@ function StaffTab({ d }) {
         <Kpi label="Ca thu ngân đang mở" value={d.openCashier.length} sub={d.openCashier[0] ? `${d.openCashier[0].accountFullName || d.openCashier[0].cashierName} từ ${hhmm(d.openCashier[0].startTime)}` : "Chưa có ca nào mở"} icon="bi-cash-coin" tone={d.openCashier.length ? "success" : "warning"} to="/staff/shifts" />
       </div>
 
-      <div className="ov-two">
+      <div className="ov-two is-equal">
         <div className="hc-card">
           <div className="hc-card-header">
             <CardTitle icon="bi-diagram-3">Độ phủ nhân sự theo bộ phận</CardTitle>
@@ -747,7 +769,7 @@ function StaffTab({ d }) {
             </Link>
           </div>
           <div className="hc-card-body flush u-scroll-x">
-            <table className="hc-table">
+            <table className="hc-table ov-table">
               <thead>
                 <tr>
                   <th>Bộ phận</th>
@@ -785,7 +807,7 @@ function StaffTab({ d }) {
             <Empty icon="bi-cash-coin">Chưa có ca thu ngân nào.</Empty>
           ) : (
             <div className="hc-card-body flush u-scroll-x">
-              <table className="hc-table">
+              <table className="hc-table ov-table">
                 <thead>
                   <tr>
                     <th>Thu ngân</th>
@@ -878,10 +900,10 @@ function MoneyTab({ d }) {
         <Kpi label="Tiền cọc đang giữ" value={compactVND(holding)} sub="của các đặt phòng chưa trả" icon="bi-safe" tone="warning" />
       </div>
 
-      <div className="ov-two">
+      <div className="ov-two is-equal">
 <div className="hc-card">
           <div className="hc-card-header">
-            <CardTitle icon="bi-bar-chart">Doanh thu 7 ngày gần nhất</CardTitle>
+            <CardTitle icon="bi-bar-chart">Doanh thu tuần gần nhất</CardTitle>
             <Link className="ov-link" to="/admin/reports">
               Báo cáo chi tiết →
             </Link>
@@ -904,9 +926,6 @@ function MoneyTab({ d }) {
               }))}
             />
             <Legend items={methodItems} />
-            <p className="ov-card-note">
-              Số liệu nhanh theo ca thu ngân. Cần lọc theo khoảng ngày, doanh thu phòng/dịch vụ, ADR, RevPAR hay xuất file? Xem <Link className="ov-link" to="/admin/reports">Báo cáo chi tiết →</Link>
-            </p>
           </div>
         </div>
 <div className="hc-card">
@@ -930,7 +949,7 @@ function MoneyTab({ d }) {
         </div>
       </div>
 
-      <div className="ov-two">
+      <div className="ov-two is-equal">
 <div className="hc-card">
           <div className="hc-card-header">
             <CardTitle icon="bi-trophy">Khách chi tiêu nhiều nhất</CardTitle>
@@ -939,7 +958,7 @@ function MoneyTab({ d }) {
             <Empty icon="bi-trophy">Chưa có dữ liệu.</Empty>
           ) : (
             <div className="hc-card-body flush u-scroll-x">
-              <table className="hc-table">
+              <table className="hc-table ov-table">
                 <thead>
                   <tr>
                     <th>Khách</th>
@@ -975,7 +994,7 @@ function MoneyTab({ d }) {
           <Empty icon="bi-ticket-perforated">Không có ưu đãi nào đang hoạt động.</Empty>
         ) : (
           <div className="hc-card-body flush u-scroll-x">
-            <table className="hc-table">
+            <table className="hc-table ov-table">
               <thead>
                 <tr>
                   <th>Mã</th>
@@ -986,7 +1005,7 @@ function MoneyTab({ d }) {
                 </tr>
               </thead>
               <tbody>
-                {d.activeVouchers.slice(0, 8).map((v) => {
+                {d.activeVouchers.slice(0, 5).map((v) => {
                   const soon = v.endDate && dayKey(v.endDate) <= addDays(d.today, 7);
                   const near = v.usageLimit && (v.usedCount || 0) / v.usageLimit >= 0.8;
                   return (

@@ -8,6 +8,7 @@ import SearchInput from "../../components/common/SearchInput";
 import Modal from "../../components/common/Modal";
 import Paginated from "../../components/common/TablePagination";
 import TableCardHeader from "../../components/common/TableCardHeader";
+import { DetailBlock, DetailPersonTile, DetailSteps, DetailTile, DetailTiles } from "../../components/common/DetailModal";
 import { SERVICE_STATUS_LABEL } from "../../utils/labels";
 
 const STATUS_META = {
@@ -457,31 +458,40 @@ export default function StaffRequestsPage({ embedded = false }) {
       >
         {editTarget && (() => {
           const loyalty = isLoyaltyBenefitRequest(editTarget);
-          const rows = [
-            ["Dịch vụ", editTarget.serviceName || "—"],
-            ["Loại dịch vụ", loyalty === true ? "Ưu đãi hội viên" : loyalty === false ? "Dịch vụ thường" : "Chưa xác định"],
-            ["Khách", editTarget.customerName || "—"],
-            ["Phòng", editTarget.roomNumber ? `Phòng ${editTarget.roomNumber}` : "—"],
-            ["Mã đặt phòng", editTarget.bookingCode ? `#${editTarget.bookingCode}` : "—"],
-            ["Số lượng", editTarget.quantity || 1],
-            ["Thành tiền", loyalty === true ? "Miễn phí" : formatVND(editTarget.feeAmount || 0)],
-            ["Người phục vụ", editTarget.assignedToStaff || "Chưa phân công"],
-            ["Yêu cầu lúc", getRequestTime(editTarget) ? formatDateTime(getRequestTime(editTarget)) : "—"],
-          ];
+          const canceled = ["CANCELED", "CANCELLED"].includes(editTarget.status);
+          const stepIndex = editTarget.status === "COMPLETED" ? 3 : ["DELIVERING", "IN_PROGRESS"].includes(editTarget.status) ? 2 : editTarget.assignedToStaff ? 1 : 0;
+          const requestedAt = getRequestTime(editTarget);
           return (
-            <div className="u-col-16">
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "14px 18px", fontSize: "13px" }}>
-                {rows.map(([label, value]) => (
-                  <div key={label}>
-                    <small className="u-text-secondary u-block">{label}</small>
-                    <strong>{value}</strong>
-                  </div>
-                ))}
-              </div>
-              <div>
-                <small className="u-text-secondary u-block">Ghi chú</small>
-                <p style={{ margin: "2px 0 0", fontSize: "13px" }}>{editTarget.note || "—"}</p>
-              </div>
+            <div className="dm-modal">
+              {canceled ? (
+                <DetailBlock label="Trạng thái" icon="bi-x-circle-fill" tone="danger">Yêu cầu này đã bị hủy.</DetailBlock>
+              ) : (
+                <DetailSteps
+                  current={stepIndex}
+                  steps={[
+                    { label: "Đã yêu cầu", icon: "bi-bell" },
+                    { label: "Phân công", icon: "bi-person-check" },
+                    { label: "Đang giao", icon: "bi-truck" },
+                    { label: "Hoàn tất", icon: "bi-check2-circle" },
+                  ]}
+                />
+              )}
+              <DetailTiles>
+                <DetailTile icon="bi-bag-check" label="Dịch vụ" title={editTarget.serviceName}>
+                  {editTarget.serviceName || "—"}
+                  {(editTarget.quantity || 1) > 1 ? ` ×${editTarget.quantity}` : ""}
+                </DetailTile>
+                <DetailTile icon="bi-person" label="Khách">{editTarget.customerName || "—"}</DetailTile>
+                <DetailTile icon="bi-door-open" label="Phòng">
+                  {editTarget.roomNumber ? `Phòng ${editTarget.roomNumber}` : "—"}
+                  {editTarget.bookingCode ? ` · #${editTarget.bookingCode}` : ""}
+                </DetailTile>
+                <DetailTile icon="bi-clock-history" label="Yêu cầu lúc">{requestedAt ? formatDateTime(requestedAt) : "—"}</DetailTile>
+                <DetailTile icon="bi-cash-coin" label="Thành tiền">{loyalty === true ? "Miễn phí" : formatVND(editTarget.feeAmount || 0)}</DetailTile>
+                <DetailTile icon="bi-gem" label="Loại dịch vụ">{loyalty === true ? "Ưu đãi hội viên" : loyalty === false ? "Dịch vụ thường" : "Chưa xác định"}</DetailTile>
+                <DetailPersonTile label="Người phục vụ" name={editTarget.assignedToStaff} />
+              </DetailTiles>
+              {editTarget.note && <DetailBlock label="Ghi chú của khách">{editTarget.note}</DetailBlock>}
             </div>
           );
         })()}

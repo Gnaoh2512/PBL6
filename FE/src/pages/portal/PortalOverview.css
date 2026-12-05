@@ -520,3 +520,83 @@ a.rp-kpi-card.is-link:hover {
     border-left: 0;
   }
 }
+
+/* ========================================================================
+   Equal-height rows: paired cards stretch, tables share one row height
+   ======================================================================== */
+.ov-two.is-equal {
+  align-items: stretch;
+}
+.ov-two.is-equal > .hc-card {
+  display: flex;
+  flex-direction: column;
+}
+.ov-two.is-equal > .hc-card > .hc-card-header {
+  min-height: 60px;
+}
+.ov-two.is-equal > .hc-card > .hc-card-body:not(.flush) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+}
+.ov-two.is-equal > .hc-card > .hc-card-body > .rp-donut-layout {
+  width: 100%;
+}
+.ov-more {
+  font-size: 12px;
+}
+
+/* "Cần chú ý ngay": 3 rows share the card's height, so it lines up with the chart card beside it */
+.ov-two.is-equal > .hc-card > .ov-tasks {
+  flex: 1;
+  grid-auto-rows: 1fr;
+}
+.ov-two.is-equal > .hc-card > .ov-tasks > .ov-task {
+  min-height: 74px;
+}
+
+/* One table row height everywhere on the overview (head 48px, rows 60px) */
+.ops-page .hc-table.ov-table th {
+  height: 48px;
+  padding-top: 0;
+  padding-bottom: 0;
+  vertical-align: middle;
+}
+.ops-page .hc-table.ov-table td {
+  height: 60px;
+  padding-top: 0;
+  padding-bottom: 0;
+  vertical-align: middle;
+}
+
+/* Room map bars: stacked by room status inside the standard track */
+.ov-stack {
+  display: flex;
+  height: 100%;
+}
+.ov-stack > span {
+  min-width: 2px;
+}
+
+/* Reception overview: two-line table cells and counters on task rows */
+.ov-cell-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--hc-text-muted);
+  white-space: nowrap;
+}
+.ov-task-count {
+  font-size: 1.1rem;
+  color: var(--hc-text);
+  font-variant-numeric: tabular-nums;
+}
+.ov-two.is-equal > .hc-card > .hc-loading-spinner {
+  flex: 1;
+}
+
+/* Paired chart cards: chart on top, note / legend pinned to the bottom so both cards line up */
+.ov-two.is-equal > .hc-card > .hc-card-body.ov-chart-body {
+  justify-content: space-between;
+  gap: 12px;
+}

@@ -7,6 +7,8 @@ import { useToast } from "../../contexts/ToastContext";
 import "./StaffMaintenance.css";
 import Paginated from "../../components/common/TablePagination";
 import TableCardHeader from "../../components/common/TableCardHeader";
+import SearchInput from "../../components/common/SearchInput";
+import "../../components/common/DetailModal.css";
 import "./StaffMaintenance.css";
 
 const TECHNICIANS_ENDPOINT = "/api/staff/available-in-shift?roleCode=ROLE_MAINTENANCE";
@@ -83,7 +85,7 @@ export default function StaffMaintenancePage({ embedded = false }) {
   const [technicians, setTechnicians] = useState([]);
   const [status, setStatus] = useState("OPEN"); // default: việc đang chờ xử lý
   const [priority, setPriority] = useState("");
-  const [roomFilter, setRoomFilter] = useState("");
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [workingId, setWorkingId] = useState(null);
@@ -113,7 +115,6 @@ export default function StaffMaintenancePage({ embedded = false }) {
       const params = new URLSearchParams();
       if (status) params.set("status", status);
       if (priority) params.set("priority", priority);
-      if (roomFilter) params.set("roomId", roomFilter);
       const query = params.size ? `?${params}` : "";
       const requestResult = await apiCall(`/api/staff/maintenance/requests${query}`, { silentError: true });
       setRequests(sortByUrgency(requestResult?.success ? requestResult.data || [] : []));
@@ -122,7 +123,7 @@ export default function StaffMaintenancePage({ embedded = false }) {
     } finally {
       setLoading(false);
     }
-  }, [addToast, priority, roomFilter, status]);
+  }, [addToast, priority, status]);
 
   useEffect(() => {
     loadData();
@@ -210,7 +211,11 @@ export default function StaffMaintenancePage({ embedded = false }) {
       label: `Phòng ${room.roomNumber}${room.floor ? ` · Tầng ${room.floor}` : ""}`,
     })),
   ];
-  const roomFilterOptions = [{ value: "", label: "Tất cả phòng" }, ...rooms.map((room) => ({ value: String(room.roomId), label: `Phòng ${room.roomNumber}` }))];
+  // Search runs in the browser over what the status/priority filters already returned
+  const keyword = search.trim().toLowerCase();
+  const visibleRequests = keyword
+    ? requests.filter((r) => [r.title, r.description, r.roomNumber, r.equipmentName, r.assignedToStaff, r.requestId].some((v) => String(v ?? "").toLowerCase().includes(keyword)))
+    : requests;
   const technicianOptions = [
     {
       value: "",
@@ -246,30 +251,26 @@ export default function StaffMaintenancePage({ embedded = false }) {
       <div className={canReport ? "mt-layout" : undefined}>
       <div className="hc-card">
         <TableCardHeader icon={embedded ? "bi-wrench-adjustable" : undefined} title={embedded ? "Yêu cầu bảo trì" : undefined} onRefresh={loadData} loading={loading}>
+          <SearchInput type="search" wrapClassName="tc-grow" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm sự cố, phòng, thiết bị, người xử lý" aria-label="Tìm yêu cầu bảo trì" />
           <div>
             <SelectMenu value={status} onChange={setStatus} options={STATUS_OPTIONS} ariaLabel="Lọc trạng thái" icon="bi-funnel" />
           </div>
           <div>
             <SelectMenu value={priority} onChange={setPriority} options={PRIORITY_FILTER_OPTIONS} ariaLabel="Lọc ưu tiên" icon="bi-flag" />
           </div>
-          {canReport && (
-            <div>
-              <SelectMenu value={roomFilter} onChange={setRoomFilter} options={roomFilterOptions} ariaLabel="Lọc phòng" icon="bi-door-open" />
-            </div>
-          )}
         </TableCardHeader>
 
         {loading ? (
           <div className="hc-loading-spinner">
             <div className="hc-spinner"></div>
           </div>
-        ) : requests.length === 0 ? (
+        ) : visibleRequests.length === 0 ? (
           <div className="hc-empty-state">
             <i className="bi bi-tools"></i>
             <p>Không có yêu cầu bảo trì phù hợp.</p>
           </div>
         ) : (
-          <Paginated items={requests}>
+          <Paginated items={visibleRequests}>
             {(pageRows, pager) => (
               <>
                 <div className="hc-card-body flush u-scroll-x">
@@ -390,13 +391,13 @@ export default function StaffMaintenancePage({ embedded = false }) {
         }
       >
         {selected && (
-          <div className="mt-modal">
-            <ol className="mt-steps" aria-label="Tiến độ xử lý">
+          <div className="dm-modal">
+            <ol className="dm-steps" aria-label="Tiến độ xử lý">
               {STEPS.map((step, i) => {
                 const idx = stepIndexOf(selected);
                 return (
-                  <li key={step.label} className={`mt-step ${i <= idx ? "is-done" : ""} ${i === idx ? "is-current" : ""}`} aria-current={i === idx ? "step" : undefined}>
-                    <span className="mt-step-dot">
+                  <li key={step.label} className={`dm-step ${i <= idx ? "is-done" : ""} ${i === idx ? "is-current" : ""}`} aria-current={i === idx ? "step" : undefined}>
+                    <span className="dm-step-dot">
                       <i className={`bi ${i < idx ? "bi-check-lg" : step.icon}`}></i>
                     </span>
                     {step.label}
@@ -405,66 +406,66 @@ export default function StaffMaintenancePage({ embedded = false }) {
               })}
             </ol>
 
-            <div className="mt-tiles">
-              <div className="mt-tile">
-                <div className="mt-tile-icon">
+            <div className="dm-tiles">
+              <div className="dm-tile">
+                <div className="dm-tile-icon">
                   <i className="bi bi-door-open"></i>
                 </div>
-                <div className="mt-tile-body">
-                  <div className="mt-label">Phòng</div>
-                  <div className="mt-value">{selected.roomNumber || "—"}</div>
+                <div className="dm-tile-body">
+                  <div className="dm-label">Phòng</div>
+                  <div className="dm-value">{selected.roomNumber || "—"}</div>
                 </div>
               </div>
-              <div className="mt-tile">
-                <div className="mt-tile-icon">
+              <div className="dm-tile">
+                <div className="dm-tile-icon">
                   <i className="bi bi-hdd-stack"></i>
                 </div>
-                <div className="mt-tile-body">
-                  <div className="mt-label">Thiết bị</div>
-                  <div className="mt-value" title={selected.equipmentName || undefined}>
+                <div className="dm-tile-body">
+                  <div className="dm-label">Thiết bị</div>
+                  <div className="dm-value" title={selected.equipmentName || undefined}>
                     {selected.equipmentName || "Sự cố chung"}
                   </div>
                 </div>
               </div>
-              <div className="mt-tile">
-                <div className="mt-tile-icon">
+              <div className="dm-tile">
+                <div className="dm-tile-icon">
                   <i className="bi bi-flag"></i>
                 </div>
-                <div className="mt-tile-body">
-                  <div className="mt-label">Ưu tiên</div>
-                  <span className={`hc-badge ${selPriority.badge}`}>{selPriority.label}</span>
+                <div className="dm-tile-body">
+                  <div className="dm-label">Ưu tiên</div>
+                  <div className="dm-value">{selPriority.label}</div>
                 </div>
               </div>
-              <div className="mt-tile">
-                <div className="mt-tile-icon">
+              <div className="dm-tile">
+                <div className="dm-tile-icon">
                   <i className="bi bi-clock-history"></i>
                 </div>
-                <div className="mt-tile-body">
-                  <div className="mt-label">Báo lúc</div>
-                  <div className="mt-value">{formatDateTime(selected.reportedAt)}</div>
+                <div className="dm-tile-body">
+                  <div className="dm-label">Báo lúc</div>
+                  <div className="dm-value">{formatDateTime(selected.reportedAt)}</div>
                 </div>
               </div>
-              <div className="mt-tile" style={{ gridColumn: "1 / -1" }}>
-                <div className={`mt-avatar ${selected.assignedToStaff ? "" : "is-empty"}`}>
+              <div className="dm-tile" style={{ gridColumn: "1 / -1" }}>
+                <div className={`dm-avatar ${selected.assignedToStaff ? "" : "is-empty"}`}>
                   {selected.assignedToStaff ? String(selected.assignedToStaff).trim().charAt(0).toUpperCase() : <i className="bi bi-person-dash"></i>}
                 </div>
-                <div className="mt-tile-body">
-                  <div className="mt-label">Người xử lý</div>
-                  <div className="mt-value">{selected.assignedToStaff || "Chưa phân công"}</div>
+                <div className="dm-tile-body">
+                  <div className="dm-label">Người xử lý</div>
+                  <div className="dm-value">{selected.assignedToStaff || "Chưa phân công"}</div>
                 </div>
               </div>
             </div>
 
             {selected.description && (
-              <div className="mt-block">
-                <div className="mt-label">Mô tả sự cố</div>
+              <div className="dm-block">
+                <div className="dm-label">Mô tả sự cố</div>
                 <p>{selected.description}</p>
               </div>
             )}
 
             {selected.resolutionNote && (
-              <div className="mt-block is-success">
-                <div className="mt-label">
+              <div className="dm-block is-success">
+                <div className="dm-label">
                   <i className="bi bi-check-circle-fill"></i> Ghi chú xử lý
                 </div>
                 <p>{selected.resolutionNote}</p>
@@ -472,8 +473,8 @@ export default function StaffMaintenancePage({ embedded = false }) {
             )}
 
             {showAssign && (
-              <div className="mt-panel">
-                <h4 className="mt-panel-title">
+              <div className="dm-panel">
+                <h4 className="dm-panel-title">
                   <i className="bi bi-person-gear"></i> Phân công kỹ thuật viên (Theo ca trực)
                 </h4>
                 {loadingTechnicians ? (
@@ -502,7 +503,7 @@ export default function StaffMaintenancePage({ embedded = false }) {
                     </div>
                   </div>
                 ) : (
-                  <div className="mt-inline" style={{ marginTop: "8px" }}>
+                  <div className="dm-inline" style={{ marginTop: "8px" }}>
                     <SelectMenu
                       value={technicianId}
                       onChange={setTechnicianId}
@@ -524,8 +525,8 @@ export default function StaffMaintenancePage({ embedded = false }) {
             )}
 
             {showComplete && (
-              <div className="mt-panel">
-                <h4 className="mt-panel-title">
+              <div className="dm-panel">
+                <h4 className="dm-panel-title">
                   <i className="bi bi-clipboard-check"></i> Hoàn tất sửa chữa
                 </h4>
                 <div className="hc-form-group">
@@ -545,8 +546,8 @@ export default function StaffMaintenancePage({ embedded = false }) {
             )}
 
             {showConfirm && (
-              <div className="mt-panel">
-                <h4 className="mt-panel-title">
+              <div className="dm-panel">
+                <h4 className="dm-panel-title">
                   <i className="bi bi-patch-check"></i> Nghiệm thu
                 </h4>
                 <button type="button" className="hc-btn hc-btn-primary u-w-full" disabled={busy} onClick={() => updateRequest(selected, "confirm")}>
@@ -556,7 +557,7 @@ export default function StaffMaintenancePage({ embedded = false }) {
             )}
 
             {!showAssign && !showComplete && !showConfirm && !selectedClosed && (
-              <div className="mt-readonly">
+              <div className="dm-readonly">
                 <i className="bi bi-eye"></i> Bạn chỉ có quyền xem yêu cầu này.
               </div>
             )}

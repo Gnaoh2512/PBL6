@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { apiCall, formatDate, formatVND } from "../../services/api";
 import { Link } from "react-router-dom";
-import Paginated from "../../components/common/TablePagination";
 import TableCardHeader from "../../components/common/TableCardHeader";
 import DatePicker from "../../components/common/DatePicker";
 import "./AdminReportsPage.css";
@@ -758,8 +757,9 @@ export default function AdminReportsPage() {
           <section className="hc-card rp-table-card">
             <TableCardHeader icon="bi-table" title={`Bảng chi tiết doanh thu theo ${report.granularity === "DAY" ? "ngày" : "tháng"}`} subtitle="Hiển thị toàn bộ các mốc thời gian trong kỳ để đối chiếu khi xuất CSV" />
             <div className="rp-card-body is-flush">
-              <Paginated items={report.revenueSeries || []} pageSize={10}>
-                {(pageItems) => (
+              {(() => {
+                const pageItems = report.revenueSeries || []; // every period in the range, no paging
+                return (
                   <div className="hc-table-wrap">
                     <table className="hc-table">
                       <thead>
@@ -792,8 +792,8 @@ export default function AdminReportsPage() {
                       </tbody>
                     </table>
                   </div>
-                )}
-              </Paginated>
+                );
+              })()}
             </div>
           </section>
         </>

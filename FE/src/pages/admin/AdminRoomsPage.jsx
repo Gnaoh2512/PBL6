@@ -3,6 +3,7 @@ import useConfirm from "../../components/common/useConfirm";
 import CheckoutModal from "../../components/common/CheckoutModal";
 import Modal from "../../components/common/Modal";
 import SelectMenu from "../../components/common/SelectMenu";
+import SearchInput from "../../components/common/SearchInput";
 import { apiCall, formatVND, getRoomTypeName, getRoomBasePrice, getRoomTypeId } from "../../services/api";
 import { useToast } from "../../contexts/ToastContext";
 import { useAuth } from "../../contexts/AuthContext";
@@ -56,6 +57,7 @@ export default function AdminRoomsPage() {
   // Filters
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
 
   // Modal Create/Edit
   const [modalOpen, setModalOpen] = useState(false);
@@ -363,7 +365,9 @@ export default function AdminRoomsPage() {
   const filteredRooms = rooms.filter((r) => {
     const matchType = typeFilter === "ALL" || String(r.roomTypeId) === String(typeFilter);
     const matchStatus = statusFilter === "ALL" || r.status === statusFilter;
-    return matchType && matchStatus;
+    const query = searchQuery.trim().toLowerCase();
+    const matchSearch = !query || String(r.roomNumber).toLowerCase().includes(query);
+    return matchType && matchStatus && matchSearch;
   });
 
   const typeFilterOptions = [{ value: "ALL", label: "Tất cả hạng phòng" }, ...roomTypes.map((t) => ({ value: String(t.roomTypeId), label: t.typeName }))];
@@ -387,6 +391,7 @@ export default function AdminRoomsPage() {
 
       <div className="hc-card">
         <TableCardHeader onRefresh={loadData} loading={loading}>
+          <SearchInput type="search" wrapClassName="tc-grow" placeholder="Tìm theo số phòng..." aria-label="Tìm phòng" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
           <div>
             <SelectMenu value={typeFilter} onChange={setTypeFilter} options={typeFilterOptions} ariaLabel="Lọc hạng phòng" icon="bi-layers" />
           </div>

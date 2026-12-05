@@ -8,14 +8,15 @@ import "./ServiceHistoryList.css";
  * Table of the services a guest has used during a stay (roomy, plain header).
  * items: usage rows ({ serviceName, categoryName, status, quantity, totalAmount, unitPrice, loyaltyBenefit, ... })
  * showUnitPrice: adds an "Đơn giá" column.
+ * variant: "folio" = blue header, tighter cells, service + status take the free width (guest services bill).
  */
-export default function ServiceHistoryList({ items = [], showUnitPrice = false }) {
+export default function ServiceHistoryList({ items = [], showUnitPrice = false, variant = "default" }) {
   return (
     <Paginated items={items}>
       {(pageRows, pager) => (
         <>
           <div className="u-scroll-x">
-            <table className="svc-history-table">
+            <table className={`svc-history-table${variant === "folio" ? " is-folio" : ""}`}>
               <thead>
                 <tr>
                   <th>Dịch vụ</th>

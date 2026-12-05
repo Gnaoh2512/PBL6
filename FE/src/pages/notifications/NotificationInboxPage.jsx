@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useNotifications } from '../../contexts/useNotifications';
 import { useToast } from '../../contexts/ToastContext';
 import { formatDateTime } from '../../services/api';
+import { notificationVisual } from '../../components/notifications/notificationVisual';
 import './NotificationInboxPage.css';
 
 const PAGE_SIZE = 20;
@@ -82,9 +83,11 @@ export default function NotificationInboxPage() {
         {loading ? <div className="notification-inbox-state" role="status">Loading notifications…</div>
           : items.length === 0 ? <div className="notification-inbox-state">No notifications yet.</div>
             : <div className="notification-inbox-list">
-              {items.map((item) => (
+              {items.map((item) => {
+                const visual = notificationVisual(item);
+                return (
                 <button type="button" key={item.id} className={`notification-inbox-item ${item.isRead ? 'is-read' : 'is-unread'}`} onClick={() => open(item)}>
-                  <span className="notification-inbox-icon"><i className={`bi ${item.isRead ? 'bi-bell' : 'bi-bell-fill'}`} /></span>
+                  <span className={`notification-inbox-icon is-${visual.tone}`}><i className={`bi ${visual.icon}`} /></span>
                   <span className="notification-inbox-copy">
                     <strong>{item.title}</strong>
                     {item.body && <span>{item.body}</span>}
@@ -92,7 +95,8 @@ export default function NotificationInboxPage() {
                   </span>
                   {!item.isRead && <span className="notification-unread-dot" aria-label="Unread" />}
                 </button>
-              ))}
+                );
+              })}
             </div>}
 
         {totalPages > 1 && (
