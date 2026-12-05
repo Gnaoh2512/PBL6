@@ -8,6 +8,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import SearchInput from "../../components/common/SearchInput";
 import Paginated from "../../components/common/TablePagination";
 import TableCardHeader from "../../components/common/TableCardHeader";
+import { DetailBlock, DetailPersonTile, DetailSteps, DetailTile, DetailTiles } from "../../components/common/DetailModal";
 
 const STATUS_META = {
   AVAILABLE: { label: "Trống", badge: "hc-badge-success" },
@@ -169,6 +170,11 @@ export default function StaffRoomsPage({ embedded = false }) {
   const [typeFilter, setTypeFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState("AVAILABLE"); // default: phòng trống
   const [searchQuery, setSearchQuery] = useState("");
+  const [floorFilter, setFloorFilter] = useState("ALL");
+  const [cleaningDetail, setCleaningDetail] = useState(null);
+  const [cleaningSearch, setCleaningSearch] = useState("");
+  const [cleaningPriority, setCleaningPriority] = useState("ALL");
+  const [cleaningAssign, setCleaningAssign] = useState("ALL");
 
   // Filters for cleaning requests
   const [cleaningStatusFilter, setCleaningStatusFilter] = useState("OPEN"); // default: việc dọn phòng chưa hoàn tất
@@ -402,15 +408,29 @@ export default function StaffRoomsPage({ embedded = false }) {
     const matchType = typeFilter === "ALL" || String(r.roomTypeId) === String(typeFilter);
     const matchStatus = statusFilter === "ALL" || r.status === statusFilter;
     const query = searchQuery.trim().toLowerCase();
-    const matchSearch = !query || String(r.roomNumber).toLowerCase().includes(query);
-    return matchType && matchStatus && matchSearch;
+    const matchFloor = floorFilter === "ALL" || String(r.floor || 1) === floorFilter;
+    const matchSearch = !query || String(r.roomNumber).toLowerCase().includes(query) || String(getRoomTypeName(r) || "").toLowerCase().includes(query);
+    return matchType && matchStatus && matchFloor && matchSearch;
   });
 
+  const cleaningQueryText = cleaningSearch.trim().toLowerCase();
   const filteredCleaning = cleaningRequests.filter((c) => {
-    if (cleaningStatusFilter === "ALL") return true;
-    if (cleaningStatusFilter === "OPEN") return OPEN_CLEANING_STATUSES.includes(c.status);
-    return c.status === cleaningStatusFilter;
+    if (cleaningStatusFilter === "OPEN" && !OPEN_CLEANING_STATUSES.includes(c.status)) return false;
+    if (cleaningStatusFilter !== "ALL" && cleaningStatusFilter !== "OPEN" && c.status !== cleaningStatusFilter) return false;
+    if (cleaningPriority !== "ALL" && c.priority !== cleaningPriority) return false;
+    if (cleaningAssign === "UNASSIGNED" && c.assignedToName) return false;
+    if (cleaningAssign === "ASSIGNED" && !c.assignedToName) return false;
+    if (cleaningQueryText && ![c.roomNumber, c.assignedToName, c.bookingCode, c.note].some((v) => String(v ?? "").toLowerCase().includes(cleaningQueryText))) return false;
+    return true;
   });
+
+  const floorFilterOptions = [{ value: "ALL", label: "Tất cả tầng" }, ...[...new Set(rooms.map((r) => r.floor || 1))].sort((a, b) => a - b).map((f) => ({ value: String(f), label: `Tầng ${f}` }))];
+  const cleaningPriorityOptions = [{ value: "ALL", label: "Mọi mức ưu tiên" }, ...PRIORITY_OPTIONS];
+  const cleaningAssignOptions = [
+    { value: "ALL", label: "Mọi người dọn" },
+    { value: "UNASSIGNED", label: "Chưa phân công" },
+    { value: "ASSIGNED", label: "Đã phân công" },
+  ];
 
   const typeFilterOptions = [{ value: "ALL", label: "Tất cả hạng phòng" }, ...roomTypes.map((t) => ({ value: String(t.roomTypeId), label: t.typeName }))];
 
@@ -454,9 +474,12 @@ export default function StaffRoomsPage({ embedded = false }) {
       {!isFieldStaff && activeTab === "ROOMS" && (
         <div className="hc-card">
           <TableCardHeader onRefresh={loadData} loading={loading}>
-            <SearchInput type="search" wrapClassName="tc-grow" placeholder="Tìm theo số phòng..." aria-label="Tìm phòng" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+            <SearchInput type="search" wrapClassName="tc-grow" placeholder="Tìm theo số phòng, hạng phòng..." aria-label="Tìm phòng" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
             <div>
               <SelectMenu value={typeFilter} onChange={setTypeFilter} options={typeFilterOptions} ariaLabel="Lọc hạng phòng" icon="bi-layers" />
+            </div>
+            <div>
+              <SelectMenu value={floorFilter} onChange={setFloorFilter} options={floorFilterOptions} ariaLabel="Lọc tầng" icon="bi-building" />
             </div>
             <div>
               <SelectMenu value={statusFilter} onChange={setStatusFilter} options={STATUS_FILTER_OPTIONS} ariaLabel="Lọc trạng thái" icon="bi-funnel" />
@@ -574,9 +597,18 @@ export default function StaffRoomsPage({ embedded = false }) {
       {activeTab === "CLEANING" && (
         <div className="hc-card">
           <TableCardHeader icon={isFieldStaff ? undefined : "bi-brush"} title={isFieldStaff ? undefined : "Danh sách yêu cầu dọn phòng"} onRefresh={loadData} loading={loading}>
+            <SearchInput type="search" wrapClassName="tc-grow" placeholder={isFieldStaff ? "Tìm theo số phòng, mã đặt phòng, ghi chú..." : "Tìm phòng, người dọn, mã đặt phòng, ghi chú..."} aria-label="Tìm yêu cầu dọn phòng" value={cleaningSearch} onChange={(e) => setCleaningSearch(e.target.value)} />
             <div>
               <SelectMenu value={cleaningStatusFilter} onChange={setCleaningStatusFilter} options={CLEANING_STATUS_OPTIONS} ariaLabel="Lọc trạng thái dọn" icon="bi-funnel" />
             </div>
+            <div>
+              <SelectMenu value={cleaningPriority} onChange={setCleaningPriority} options={cleaningPriorityOptions} ariaLabel="Lọc mức ưu tiên" icon="bi-flag" />
+            </div>
+            {!isFieldStaff && (
+              <div>
+                <SelectMenu value={cleaningAssign} onChange={setCleaningAssign} options={cleaningAssignOptions} ariaLabel="Lọc phân công" icon="bi-person-check" />
+              </div>
+            )}
           </TableCardHeader>
 
           {loading ? (
@@ -612,7 +644,19 @@ export default function StaffRoomsPage({ embedded = false }) {
                           const priMeta = CLEANING_PRIORITY_META[c.priority] || CLEANING_PRIORITY_META.MEDIUM;
                           const isBusy = updatingId === c.cleaningId;
                           return (
-                            <tr key={c.cleaningId}>
+                            <tr
+                              key={c.cleaningId}
+                              className="row-clickable"
+                              tabIndex={0}
+                              title="Nhấn để xem chi tiết yêu cầu"
+                              onClick={() => setCleaningDetail(c)}
+                              onKeyDown={(e) => {
+                                if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                                  e.preventDefault();
+                                  setCleaningDetail(c);
+                                }
+                              }}
+                            >
                               <td>
                                 <strong>Phòng {c.roomNumber}</strong>
                                 {c.bookingCode && <div className="u-hint-sm">#{c.bookingCode}</div>}
@@ -638,7 +682,7 @@ export default function StaffRoomsPage({ embedded = false }) {
                                 {c.completedAt && <div className="u-text-success">Xong: {formatDateTime(c.completedAt)}</div>}
                               </td>
                               <td style={{ maxWidth: "200px", fontSize: "12px", color: "var(--hc-text-secondary)" }}>{c.note || "—"}</td>
-                              <td className="col-actions">
+                              <td className="col-actions" onClick={(e) => e.stopPropagation()}>
                                 <div className="row-actions">
                                   {c.status === "AWAITING_INSPECTION" && (
                                     <>
@@ -817,6 +861,62 @@ export default function StaffRoomsPage({ embedded = false }) {
       </Modal>
 
       {/* Reject inspection modal */}
+      {/* Chi tiết yêu cầu dọn phòng (chỉ xem) */}
+      <Modal
+        isOpen={!!cleaningDetail}
+        onClose={() => setCleaningDetail(null)}
+        title={`Dọn phòng ${cleaningDetail?.roomNumber || ""}`}
+        subtitle={cleaningDetail ? `Yêu cầu #${cleaningDetail.cleaningId} · Tầng ${cleaningDetail.floor || 1}` : undefined}
+        icon="bi-stars"
+        maxWidth="620px"
+        headerExtra={
+          cleaningDetail ? (
+            <span className={`hc-badge ${(CLEANING_STATUS_META[cleaningDetail.status] || { badge: "hc-badge-muted" }).badge}`}>{(CLEANING_STATUS_META[cleaningDetail.status] || { label: cleaningDetail.status }).label}</span>
+          ) : null
+        }
+        footer={
+          <div className="u-actions-end">
+            <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={() => setCleaningDetail(null)}>
+              Đóng
+            </button>
+          </div>
+        }
+      >
+        {cleaningDetail && (() => {
+          const c = cleaningDetail;
+          const canceled = c.status === "CANCELED";
+          const stepIndex = c.status === "COMPLETED" ? 3 : c.status === "AWAITING_INSPECTION" ? 2 : c.status === "IN_PROGRESS" || c.assignedToName ? 1 : 0;
+          const pri = CLEANING_PRIORITY_META[c.priority] || CLEANING_PRIORITY_META.MEDIUM;
+          return (
+            <div className="dm-modal">
+              {canceled ? (
+                <DetailBlock label="Trạng thái" icon="bi-x-circle-fill" tone="danger">Yêu cầu này đã bị hủy.</DetailBlock>
+              ) : (
+                <DetailSteps
+                  current={stepIndex}
+                  steps={[
+                    { label: "Đã tạo", icon: "bi-bell" },
+                    { label: "Phân công", icon: "bi-person-check" },
+                    { label: "Dọn xong", icon: "bi-stars" },
+                    { label: "Nghiệm thu", icon: "bi-patch-check" },
+                  ]}
+                />
+              )}
+              <DetailTiles>
+                <DetailTile icon="bi-door-open" label="Phòng">Phòng {c.roomNumber}</DetailTile>
+                <DetailTile icon="bi-building" label="Tầng">Tầng {c.floor || 1}</DetailTile>
+                <DetailTile icon="bi-flag" label="Ưu tiên">{pri.label}</DetailTile>
+                <DetailTile icon="bi-clock-history" label="Tạo lúc">{c.requestedAt ? formatDateTime(c.requestedAt) : "—"}</DetailTile>
+                {c.bookingCode && <DetailTile icon="bi-receipt" label="Mã đặt phòng">#{c.bookingCode}</DetailTile>}
+                {c.completedAt && <DetailTile icon="bi-check2-circle" label="Hoàn tất lúc">{formatDateTime(c.completedAt)}</DetailTile>}
+                <DetailPersonTile label="Người dọn phòng" name={c.assignedToName} />
+              </DetailTiles>
+              {c.note && <DetailBlock label="Ghi chú">{c.note}</DetailBlock>}
+            </div>
+          );
+        })()}
+      </Modal>
+
       <Modal
         isOpen={!!rejectTarget}
         onClose={() => updatingId === null && setRejectTarget(null)}

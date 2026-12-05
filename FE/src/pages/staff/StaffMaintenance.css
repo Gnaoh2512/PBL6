@@ -20,3 +20,12 @@
     position: static;
   }
 }
+
+/* ---------- Request table rows ---------- */
+.mt-row {
+  cursor: pointer;
+}
+.mt-row:focus-visible {
+  outline: 2px solid var(--hc-primary);
+  outline-offset: -2px;
+}

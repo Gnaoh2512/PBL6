@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useNotifications } from "../../contexts/useNotifications";
 import { useToast } from "../../contexts/ToastContext";
 import { formatDateTime } from "../../services/api";
+import { notificationVisual as visualFor } from "./notificationVisual";
 import "../../pages/notifications/NotificationInboxPage.css";
 import "./NotificationInboxModal.css";
 
@@ -201,23 +202,4 @@ export default function NotificationInboxModal({ onClose }) {
     </div>,
     document.body,
   );
-}
-
-// Add this helper near destinationFor(item)
-function visualFor(item) {
-  switch (item.type) {
-    case "CLEANING":
-      return { icon: "bi-stars", tone: "cleaning" };
-    case "MAINTENANCE":
-      return { icon: "bi-tools", tone: "maintenance" };
-    case "SERVICE_REQUEST":
-      return { icon: "bi-concierge-bell", tone: "service" };
-    case "BOOKING":
-      return { icon: "bi-calendar-check", tone: "booking" };
-    default:
-      return {
-        icon: item.isRead ? "bi-bell" : "bi-bell-fill",
-        tone: "default",
-      };
-  }
 }

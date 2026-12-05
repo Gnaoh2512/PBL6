@@ -145,3 +145,14 @@
   .notification-inbox-item { padding: 16px; }
   .notification-inbox-title h1 { font-size: 24px; }
 }
+
+/* extra notification categories */
+.notification-inbox-icon.is-success { color: var(--hc-success, #2d8a4e); background: var(--hc-success-bg, #e8f5ef); }
+.notification-inbox-icon.is-warning { color: var(--hc-warning, #d4920a); background: var(--hc-warning-bg, #fef7e8); }
+.notification-inbox-icon.is-danger { color: var(--hc-error, #c0392b); background: var(--hc-error-bg, #fdecea); }
+.notification-inbox-icon.is-info { color: var(--hc-info, #296c7a); background: var(--hc-info-bg, #e7f7fa); }
+.notification-inbox-icon.is-loyalty { color: #7c4dbd; background: #f1eafa; }
+.notification-inbox-icon.is-cleaning { color: var(--hc-success, #2d8a4e); background: var(--hc-success-bg, #e8f5ef); }
+.notification-inbox-icon.is-maintenance { color: var(--hc-warning, #d4920a); background: var(--hc-warning-bg, #fef7e8); }
+.notification-inbox-icon.is-service { color: var(--hc-secondary-dark, #8a6840); background: var(--hc-secondary-light, #fff0d8); }
+.notification-inbox-icon.is-booking { color: var(--hc-info, #296c7a); background: var(--hc-info-bg, #e7f7fa); }

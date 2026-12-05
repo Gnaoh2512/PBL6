@@ -1,0 +1,197 @@
+/* Shared layout of the staff detail modals (maintenance, service requests, room cleaning) */
+.dm-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* progress steps: 4 equal columns joined by a line */
+.dm-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dm-step {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--hc-text-xs);
+  font-weight: 600;
+  color: var(--hc-text-muted);
+  text-align: center;
+}
+.dm-step::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  background: var(--hc-border);
+}
+.dm-step:first-child::before {
+  display: none;
+}
+.dm-step.is-done::before {
+  background: var(--hc-primary);
+}
+.dm-step-dot {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--hc-border);
+  border-radius: 50%;
+  background: var(--hc-surface);
+  color: var(--hc-text-muted);
+  font-size: 14px;
+}
+.dm-step.is-done {
+  color: var(--hc-primary-dark);
+}
+.dm-step.is-done .dm-step-dot {
+  border-color: var(--hc-primary);
+  background: var(--hc-primary);
+  color: #fff;
+}
+.dm-step.is-current .dm-step-dot {
+  box-shadow: 0 0 0 4px var(--hc-primary-subtle);
+}
+
+/* info tiles */
+.dm-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.dm-tile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--hc-border);
+  background: var(--hc-surface);
+}
+.dm-tile-icon,
+.dm-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: var(--hc-primary-subtle);
+  color: var(--hc-primary);
+  font-size: 17px;
+}
+.dm-avatar {
+  border-radius: 50%;
+  background: var(--hc-primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: var(--hc-text-md);
+}
+.dm-avatar.is-empty {
+  border: 1px dashed var(--hc-border);
+  background: transparent;
+  color: var(--hc-text-muted);
+}
+.dm-tile-body {
+  min-width: 0;
+}
+.dm-label {
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--hc-text-muted);
+}
+.dm-value {
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--hc-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* description / resolution note */
+.dm-block {
+  padding: 12px 14px;
+  border: 1px solid var(--hc-border);
+  border-left: 3px solid var(--hc-primary);
+  background: var(--hc-surface);
+}
+.dm-block p {
+  margin: 4px 0 0;
+  color: var(--hc-text);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.dm-block.is-danger {
+  border-left-color: var(--hc-error);
+  background: var(--hc-error-bg);
+}
+.dm-block.is-danger .dm-label {
+  color: var(--hc-error);
+}
+.dm-block.is-success {
+  border-left-color: var(--hc-success);
+  background: var(--hc-success-bg);
+}
+.dm-block.is-success .dm-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--hc-success);
+}
+
+/* action panels (assign / complete / confirm) */
+.dm-panel {
+  padding: 14px 16px;
+  border: 1px solid var(--hc-border);
+  background: var(--hc-surface);
+}
+.dm-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-family: var(--hc-font-body);
+  font-size: var(--hc-text-sm);
+  font-weight: 700;
+  color: var(--hc-primary-dark);
+}
+.dm-inline {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.dm-inline > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.dm-readonly {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--hc-surface-hover);
+  font-size: var(--hc-text-sm);
+  color: var(--hc-text-secondary);
+}
+
+@media (max-width: 520px) {
+  .dm-tiles {
+    grid-template-columns: 1fr;
+  }
+  .dm-step {
+    font-size: 11px;
+  }
+}

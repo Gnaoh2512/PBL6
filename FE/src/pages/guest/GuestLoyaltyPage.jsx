@@ -324,7 +324,7 @@ export default function GuestLoyaltyPage() {
           </div>
         </div>
       )}
-      <Modal isOpen={allTiersOpen} onClose={() => setAllTiersOpen(false)} title="Quyền lợi của các hạng hội viên" subtitle="So sánh ưu đãi giữa các hạng thành viên" icon="bi-stars" maxWidth="760px">
+      <Modal isOpen={allTiersOpen} onClose={() => setAllTiersOpen(false)} title="Quyền lợi của các hạng hội viên" subtitle="So sánh ưu đãi giữa các hạng thành viên" icon="bi-stars" maxWidth="1040px">
         {allTiersLoading ? (
           <div className="hc-loading-spinner" style={{ padding: "30px 0" }}>
             <div className="hc-spinner"></div>
