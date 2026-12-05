@@ -492,11 +492,11 @@
     -webkit-line-clamp: 2;
   }
   .portal-sheet-item:active {
-    background: #f2f8f8;
+    background: transparent;
   }
   .portal-sheet-item.active {
     color: var(--portal-ocean);
-    background: rgba(41, 108, 122, 0.08);
+    background: transparent;
   }
   .portal-sheet-item.active i {
     background: var(--portal-ocean);

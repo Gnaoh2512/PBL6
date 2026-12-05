@@ -314,11 +314,11 @@ export default function ReceptionOverview() {
 
       <div className="ov-two is-equal">
         <div className="hc-card">
-          <TableCardHeader icon="bi-box-arrow-in-right" title="Khách chờ nhận phòng" count={loading ? undefined : d.arrivals.length} onRefresh={load} loading={loading} actions={<Link className="ov-link" to="/staff/bookings">Tất cả →</Link>} />
+          <TableCardHeader icon="bi-box-arrow-in-right" title="Khách chờ nhận phòng" onRefresh={load} loading={loading} actions={<Link className="ov-link" to="/staff/bookings">Tất cả →</Link>} />
           {loading ? <Loading /> : d.arrivals.length === 0 ? <Empty icon="bi-calendar-check">Không còn khách nào chờ nhận phòng hôm nay.</Empty> : <ArrivalsTable rows={d.arrivals} />}
         </div>
         <div className="hc-card">
-          <TableCardHeader icon="bi-box-arrow-right" title="Khách chờ trả phòng" count={loading ? undefined : d.departures.length} onRefresh={load} loading={loading} actions={<Link className="ov-link" to="/staff/bookings">Tất cả →</Link>} />
+          <TableCardHeader icon="bi-box-arrow-right" title="Khách chờ trả phòng" onRefresh={load} loading={loading} actions={<Link className="ov-link" to="/staff/bookings">Tất cả →</Link>} />
           {loading ? <Loading /> : d.departures.length === 0 ? <Empty icon="bi-calendar-check">Không còn khách nào chờ trả phòng hôm nay.</Empty> : <DeparturesTable rows={d.departures} folios={folios} />}
         </div>
       </div>
@@ -359,7 +359,7 @@ export default function ReceptionOverview() {
 
       <div className="ov-two is-equal">
         <div className="hc-card">
-          <TableCardHeader icon="bi-people" title="Khách đang lưu trú" count={loading ? undefined : d.inHouse.length} actions={<Link className="ov-link" to="/staff/bookings">Tất cả →</Link>} />
+          <TableCardHeader icon="bi-people" title="Khách đang lưu trú" actions={<Link className="ov-link" to="/staff/bookings">Tất cả →</Link>} />
           {loading ? (
             <Loading />
           ) : inHouseRows.length === 0 ? (
