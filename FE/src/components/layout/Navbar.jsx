@@ -196,11 +196,8 @@ export default function Navbar({ variant, hideLinks = false, compact = false, bo
             </div>
           ) : (
             <div className="hc-navbar-auth-actions">
-              <Link to="/login" className="hc-btn hc-btn-outline hc-btn-sm">
+              <Link to="/login" className="hc-navbar-pill">
                 Đăng nhập
-              </Link>
-              <Link to="/register" className="hc-btn hc-btn-primary hc-btn-sm">
-                Đăng ký
               </Link>
             </div>
           )}

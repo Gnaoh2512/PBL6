@@ -416,6 +416,9 @@
   .portal-sidebar,
   .portal-header,
   .portal-mobile-tabs,
+  .portal-tabbar,
+  .portal-sheet,
+  .portal-sheet-backdrop,
   .rp-header-actions,
   .rp-filter-card,
   .hc-tab-group,
@@ -424,6 +427,7 @@
   }
   .portal-main,
   .portal-content {
+    width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
   }

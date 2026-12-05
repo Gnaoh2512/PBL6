@@ -9,6 +9,7 @@ import SelectMenu from "../../components/common/SelectMenu";
 import Paginated from "../../components/common/TablePagination";
 import ServiceHistoryList from "../../components/common/ServiceHistoryList";
 import { bookingStatusLabel } from "../../utils/labels";
+import "../../styles/GuestPages.css";
 
 const BOOKING_STATUS_LABEL = {
   PENDING: "Chờ xác nhận",

@@ -91,10 +91,6 @@ export default function RegisterPage() {
       </aside>
 
       <div className="auth-panel">
-        <Link to="/" className="auth-back">
-          <i className="bi bi-arrow-left"></i> Trang chủ
-        </Link>
-
         <div className="auth-card is-wide">
           <Link to="/" className="auth-mobile-brand">
             <span className="auth-brand-mark">
