@@ -118,6 +118,72 @@
       align-items: center;
       gap: 8px;
     }
+    .hub-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .hub-nav a {
+      padding: 6px 11px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      text-decoration: none;
+      border-bottom: 2px solid transparent;
+    }
+    .hub-nav a:hover { color: var(--text); text-decoration: none; }
+    .hub-nav a.active {
+      color: var(--text);
+      font-weight: 600;
+      border-bottom-color: var(--text);
+    }
+    .hub-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+    }
+    .hub-card {
+      display: block;
+      padding: 13px 15px;
+      border: 1px solid var(--border);
+      border-left: 2.5px solid var(--text);
+      border-radius: 6px;
+      background: var(--surface-alt);
+      text-decoration: none;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .hub-card:hover {
+      background: var(--primary-soft);
+      border-color: var(--text);
+      text-decoration: none;
+    }
+    .hub-card-tag {
+      display: block;
+      font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+    .hub-card-title {
+      display: block;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+    .hub-card-desc {
+      display: block;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+    @media (max-width: 960px) {
+      .hub-grid { grid-template-columns: 1fr; }
+    }
     .pill-status {
       font-size: 12px;
       font-weight: 500;
@@ -487,17 +553,29 @@
       <div class="brand-mark">AB</div>
       <div>
         <div class="brand-title">AZURE BAY · AI SERVICE</div>
-        <div class="brand-sub">Tài liệu Kiến trúc, Cài đặt &amp; Runbook Vận hành (D1–D4 + Multi-Intent)</div>
+        <div class="brand-sub">Trang gốc Tài liệu, Kiến trúc, Vấn đáp &amp; Runbook Vận hành (D1–D4)</div>
       </div>
     </div>
+    <nav class="hub-nav" aria-label="Điều hướng bộ tài liệu">
+      <a class="active" href="README.html">README (Gốc)</a>
+      <a href="architecture.html">Kiến trúc &amp; Sơ đồ</a>
+      <a href="viva-qa.html">Câu hỏi Vấn đáp</a>
+      <a href="../DEPLOY_VERCEL_RAILWAY.html">Hướng dẫn Deploy</a>
+    </nav>
     <div class="topbar-actions">
-      <span class="pill-status">Cập nhật: 2026-12-04</span>
-      <button class="btn-ghost" id="themeToggle" type="button">Đổi giao diện Sáng / Tối</button>
+      <span class="pill-status">2026-12-06</span>
+      <button class="btn-ghost" id="themeToggle" type="button">Giao diện tối</button>
     </div>
   </header>
 
   <div class="layout">
     <aside class="sidebar" aria-label="Mục lục">
+      <h4>Tài liệu chuyên sâu (từ gốc)</h4>
+      <ul class="nav-list">
+        <li><a href="architecture.html">↗ Kiến trúc &amp; Trực quan hóa</a></li>
+        <li><a href="viva-qa.html">↗ 28 Câu hỏi Vấn đáp (Dễ → Khó)</a></li>
+        <li><a href="../DEPLOY_VERCEL_RAILWAY.html">↗ Hướng dẫn Deploy Production</a></li>
+      </ul>
       <h4>Tổng quan</h4>
       <ul class="nav-list">
         <li><a href="#overview">1. Giới thiệu &amp; Trạng thái</a></li>
@@ -554,6 +632,24 @@
             <div class="kpi-val">20s / 8k in</div>
             <div class="kpi-note">Tối đa 4 tools · 2 batches · 2k out</div>
           </div>
+        </div>
+
+        <div class="hub-grid" aria-label="Điều hướng tài liệu con">
+          <a class="hub-card" href="architecture.html">
+            <span class="hub-card-tag">01 · Kiến trúc &amp; Sơ đồ</span>
+            <span class="hub-card-title">Giải phẫu Hệ thống &amp; AI Service →</span>
+            <span class="hub-card-desc">Tổng quan sơ lược 4 module và sơ đồ trực quan 5 lớp AI, luồng D1–D4, Verification Gate &amp; Mức 2.</span>
+          </a>
+          <a class="hub-card" href="viva-qa.html">
+            <span class="hub-card-tag">02 · Ôn tập Vấn đáp PBL6</span>
+            <span class="hub-card-title">28 Câu hỏi Vấn đáp (Dễ → Khó) →</span>
+            <span class="hub-card-desc">Chia 4 cấp độ Dễ · Trung bình · Khó · Phản biện, có bộ lọc, tìm kiếm, chế độ tự ôn và dẫn chứng code.</span>
+          </a>
+          <a class="hub-card" href="../DEPLOY_VERCEL_RAILWAY.html">
+            <span class="hub-card-tag">03 · Triển khai Production</span>
+            <span class="hub-card-title">Cẩm nang Deploy Vercel + Railway →</span>
+            <span class="hub-card-desc">Hướng dẫn 9 mục từ MySQL Private, AI Docker BM25, Spring BE HTTPS tới Vercel FE &amp; Smoke Test.</span>
+          </a>
         </div>
       </div>
 
