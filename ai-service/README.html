@@ -1145,7 +1145,7 @@ npm --prefix FE run test:e2e</code></pre>
       });
 
       // Active sidebar link on scroll
-      const links = Array.from(document.querySelectorAll(".nav-list a"));
+      const links = Array.from(document.querySelectorAll('.nav-list a[href^="#"]'));
       const sections = links
         .map(function (a) { return document.querySelector(a.getAttribute("href")); })
         .filter(Boolean);
