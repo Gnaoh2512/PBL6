@@ -6,7 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../components/common/AppText';
 import { WButton, WCard } from '../../components/ui/WebUI';
 import { Badge, BookingBadge, ServiceStatusBadge } from '../../components/ui/Badge';
-import { CardBody, EmptyState, LoadingCard, PageTitle, PortalPage, StackGap, StatIcon, ToolbarTitle, TableCard, Pager, usePaged, TitleAction } from '../../components/ui/PortalUI';
+import { CardBody, EmptyState, LoadingCard, PageTitle, Pager, PortalPage, RowCard, RowList, StackGap, StatIcon, TableCard, TableCardHeader, TitleAction, ToolbarTitle, usePaged } from '../../components/ui/PortalUI';
 import { useAuthStore } from '../../store/useAuthStore';
 import { apiCall, formatDate, formatVND, todayISOString } from '../../services/portalApi';
 import { getRoomVisual } from '../../data/webContent';
@@ -148,25 +148,19 @@ export default function GuestOverviewScreen() {
           {/* Requests */}
           {requests.length > 0 && (
             <WCard>
-              <ToolbarTitle icon="notifications" title="Tiến độ phục vụ dịch vụ phòng" />
-              {paged.rows.map((req, i) => (
-                <TableCard key={req.serviceRequestId ?? i} last={i === paged.rows.length - 1}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-                    <View style={{ flex: 1 }}>
-                      <AppText style={{ fontFamily: FONTS.family.bodyBold }}>{req.serviceName}{req.quantity > 1 ? <AppText style={s.sub}> (x{req.quantity})</AppText> : null}</AppText>
-                      {!!req.note && <AppText style={s.sub}>"{req.note}"</AppText>}
-                    </View>
-                    <ServiceStatusBadge status={req.status} />
-                  </View>
-                  <View style={{ marginTop: 8, flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
-                    <View>
-                      <AppText style={s.sub}>{req.roomNumber ? `Phòng ${req.roomNumber}` : req.bookingCode || '—'}</AppText>
-                      <AppText style={s.sub}>{req.requestedAt ? `${new Date(req.requestedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${new Date(req.requestedAt).toLocaleDateString('vi-VN')}` : '—'}</AppText>
-                    </View>
-                    {req.isLoyaltyBenefit ? <AppText style={{ color: COLORS.success, fontFamily: FONTS.family.bodySemiBold }}>Miễn phí</AppText> : <AppText style={{ fontFamily: FONTS.family.bodySemiBold }}>{formatVND(req.feeAmount)}</AppText>}
-                  </View>
-                </TableCard>
-              ))}
+              <TableCardHeader icon="notifications-outline" title="Tiến độ phục vụ dịch vụ phòng" />
+              <RowList>
+                {paged.rows.map((req, i) => (
+                  <RowCard key={req.serviceRequestId ?? i}
+                    header={<View><AppText style={{ fontFamily: FONTS.family.bodyBold, fontSize: 13 }}>{req.serviceName}{req.quantity > 1 ? <AppText style={s.sub}> (x{req.quantity})</AppText> : null}</AppText>{!!req.note && <AppText style={s.sub}>"{req.note}"</AppText>}</View>}
+                    lines={[
+                      { label: 'Phòng', value: req.roomNumber ? `Phòng ${req.roomNumber}` : req.bookingCode || '—' },
+                      { label: 'Trạng thái', value: <ServiceStatusBadge status={req.status} /> },
+                      { label: 'Thời gian yêu cầu', value: req.requestedAt ? `${new Date(req.requestedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${new Date(req.requestedAt).toLocaleDateString('vi-VN')}` : '—' },
+                      { label: 'Chi phí', value: req.isLoyaltyBenefit ? <AppText style={{ color: COLORS.success, fontFamily: FONTS.family.bodySemiBold, fontSize: 13 }}>Miễn phí</AppText> : <AppText style={{ fontFamily: FONTS.family.bodySemiBold, fontSize: 13 }}>{formatVND(req.feeAmount ?? 0)}</AppText> },
+                    ]} />
+                ))}
+              </RowList>
               <Pager {...paged} />
             </WCard>
           )}

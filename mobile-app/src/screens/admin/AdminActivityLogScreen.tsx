@@ -6,7 +6,7 @@ import { AppText } from '../../components/common/AppText';
 import { WButton, WCard, SearchField } from '../../components/ui/WebUI';
 import SelectField from '../../components/ui/SelectField';
 import { Badge } from '../../components/ui/Badge';
-import { EmptyState, LoadingCard, PageTitle, PortalPage, Pager, TableCard, usePaged } from '../../components/ui/PortalUI';
+import { EmptyState, LoadingCard, PageTitle, Pager, PortalPage, RowAction, RowCard, RowList, TableCard, TableCardHeader, usePaged } from '../../components/ui/PortalUI';
 import { apiCall, formatDateTime } from '../../services/portalApi';
 import { roleLabel } from '../../utils/roles';
 import { COLORS, FONTS, RADIUS } from '../../utils/constants';
@@ -57,48 +57,42 @@ export default function AdminActivityLogScreen() {
 
   return (
     <PortalPage onRefresh={load}>
-      <PageTitle divider={false} title="Nhật Ký Hoạt Động Toàn Hệ Thống (Audit Logs)" subtitle="Truy vết chi tiết mọi thao tác của Quản trị viên, Nhân viên và Khách hàng trên tất cả các phân hệ.">
-        <WButton icon="refresh" title="Làm mới dữ liệu" onPress={load} disabled={loading} />
-      </PageTitle>
+      <PageTitle divider={false} title="Nhật Ký Hoạt Động Toàn Hệ Thống (Audit Logs)" subtitle="Truy vết chi tiết mọi thao tác của Quản trị viên, Nhân viên và Khách hàng trên tất cả các phân hệ."></PageTitle>
       {!!error && <View style={s.alert}><AppText style={{ color: '#842029', fontSize: 14 }}>{error}</AppText></View>}
       <WCard>
-        <View style={{ padding: 16, gap: 10, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }}>
+        <TableCardHeader onRefresh={load} loading={loading}>
           <SearchField label="Tìm nhật ký" placeholder="Tìm theo người thực hiện, hành động, phòng, mã đơn..." value={search} onChangeText={setSearch} />
           <SelectField ariaLabel="Lọc phân hệ" icon="funnel-outline" value={moduleFilter} onChange={setModuleFilter} options={modules.map((m) => ({ value: m, label: m === 'ALL' ? 'Tất cả phân hệ' : m }))} />
-        </View>
+        </TableCardHeader>
         {loading ? <LoadingCard /> : filtered.length === 0 ? <EmptyState icon="newspaper-outline">Chưa có nhật ký hoạt động nào phù hợp với bộ lọc hiện tại.</EmptyState> : (
           <>
-            {pager.rows.map((log, i) => {
-              const account = log.account;
-              const username = account?.username || log.username;
-              const fullName = account?.fullName || log.performerName;
-              const roleCode = log.performerRole || account?.role?.roleCode || account?.role?.roleName || '';
-              const roleDisplay = roleCode ? roleLabel(roleCode, String(roleCode).replace('ROLE_', '')) : '';
-              const isSystem = !account && (!username || String(username).toLowerCase() === 'system' || String(username).toLowerCase() === 'hệ thống');
-              const time = log.loggedAt || log.timestamp || log.createdAt;
-              return (
-                <TableCard key={log.logId || i} last={i === pager.rows.length - 1}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Ionicons name="time-outline" size={13} color={COLORS.textMuted} />
-                    <AppText style={{ fontSize: 13, color: COLORS.textLight }}>{formatDateTime(time)}</AppText>
-                  </View>
-                  <View style={{ marginTop: 8 }}>
-                    {isSystem ? <AppText style={s.name}>Hệ thống tự động</AppText> : (
-                      <>
-                        <AppText style={s.name}>{fullName && fullName !== username ? fullName : username || 'Nhân sự'}</AppText>
-                        <View style={s.meta}>{!!username && <AppText style={s.user}>@{username}</AppText>}{!!roleDisplay && <Badge tone="primary">{roleDisplay}</Badge>}</View>
-                      </>
-                    )}
-                  </View>
-                  <View style={[s.meta, { marginTop: 8 }]}>
-                    <Badge tone="info">{log.moduleName || 'HỆ THỐNG'}</Badge>
-                    <Badge tone={actionTone(log.actionType || log.action)}>{actionName(log.actionType || log.action)}</Badge>
-                  </View>
-                  <AppText style={s.detail}>{log.newValue || log.oldValue || `Thao tác trên bảng ${log.targetTable || 'dữ liệu'}`}{log.targetTable ? <AppText style={s.target}>  [{log.targetTable}{log.targetId ? ` #${log.targetId}` : ''}]</AppText> : null}</AppText>
-                  <AppText style={s.ip}>IP: {log.ipAddress || '127.0.0.1'}</AppText>
-                </TableCard>
-              );
-            })}
+            <RowList>
+              {pager.rows.map((log, i) => {
+                const account = log.account;
+                const username = account?.username || log.username;
+                const fullName = account?.fullName || log.performerName;
+                const roleCode = log.performerRole || account?.role?.roleCode || account?.role?.roleName || '';
+                const roleDisplay = roleCode ? roleLabel(roleCode, String(roleCode).replace('ROLE_', '')) : '';
+                const isSystem = !account && (!username || String(username).toLowerCase() === 'system' || String(username).toLowerCase() === 'hệ thống');
+                const time = log.loggedAt || log.timestamp || log.createdAt;
+                return (
+                  <RowCard key={log.logId || i}
+                    header={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Ionicons name="time-outline" size={13} color={COLORS.textMuted} /><AppText style={{ fontFamily: FONTS.family.bodyBold, fontSize: 13 }}>{formatDateTime(time)}</AppText></View>}
+                    lines={[
+                      { label: 'Người thực hiện', value: isSystem ? <AppText style={[s.name, { textAlign: 'right' }]}>Hệ thống tự động</AppText> : (
+                        <View style={{ alignItems: 'flex-end', gap: 4 }}>
+                          <AppText style={[s.name, { textAlign: 'right' }]}>{fullName && fullName !== username ? fullName : username || 'Nhân sự'}</AppText>
+                          {!!username && <AppText style={s.user}>@{username}</AppText>}
+                          {!!roleDisplay && <Badge tone="primary">{roleDisplay}</Badge>}
+                        </View>) },
+                      { label: 'Phân hệ', value: <Badge tone="info">{log.moduleName || 'HỆ THỐNG'}</Badge> },
+                      { label: 'Hành động', value: <Badge tone={actionTone(log.actionType || log.action)}>{actionName(log.actionType || log.action)}</Badge> },
+                      { label: 'Nội dung chi tiết thao tác', value: <AppText style={[s.detail, { textAlign: 'right' }]}>{log.newValue || log.oldValue || `Thao tác trên bảng ${log.targetTable || 'dữ liệu'}`}{log.targetTable ? <AppText style={s.target}>  [{log.targetTable}{log.targetId ? ` #${log.targetId}` : ''}]</AppText> : null}</AppText> },
+                      { label: 'Địa chỉ IP', value: <AppText style={[s.ip, { marginTop: 0 }]}>{log.ipAddress || '127.0.0.1'}</AppText> },
+                    ]} />
+                );
+              })}
+            </RowList>
             <Pager {...pager} />
           </>
         )}

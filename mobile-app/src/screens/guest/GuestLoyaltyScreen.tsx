@@ -4,10 +4,10 @@ import { View, StyleSheet, TextInput } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../components/common/AppText';
-import { WButton, WCard } from '../../components/ui/WebUI';
+import { SearchField, WButton, WCard } from '../../components/ui/WebUI';
 import SelectField from '../../components/ui/SelectField';
 import { Badge } from '../../components/ui/Badge';
-import { CardBody, EmptyState, LoadingCard, PageTitle, PortalPage, StackGap, TableCard, ToolbarTitle, Pager, usePaged, TitleAction } from '../../components/ui/PortalUI';
+import { CardBody, EmptyState, LoadingCard, PageTitle, Pager, PortalPage, RowCard, RowList, StackGap, TableCard, TableCardHeader, TitleAction, ToolbarTitle, usePaged } from '../../components/ui/PortalUI';
 import { addToast } from '../../components/common/Toast';
 import { useAuthStore } from '../../store/useAuthStore';
 import { apiCall, formatDateTime, formatNumber } from '../../services/portalApi';
@@ -105,7 +105,7 @@ export default function GuestLoyaltyScreen() {
 
           {/* Benefits */}
           <WCard>
-            <ToolbarTitle icon="gift-outline" title="Quyền lợi theo hạng của bạn" />
+            <TableCardHeader icon="gift-outline" title="Quyền lợi theo hạng của bạn" />
             {benefits.length === 0 ? (
               <View style={s.emptyLoyalty}>
                 <View style={s.emptyIcon}><Ionicons name="lock-closed-outline" size={24} color={COLORS.primary} /></View>
@@ -119,16 +119,15 @@ export default function GuestLoyaltyScreen() {
               </View>
             ) : (
               <>
-                {benefitPager.rows.map((b, i) => (
-                  <TableCard key={b.tierBenefitId ?? i} last={i === benefitPager.rows.length - 1}>
-                    <AppText style={{ fontFamily: FONTS.family.bodyBold }}>{b.benefitName}</AppText>
-                    <AppText style={s.cell}>{b.description || (b.discountPercent ? `Giảm ${b.discountPercent}% chi phí dịch vụ` : benefitTypeLabel(b.benefitType))}</AppText>
-                    <View style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <AppText style={s.cell}>Số lượt áp dụng:</AppText>
-                      {b.remainingQuota != null ? <AppText style={{ fontFamily: FONTS.family.bodySemiBold }}>{b.remainingQuota}</AppText> : <Badge tone="success">Không giới hạn</Badge>}
-                    </View>
-                  </TableCard>
-                ))}
+                <RowList>
+                  {benefitPager.rows.map((b, i) => (
+                    <RowCard key={b.tierBenefitId ?? i} header={b.benefitName}
+                      lines={[
+                        { label: 'Chi tiết ưu đãi', value: b.description || (b.discountPercent ? `Giảm ${b.discountPercent}% chi phí dịch vụ` : benefitTypeLabel(b.benefitType)) },
+                        { label: 'Số lượt áp dụng', value: b.remainingQuota != null ? <AppText style={{ fontFamily: FONTS.family.bodySemiBold, fontSize: 13 }}>{String(b.remainingQuota)}</AppText> : <Badge tone="success">Không giới hạn</Badge> },
+                      ]} />
+                  ))}
+                </RowList>
                 <Pager {...benefitPager} />
               </>
             )}
@@ -136,32 +135,28 @@ export default function GuestLoyaltyScreen() {
 
           {/* Transactions */}
           <WCard>
-            <ToolbarTitle icon="time-outline" title="Lịch sử biến động điểm" />
-            <View style={{ padding: 16, gap: 10, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }}>
-              <View style={s.search}>
-                <Ionicons name="search" size={14} color={COLORS.textMuted} style={{ position: 'absolute', left: 12, top: 13 }} />
-                <TextInput style={s.searchInput} placeholder="Tìm theo loại, nội dung ghi chú..." placeholderTextColor={COLORS.textMuted} value={txnSearch} onChangeText={setTxnSearch} accessibilityLabel="Tìm giao dịch điểm" />
-              </View>
+            <TableCardHeader icon="time-outline" title="Lịch sử biến động điểm">
+              <SearchField label="Tìm giao dịch điểm" placeholder="Tìm theo loại, nội dung ghi chú..." value={txnSearch} onChangeText={setTxnSearch} />
               <SelectField ariaLabel="Lọc loại giao dịch" icon="funnel-outline" value={txnType} onChange={setTxnType} options={[{ value: 'ALL', label: 'Tất cả loại giao dịch' }, ...txnTypes.map((t) => ({ value: t, label: loyaltyTxnLabel(t) }))]} />
-            </View>
+            </TableCardHeader>
             {filtered.length === 0 ? (
               <EmptyState icon="file-tray-outline">{transactions.length === 0 ? 'Chưa có giao dịch tích lũy điểm thưởng nào.' : 'Không tìm thấy giao dịch nào khớp với bộ lọc.'}</EmptyState>
             ) : (
               <>
-                {txnPager.rows.map((it, i) => {
-                  const score = Number(it.scoreEarned || 0);
-                  const color = score > 0 ? COLORS.success : score < 0 ? COLORS.error : COLORS.text;
-                  return (
-                    <TableCard key={it.txnId ?? i} last={i === txnPager.rows.length - 1}>
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <Badge tone="primary">{loyaltyTxnLabel(it.txnType)}</Badge>
-                        <AppText style={{ color, fontSize: 14, fontFamily: FONTS.family.bodyBold }}>{score > 0 ? '+' : ''}{formatNumber(score)}</AppText>
-                      </View>
-                      <AppText style={[s.cell, { marginTop: 8 }]}>{formatDateTime(it.createdAt)}</AppText>
-                      <AppText style={{ fontSize: FONTS.sizes.sm, color: COLORS.text, marginTop: 2 }}>{it.note || '—'}</AppText>
-                    </TableCard>
-                  );
-                })}
+                <RowList>
+                  {txnPager.rows.map((it, i) => {
+                    const score = Number(it.scoreEarned || 0);
+                    const color = score > 0 ? COLORS.success : score < 0 ? COLORS.error : COLORS.text;
+                    return (
+                      <RowCard key={it.txnId ?? i} header={formatDateTime(it.createdAt)}
+                        lines={[
+                          { label: 'Loại giao dịch', value: <Badge tone="primary">{loyaltyTxnLabel(it.txnType)}</Badge> },
+                          { label: 'Biến động điểm', value: <AppText style={{ color, fontSize: 14, fontFamily: FONTS.family.bodyBold }}>{score > 0 ? '+' : ''}{formatNumber(score)}</AppText> },
+                          { label: 'Ghi chú', value: it.note || '—' },
+                        ]} />
+                    );
+                  })}
+                </RowList>
                 <Pager {...txnPager} />
               </>
             )}

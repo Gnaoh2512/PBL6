@@ -7,7 +7,7 @@ import { AppText } from '../../components/common/AppText';
 import { WButton, WCard, WInput, SearchField } from '../../components/ui/WebUI';
 import WModal, { FooterBtn } from '../../components/ui/WModal';
 import { Badge, BookingBadge, ServiceStatusBadge } from '../../components/ui/Badge';
-import { CardBody, EmptyState, LoadingCard, PageTitle, PortalPage, Pager, TableCard, ToolbarTitle, TitleAction, usePaged } from '../../components/ui/PortalUI';
+import { CardBody, EmptyState, LoadingCard, PageTitle, Pager, PortalPage, RowAction, RowCard, RowList, TableCard, TableCardHeader, TitleAction, ToolbarTitle, usePaged } from '../../components/ui/PortalUI';
 import VietQrPaymentModal from '../../components/payment/VietQrPaymentModal';
 import { addToast } from '../../components/common/Toast';
 import { apiCall, formatDateTime, formatVND, getCategoryName, getCategoryTone } from '../../services/portalApi';
@@ -153,7 +153,7 @@ export default function GuestServicesScreen() {
 
       <View style={{ gap: 24 }}>
         <WCard>
-          <ToolbarTitle icon="cafe-outline" title="Menu dịch vụ" />
+          <TableCardHeader icon="cafe-outline" title="Menu dịch vụ" />
           <View style={{ padding: 16, gap: 10 }}>
             <SearchField label="Tìm trong menu dịch vụ" placeholder="Tìm món, dịch vụ, ưu đãi..." value={searchTerm} onChangeText={setSearchTerm} />
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
@@ -174,18 +174,20 @@ export default function GuestServicesScreen() {
               <EmptyState icon="shield-checkmark-outline">{searchTerm.trim() ? `Không tìm thấy đặc quyền nào khớp với "${searchTerm.trim()}".` : 'Hạng thẻ hiện tại chưa có đặc quyền sử dụng trực tiếp. Tích lũy thêm điểm lưu trú để nâng hạng và mở khóa ưu đãi.'}</EmptyState>
             ) : (
               <>
-                {benPager.rows.map((b, i) => {
-                  const exhausted = b.remainingQuota === 0;
-                  return (
-                    <TableCard key={b.tierBenefitId} last={i === benPager.rows.length - 1}>
-                      <AppText style={{ fontFamily: FONTS.family.bodyBold }}>{b.benefitName}</AppText>
-                      <AppText style={s.sub}>{b.description || (b.discountPercent ? `Ưu đãi giảm giá ${b.discountPercent}% chi phí dịch vụ tại resort.` : benefitTypeLabel(b.benefitType))}</AppText>
-                      <View style={s.badges}><Badge tone="primary">{b.tierName}</Badge>{b.discountPercent ? <Badge tone="success">{`Giảm ${b.discountPercent}%`}</Badge> : null}</View>
-                      <AppText style={[s.sub, { color: COLORS.text }]}>{b.remainingQuota != null ? `Còn ${b.remainingQuota} lượt` : 'Không giới hạn'}</AppText>
-                      <View style={{ marginTop: 10 }}><WButton size="sm" fullWidth={false} icon="sparkles-outline" title={exhausted ? 'Hết lượt' : 'Yêu cầu'} disabled={!canOrder || exhausted} onPress={() => openRequest('BENEFIT', b)} /></View>
-                    </TableCard>
-                  );
-                })}
+                <RowList>
+                  {benPager.rows.map((b) => {
+                    const exhausted = b.remainingQuota === 0;
+                    return (
+                      <RowCard key={b.tierBenefitId}
+                        header={<View><AppText style={{ fontFamily: FONTS.family.bodyBold, fontSize: 13 }}>{b.benefitName}</AppText><AppText style={s.sub}>{b.description || (b.discountPercent ? `Ưu đãi giảm giá ${b.discountPercent}% chi phí dịch vụ tại resort.` : benefitTypeLabel(b.benefitType))}</AppText></View>}
+                        lines={[
+                          { label: 'Hạng', value: <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}><Badge tone="primary">{b.tierName}</Badge>{b.discountPercent ? <Badge tone="success">{`Giảm ${b.discountPercent}%`}</Badge> : null}</View> },
+                          { label: 'Lượt dùng', value: b.remainingQuota != null ? `Còn ${b.remainingQuota} lượt` : 'Không giới hạn' },
+                        ]}
+                        actions={<RowAction icon="sparkles-outline" title={exhausted ? 'Hết lượt' : 'Yêu cầu'} disabled={!canOrder || exhausted} onPress={() => openRequest('BENEFIT', b)} />} />
+                    );
+                  })}
+                </RowList>
                 <Pager {...benPager} />
               </>
             )
@@ -193,20 +195,20 @@ export default function GuestServicesScreen() {
             <EmptyState icon="cafe-outline">{searchTerm.trim() ? `Không tìm thấy dịch vụ nào khớp với "${searchTerm.trim()}".` : 'Chưa có dịch vụ nào trong danh mục này.'}</EmptyState>
           ) : (
             <>
-              {svcPager.rows.map((sv, i) => {
-                const cat = getCategoryName(sv.categoryName || sv.category || sv);
-                return (
-                  <TouchableOpacity key={sv.serviceId} activeOpacity={canOrder ? 0.7 : 1} onPress={() => canOrder && openRequest('SERVICE', sv)}>
-                    <TableCard last={i === svcPager.rows.length - 1}>
-                      <AppText style={{ fontFamily: FONTS.family.bodyBold }}>{sv.serviceName}</AppText>
-                      {!!sv.description && <AppText style={s.sub}>{sv.description}</AppText>}
-                      {!!cat && <View style={{ marginTop: 6 }}><Badge tone={getCategoryTone(cat)}>{cat}</Badge></View>}
-                      <AppText style={s.price}>{formatVND(sv.unitPrice)}<AppText style={s.sub}> / {sv.unit || 'Lần'}</AppText></AppText>
-                      <View style={{ marginTop: 10 }}><WButton size="sm" variant="outline" fullWidth={false} icon="add" title="Thêm vào phòng" disabled={!canOrder} onPress={() => openRequest('SERVICE', sv)} /></View>
-                    </TableCard>
-                  </TouchableOpacity>
-                );
-              })}
+              <RowList>
+                {svcPager.rows.map((sv) => {
+                  const cat = getCategoryName(sv.categoryName || sv.category || sv);
+                  return (
+                    <RowCard key={sv.serviceId} onPress={canOrder ? () => openRequest('SERVICE', sv) : undefined}
+                      header={<View><AppText style={{ fontFamily: FONTS.family.bodyBold, fontSize: 13 }}>{sv.serviceName}</AppText>{!!sv.description && <AppText style={s.sub}>{sv.description}</AppText>}</View>}
+                      lines={[
+                        { label: 'Danh mục', value: <Badge tone={getCategoryTone(cat)}>{cat}</Badge>, hide: !cat },
+                        { label: 'Đơn giá', value: <View style={{ alignItems: 'flex-end' }}><AppText style={s.price}>{formatVND(sv.unitPrice)}</AppText><AppText style={s.sub}>/ {sv.unit || 'Lần'}</AppText></View> },
+                      ]}
+                      actions={<RowAction variant="outline" icon="add" title="Thêm vào phòng" disabled={!canOrder} onPress={() => openRequest('SERVICE', sv)} />} />
+                  );
+                })}
+              </RowList>
               <Pager {...svcPager} />
             </>
           )}

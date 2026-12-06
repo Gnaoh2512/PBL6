@@ -1,13 +1,13 @@
 // Port of web StaffBookingsPage.jsx (mobile view).
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { AppText } from '../../components/common/AppText';
 import { WButton, WCard, WInput, WLabel, SearchField } from '../../components/ui/WebUI';
 import SelectField from '../../components/ui/SelectField';
 import WModal, { FooterBtn } from '../../components/ui/WModal';
 import { Badge } from '../../components/ui/Badge';
-import { CardBody, EmptyState, LoadingCard, PageTitle, PortalPage, Pager, TableCard, usePaged, TitleAction } from '../../components/ui/PortalUI';
+import { CardBody, EmptyState, LoadingCard, PageTitle, Pager, PortalPage, RowAction, RowCard, RowList, TableCard, TableCardHeader, TitleAction, usePaged } from '../../components/ui/PortalUI';
 import { addToast } from '../../components/common/Toast';
 import { apiCall, formatDate, formatVND } from '../../services/portalApi';
 import { COLORS, FONTS, RADIUS } from '../../utils/constants';
@@ -21,8 +21,9 @@ const STATUS_OPTIONS = [{ value: '', label: 'Tất cả trạng thái' }, ...Obj
 
 export default function StaffBookingsScreen() {
   const nav = useNavigation<any>();
+  const route = useRoute<any>();
   const [bookings, setBookings] = useState<any[]>([]);
-  const [keyword, setKeyword] = useState('');
+  const [keyword, setKeyword] = useState<string>(route.params?.keyword || '');
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState('');
@@ -44,7 +45,8 @@ export default function StaffBookingsScreen() {
     } finally { setLoading(false); }
   }, [keyword, status]);
   useEffect(() => { loadBookings(); }, [status]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { loadBookings(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (route.params?.keyword != null) setKeyword(String(route.params.keyword)); }, [route.params?.keyword]);
+  useEffect(() => { const t = setTimeout(() => loadBookings(), 350); return () => clearTimeout(t); }, [keyword]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const updateBooking = async (booking: any, action: string) => {
     setWorking(`${booking.bookingCode}-${action}`);
@@ -86,42 +88,37 @@ export default function StaffBookingsScreen() {
       </PageTitle>
 
       <WCard>
-        <CardBody style={{ gap: 10, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }}>
+        <TableCardHeader onRefresh={loadBookings} loading={loading}>
           <SearchField label="Tìm khách hoặc mã đặt phòng" placeholder="Tên khách, số điện thoại, mã đặt phòng" value={keyword} onChangeText={setKeyword} />
           <SelectField ariaLabel="Lọc trạng thái" icon="funnel-outline" value={status} onChange={setStatus} options={STATUS_OPTIONS} />
-          <WButton variant="outline" icon="search" title="Tìm kiếm" onPress={loadBookings} disabled={loading} />
-        </CardBody>
+        </TableCardHeader>
 
         {loading ? <LoadingCard /> : bookings.length === 0 ? <EmptyState icon="calendar-outline">Không tìm thấy đặt phòng phù hợp.</EmptyState> : (
           <>
-            {pager.rows.map((b, i) => {
-              const meta = STATUS_META[b.status] || { label: b.status, tone: 'muted' as Tone };
-              const busy = !!working;
-              return (
-                <TableCard key={b.bookingCode} last={i === pager.rows.length - 1}>
-                  <View style={s.between}>
-                    <View style={{ flexShrink: 1 }}>
-                      <AppText style={{ fontFamily: FONTS.family.bodyBold }}>{b.bookingCode}</AppText>
-                      {!!b.source && <AppText style={s.hint}>{b.source}</AppText>}
-                    </View>
-                    <Badge tone={meta.tone}>{meta.label}</Badge>
-                  </View>
-                  <AppText style={s.line}>{b.customerName}</AppText>
-                  {!!b.customerPhone && <AppText style={s.hint}>{b.customerPhone}</AppText>}
-                  <AppText style={s.line}>{b.roomType?.typeName || b.roomNumber || '—'}{b.roomNumber ? ` · ${b.roomNumber}` : ''}</AppText>
-                  <AppText style={s.hint}>{formatDate(b.checkInDate)} – {formatDate(b.checkOutDate)}</AppText>
-                  <AppText style={s.line}>{formatVND(b.totalAmount || b.totalRoomCharge)}</AppText>
-                  {b.depositPaid > 0 && <AppText style={s.hint}>Cọc: {formatVND(b.depositPaid)}</AppText>}
-                  <View style={s.actions}>
-                    {b.status === 'PENDING_DEPOSIT' && <WButton size="sm" fullWidth={false} disabled={busy} title={working === `${b.bookingCode}-confirm-deposit` ? 'Đang xử lý…' : 'Xác nhận cọc'} onPress={() => updateBooking(b, 'confirm-deposit')} />}
-                    {b.status === 'CONFIRMED' && <WButton size="sm" fullWidth={false} disabled={busy} title={working === `${b.bookingCode}-check-in` ? 'Đang xử lý…' : 'Check-in'} onPress={() => updateBooking(b, 'check-in')} />}
-                    {b.status === 'CHECKED_IN' && <WButton size="sm" variant="outline" fullWidth={false} icon="receipt-outline" title="Quyết toán" onPress={() => nav.navigate('StaffRooms')} />}
-                    {b.status === 'CONFIRMED' && <WButton size="sm" variant="outline" fullWidth={false} disabled={busy} title="Hủy & hoàn cọc" onPress={() => { setRefundModal(b); setRefundNote(''); }} />}
-                    {!['CANCELED', 'CHECKED_OUT', 'EXPIRED', 'CHECKED_IN'].includes(b.status) && <WButton size="sm" variant="outline" fullWidth={false} disabled={busy} title={working === `${b.bookingCode}-cancel` ? 'Đang hủy…' : 'Hủy đơn'} onPress={() => updateBooking(b, 'cancel')} />}
-                  </View>
-                </TableCard>
-              );
-            })}
+            <RowList>
+              {pager.rows.map((b) => {
+                const meta = STATUS_META[b.status] || { label: b.status, tone: 'muted' as Tone };
+                const busy = !!working;
+                return (
+                  <RowCard key={b.bookingCode}
+                    header={<View><AppText style={{ fontFamily: FONTS.family.bodyBold, fontSize: 13 }}>{b.bookingCode}</AppText>{!!b.source && <AppText style={s.hint}>{b.source}</AppText>}</View>}
+                    lines={[
+                      { label: 'Khách', value: <View style={{ alignItems: 'flex-end' }}><AppText style={{ fontSize: 13, textAlign: 'right' }}>{b.customerName}</AppText>{!!b.customerPhone && <AppText style={s.hint}>{b.customerPhone}</AppText>}</View> },
+                      { label: 'Phòng', value: `${b.roomType?.typeName || b.roomNumber || '—'}${b.roomNumber ? ` · ${b.roomNumber}` : ''}` },
+                      { label: 'Lưu trú', value: `${formatDate(b.checkInDate)} – ${formatDate(b.checkOutDate)}` },
+                      { label: 'Thanh toán', value: <View style={{ alignItems: 'flex-end' }}><AppText style={{ fontSize: 13, fontFamily: FONTS.family.bodyBold }}>{formatVND(b.totalAmount || b.totalRoomCharge)}</AppText>{b.depositPaid > 0 && <AppText style={s.hint}>Cọc: {formatVND(b.depositPaid)}</AppText>}</View> },
+                      { label: 'Trạng thái', value: <Badge tone={meta.tone}>{meta.label}</Badge> },
+                    ]}
+                    actions={<>
+                      {b.status === 'PENDING_DEPOSIT' && <RowAction disabled={busy} title={working === `${b.bookingCode}-confirm-deposit` ? 'Đang xử lý…' : 'Xác nhận cọc'} onPress={() => updateBooking(b, 'confirm-deposit')} />}
+                      {b.status === 'CONFIRMED' && <RowAction disabled={busy} title={working === `${b.bookingCode}-check-in` ? 'Đang xử lý…' : 'Check-in'} onPress={() => updateBooking(b, 'check-in')} />}
+                      {b.status === 'CHECKED_IN' && <RowAction variant="outline" icon="receipt-outline" title="Quyết toán" onPress={() => nav.navigate('StaffRooms')} />}
+                      {b.status === 'CONFIRMED' && <RowAction variant="outline" disabled={busy} title="Hủy & hoàn cọc" onPress={() => { setRefundModal(b); setRefundNote(''); }} />}
+                      {!['CANCELED', 'CHECKED_OUT', 'EXPIRED', 'CHECKED_IN'].includes(b.status) && <RowAction variant="outline" disabled={busy} title={working === `${b.bookingCode}-cancel` ? 'Đang hủy…' : 'Hủy đơn'} onPress={() => updateBooking(b, 'cancel')} />}
+                    </>} />
+                );
+              })}
+            </RowList>
             <Pager {...pager} />
           </>
         )}

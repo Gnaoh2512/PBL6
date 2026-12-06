@@ -74,11 +74,7 @@ export default function AuthScreen() {
     <View style={{ flex: 1, backgroundColor: '#f1f8fa' }}>
       <StatusBar style="dark" />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: 84 + insets.top - 20, paddingHorizontal: 24, paddingBottom: 44 + insets.bottom }} keyboardShouldPersistTaps="handled">
-          <TouchableOpacity onPress={goHome} style={[s.back, { top: 24 + insets.top }]} accessibilityLabel="Trang chủ">
-            <Ionicons name="arrow-back" size={14} color={MUTED} /><AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={s.backText}>Trang chủ</AppText>
-          </TouchableOpacity>
-
+        <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: 24 + insets.top, paddingHorizontal: 24, paddingBottom: 44 + insets.bottom }} keyboardShouldPersistTaps="handled">
           <View style={{ width: '100%', maxWidth: isLogin ? 420 : 470, alignSelf: 'center' }}>
             <TouchableOpacity onPress={goHome} style={s.brand} activeOpacity={0.8}>
               <View style={s.mark}><Ionicons name="water" size={22} color={COLORS.primary} /></View>
@@ -133,8 +129,6 @@ export default function AuthScreen() {
 }
 
 const s = StyleSheet.create({
-  back: { position: 'absolute', right: 24, zIndex: 5, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  backText: { color: MUTED, fontSize: 12, fontFamily: FONTS.family.bodySemiBold, letterSpacing: 0.72 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 26 },
   mark: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', shadowColor: COLORS.primaryDark, shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 4 },
   brandText: { fontSize: 13, letterSpacing: 2.86, fontFamily: FONTS.family.bodyBold, color: COLORS.primaryDark },

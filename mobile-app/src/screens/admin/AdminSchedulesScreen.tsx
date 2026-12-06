@@ -9,7 +9,7 @@ import DateField from '../../components/ui/DateField';
 import TimeField from '../../components/ui/TimeField';
 import WModal, { FooterBtn } from '../../components/ui/WModal';
 import { Badge } from '../../components/ui/Badge';
-import { EmptyState, LoadingCard, PageTitle, PortalPage, Pager, TabGroup, TableCard, ToolbarTitle, usePaged } from '../../components/ui/PortalUI';
+import { EmptyState, LoadingCard, PageTitle, Pager, PortalPage, TabCard, TabGroup, TableCard, TableCardHeader, TitleAction, ToolbarTitle, usePaged } from '../../components/ui/PortalUI';
 import { addToast } from '../../components/common/Toast';
 import { apiCall, formatDate } from '../../services/portalApi';
 import { confirmAction } from '../../utils/confirm';
@@ -272,20 +272,20 @@ export default function AdminSchedulesScreen() {
       <PageTitle divider={false} title="Ca & Lịch làm việc" subtitle="Lập lịch phân ca làm việc cho nhân viên và quản lý các ca trực khách sạn.">
         {activeTab === 'SCHEDULES' ? (
           <>
-            <WButton fullWidth={false} style={{ flex: 1 }} icon="calendar-outline" title="Phân công theo lô" onPress={openBulk} />
-            <WButton fullWidth={false} style={{ flex: 1 }} variant="outline" icon="person-add-outline" title="Gán ca lẻ" onPress={() => openAssign()} />
+            <TitleAction icon="calendar-outline" title="Phân công theo lô" onPress={openBulk} />
+            <TitleAction variant="outline" icon="person-add-outline" title="Gán ca lẻ" onPress={() => openAssign()} />
           </>
-        ) : <WButton icon="add" title="Thêm ca làm việc" onPress={openShiftCreate} />}
+        ) : <TitleAction icon="add" title="Thêm ca làm việc" onPress={openShiftCreate} style={{ flexBasis: '100%' }} />}
       </PageTitle>
-      <TabGroup value={activeTab} onChange={setActiveTab} tabs={[{ value: 'SCHEDULES', label: 'Lịch làm việc', icon: 'calendar-outline' }, { value: 'SHIFTS', label: 'Danh sách ca', icon: 'time-outline' }]} />
+      <TabCard value={activeTab} onChange={setActiveTab} tabs={[{ value: 'SCHEDULES', label: 'Lịch làm việc', icon: 'calendar-outline' }, { value: 'SHIFTS', label: 'Định nghĩa ca trực', icon: 'time-outline' }]} />
 
       {activeTab === 'SCHEDULES' ? (
         <WCard>
-          <View style={{ padding: 16, gap: 10, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }}>
+          <TableCardHeader onRefresh={loadSchedules} loading={loading}>
             <SearchField label="Tìm kiếm lịch" placeholder="Tìm nhân viên, ca trực hoặc ghi chú…" value={search} onChangeText={setSearch} />
             <SelectField ariaLabel="Lọc theo ca" icon="time-outline" value={shiftFilter} onChange={setShiftFilter} options={shiftFilterOptions} />
             <SelectField ariaLabel="Lọc theo vai trò" icon="people-outline" value={roleFilter} onChange={setRoleFilter} options={ROLE_FILTER_OPTIONS} />
-          </View>
+          </TableCardHeader>
           <View style={s.toolbar}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <TouchableOpacity style={s.calBtn} onPress={() => shiftCursor(-1)} accessibilityLabel="Trước"><Ionicons name="chevron-back" size={18} color={COLORS.primary} /></TouchableOpacity>

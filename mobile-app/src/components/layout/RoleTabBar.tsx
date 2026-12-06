@@ -126,7 +126,7 @@ export default function RoleTabBar({ state, navigation }: any) {
                 {[...moreLinks, { route: 'Notifications', label: 'Thông báo', icon: 'notifications-outline' }].map((l) => {
                   const active = activeRoute === l.route;
                   return (
-                    <TouchableOpacity key={l.route} style={[s.item, active && { backgroundColor: 'rgba(41,108,122,0.08)' }]} onPress={() => (l.route === 'Notifications' ? showInbox() : go(l.route))} activeOpacity={0.7}>
+                    <TouchableOpacity key={l.route} style={s.item} onPress={() => (l.route === 'Notifications' ? showInbox() : go(l.route))} activeOpacity={0.7}>
                       <View style={[s.itemIcon, active && { backgroundColor: OCEAN }]}>
                         <Ionicons name={l.icon as any} size={20} color={active ? '#fff' : OCEAN} />
                         {l.route === 'Notifications' && unreadCount > 0 && <View style={s.badge}><AppText style={s.badgeText}>{unreadCount > 99 ? '99+' : unreadCount}</AppText></View>}

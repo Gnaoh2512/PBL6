@@ -5,9 +5,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../components/common/AppText';
 import { WButton, WCard, WCardBody, WCardHeader, WInput, WLabel, SearchField } from '../../components/ui/WebUI';
 import SelectField from '../../components/ui/SelectField';
+import { Donut, Kpi, KpiStrip, compactVND } from '../../components/ui/OverviewParts';
 import WModal, { FooterBtn } from '../../components/ui/WModal';
 import { Badge } from '../../components/ui/Badge';
-import { EmptyState, LoadingCard, PageTitle, PortalPage, Pager, TabGroup, TableCard, ToolbarTitle, usePaged } from '../../components/ui/PortalUI';
+import { EmptyState, LoadingCard, PageTitle, Pager, PortalPage, RowCard, RowList, TabGroup, TableCard, TableCardHeader, ToolbarTitle, usePaged } from '../../components/ui/PortalUI';
 import { addToast } from '../../components/common/Toast';
 import { apiCall, formatDateTime, formatVND } from '../../services/portalApi';
 import { roleLabel } from '../../utils/roles';
@@ -33,6 +34,8 @@ export default function StaffShiftsScreen() {
   const [txnSearch, setTxnSearch] = useState('');
   const [txnFilter, setTxnFilter] = useState('ALL');
   const [selectedHistory, setSelectedHistory] = useState<any>(null);
+  const [historySearch, setHistorySearch] = useState('');
+  const [historyStatus, setHistoryStatus] = useState('ALL');
 
   const loadCurrent = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -84,11 +87,6 @@ export default function StaffShiftsScreen() {
   const totalCardRevenue = Number(currentShift?.totalCardRevenue || 0);
   const totalPhysicalFund = openingCash + totalCashRevenue;
   const floatPct = totalPhysicalFund > 0 ? Math.min(100, Math.round((openingCash / totalPhysicalFund) * 100)) : 100;
-  const elapsedText = (() => {
-    if (!currentShift?.startTime) return '';
-    const mins = Math.max(0, Math.floor((Date.now() - new Date(currentShift.startTime).getTime()) / 60000));
-    return mins >= 60 ? `Đã mở ${Math.floor(mins / 60)} giờ ${mins % 60} phút` : `Đã mở ${mins} phút`;
-  })();
 
   const transactions: any[] = currentShift?.transactions || [];
   const filteredTxn = useMemo(() => transactions.filter((t) => {
@@ -107,7 +105,18 @@ export default function StaffShiftsScreen() {
   const entered = parseFloat(actualBalance);
   const diff = !isNaN(entered) ? entered - totalPhysicalFund : 0;
   const txnPager = usePaged(filteredTxn, 5);
-  const histPager = usePaged(history, 5);
+  const historyQuery = historySearch.trim().toLowerCase();
+  const shownHistory = history.filter((sh) => {
+    if (historyStatus === 'OPEN' && sh.status !== 'OPEN') return false;
+    if (historyStatus === 'CLOSED' && sh.status === 'OPEN') return false;
+    return !historyQuery || [sh.accountFullName, sh.receivedByFullName].some((v) => String(v ?? '').toLowerCase().includes(historyQuery));
+  });
+  const histPager = usePaged(shownHistory, 5);
+  const elapsedText = (() => {
+    if (!currentShift?.startTime) return '';
+    const mins = Math.max(0, Math.floor((Date.now() - new Date(currentShift.startTime).getTime()) / 60000));
+    return mins >= 60 ? `Đã mở ${Math.floor(mins / 60)} giờ ${mins % 60} phút` : `Đã mở ${mins} phút`;
+  })();
   const detailPager = usePaged(selectedHistory?.transactions || [], 5);
 
   const TxnType = ({ t }: { t: any }) => {
@@ -122,63 +131,72 @@ export default function StaffShiftsScreen() {
       <TabGroup value={activeTab} onChange={setActiveTab} tabs={[{ value: 'CURRENT', label: 'Ca trực hiện tại', icon: 'wallet-outline' }, { value: 'HISTORY', label: 'Lịch sử các ca', icon: 'time-outline' }]} />
 
       {activeTab === 'CURRENT' && (loading ? <LoadingCard /> : isShiftOpen ? (
-        <View style={{ gap: 16 }}>
-          <View style={s.banner}>
-            <View style={s.bannerIcon}><Ionicons name="people" size={20} color="#fff" /></View>
-            <View style={{ flex: 1 }}>
-              <AppText style={s.bannerTitle}>Ca Thu Ngân Chung Đang Hoạt Động</AppText>
-              <AppText style={s.bannerSub}>
-                Người mở ca: <AppText style={s.strong}>{currentShift.accountFullName || 'Lễ tân'}</AppText>{currentShift.accountRole ? ` (${roleLabel(currentShift.accountRole, currentShift.accountRole)})` : ''} · Bắt đầu lúc: <AppText style={s.strong}>{formatDateTime(currentShift.startTime)}</AppText> ({elapsedText})
+        <View>
+          {/* status strip (.sh-status) */}
+          <WCard style={s.status}>
+            <View style={s.statusDot} />
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+                <AppText style={{ fontFamily: FONTS.family.bodyBold, fontSize: 14, color: COLORS.primaryDark }}>Ca thu ngân</AppText>
+                <Badge tone="success">Đang hoạt động</Badge>
+              </View>
+              <AppText style={{ fontSize: 13, color: COLORS.textLight }}>
+                Người mở ca: <AppText style={s.strong}>{currentShift.accountFullName || 'Lễ tân'}</AppText>{currentShift.accountRole ? ` (${roleLabel(currentShift.accountRole, currentShift.accountRole)})` : ''} · Bắt đầu lúc <AppText style={s.strong}>{formatDateTime(currentShift.startTime)}</AppText> · {elapsedText}
               </AppText>
             </View>
-          </View>
+          </WCard>
 
-          <View style={s.hero}>
-            <View style={s.heroGlow} />
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              <Ionicons name="lock-closed-outline" size={14} color="rgba(255,255,255,0.85)" />
-              <AppText style={s.heroLabel}>Quỹ tiền mặt trong két (Tiền bàn giao + Thu tiền mặt)</AppText>
-            </View>
-            <AppText style={s.heroValue}>{formatVND(totalPhysicalFund)}</AppText>
-            <View style={s.bar}><View style={{ width: `${floatPct}%`, backgroundColor: COLORS.primaryLight || '#8dd7e7' }} /><View style={{ flex: 1, backgroundColor: COLORS.secondary }} /></View>
-            <View style={{ gap: 10, marginTop: 14 }}>
-              <Legend color={COLORS.primaryLight || '#8dd7e7'} label="Tiền đầu ca (Float)" value={formatVND(openingCash)} />
-              <Legend color={COLORS.secondary} label="Tiền mặt thu thêm trong ca" value={`+${formatVND(totalCashRevenue)}`} />
-            </View>
-          </View>
+          <KpiStrip>
+            <Kpi label="Quỹ tiền mặt trong két" value={formatVND(totalPhysicalFund)} sub="Tiền bàn giao + thu tiền mặt" icon="bi-safe" tone="primary" />
+            <Kpi label="Tiền đầu ca (Float)" value={formatVND(openingCash)} sub="Tiền bàn giao khi mở ca" icon="bi-calendar-plus" tone="info" />
+            <Kpi label="Tiền mặt thu thêm" value={`+${formatVND(totalCashRevenue)}`} sub="Thu trong ca này" icon="bi-cash-coin" tone="success" />
+            <Kpi label="Tổng thu trong ca" value={formatVND(totalCashRevenue + totalBankRevenue + totalCardRevenue)} sub={`${(currentShift.transactions || []).length} giao dịch ghi nhận`} icon="bi-journal-text" tone="primary" />
+          </KpiStrip>
 
-          <WCard>
-            <ToolbarTitle icon="list-outline" title="Giao Dịch Chung Phát Sinh Trong Ca" />
-            <View style={{ padding: 16, gap: 10, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }}>
+          <WCard style={{ marginBottom: 24 }}>
+            <TableCardHeader icon="pie-chart-outline" title="Quỹ & doanh thu ca" subtitle="Thu theo phương thức và cấu thành số tiền mặt trong két" />
+            <View style={{ padding: 20, gap: 28 }}>
+              <View>
+                <AppText style={s.donutTitle}>Thu theo phương thức</AppText>
+                <Donut centerLabel="Tổng thu" centerValue={compactVND(totalCashRevenue + totalBankRevenue + totalCardRevenue)} format={formatVND}
+                  segments={[{ label: 'Tiền mặt', value: totalCashRevenue, color: COLORS.success }, { label: 'Chuyển khoản', value: totalBankRevenue, color: COLORS.primary }, { label: 'Thẻ', value: totalCardRevenue, color: COLORS.info }]} />
+              </View>
+              <View>
+                <AppText style={s.donutTitle}>Cấu thành quỹ két</AppText>
+                <Donut centerLabel="Quỹ két" centerValue={compactVND(totalPhysicalFund)} format={formatVND}
+                  segments={[{ label: 'Tiền đầu ca (Float)', value: openingCash, color: COLORS.info }, { label: 'Tiền mặt thu thêm', value: totalCashRevenue, color: COLORS.success }]} />
+              </View>
+            </View>
+          </WCard>
+
+          <WCard style={{ marginBottom: 24 }}>
+            <TableCardHeader icon="list-outline" title="Giao dịch phát sinh trong ca" onRefresh={() => loadCurrent()} loading={loading}>
               <SearchField label="Tìm giao dịch" placeholder="Tìm theo mã đơn, phòng, khách..." value={txnSearch} onChangeText={setTxnSearch} />
               <SelectField ariaLabel="Lọc phương thức thanh toán" icon="funnel-outline" value={txnFilter} onChange={setTxnFilter}
                 options={[{ value: 'ALL', label: 'Tất cả phương thức' }, { value: 'CASH', label: 'Tiền mặt' }, { value: 'BANK', label: 'Chuyển khoản / VietQR' }, { value: 'CARD', label: 'Thẻ tín dụng' }, ...(hasRefunds ? [{ value: 'REFUND', label: 'Hoàn tiền' }] : [])]} />
-            </View>
+            </TableCardHeader>
             {filteredTxn.length === 0 ? (
               <EmptyState icon="receipt-outline">{txnSearch.trim() || txnFilter !== 'ALL' ? 'Không tìm thấy giao dịch nào khớp với bộ lọc.' : 'Chưa có giao dịch phát sinh trong ca này. Mọi khoản thu tiền phòng, cọc hoặc dịch vụ sẽ tự động hiển thị ở đây.'}</EmptyState>
             ) : (
               <>
-                {txnPager.rows.map((t, i) => {
-                  const isRef = (t.type || '').toUpperCase() === 'REFUND';
-                  const m = (t.method || '').toUpperCase();
-                  return (
-                    <TableCard key={t.paymentId ?? i} last={i === txnPager.rows.length - 1}>
-                      <View style={s.between}>
-                        <AppText style={{ fontFamily: FONTS.family.bodyBold }}>#TXN-{t.paymentId}</AppText>
-                        <AppText style={{ fontFamily: FONTS.family.bodyBold, fontSize: 14, color: isRef ? COLORS.error : COLORS.success }}>{isRef ? '-' : '+'}{formatVND(t.amount)}</AppText>
-                      </View>
-                      {t.bookingCode ? <AppText style={s.line}><AppText style={{ color: COLORS.primary, fontFamily: FONTS.family.bodyBold }}>{t.bookingCode}</AppText>{t.roomNumber ? <AppText style={s.hint}> (P.{t.roomNumber})</AppText> : null}</AppText> : null}
-                      <AppText style={s.line}>{t.customerName || 'Khách vãng lai'}</AppText>
-                      {!!t.note && <AppText style={s.hint}>{t.note}</AppText>}
-                      <View style={s.badges}>
-                        <TxnType t={t} />
-                        <MethodBadge cash={m === 'CASH'} bank={isBank(m)} />
-                        <Badge tone="muted">{t.receivedByFullName || 'Hệ thống'}</Badge>
-                      </View>
-                      <AppText style={s.hint}>{formatDateTime(t.paidAt)}</AppText>
-                    </TableCard>
-                  );
-                })}
+                <RowList>
+                  {txnPager.rows.map((t, i) => {
+                    const isRef = (t.type || '').toUpperCase() === 'REFUND';
+                    const m = (t.method || '').toUpperCase();
+                    return (
+                      <RowCard key={t.paymentId ?? i} header={`#TXN-${t.paymentId}`}
+                        lines={[
+                          { label: 'Đơn đặt / Phòng', value: t.bookingCode ? <AppText style={{ textAlign: 'right' }}><AppText style={{ color: COLORS.primary, fontFamily: FONTS.family.bodyBold, fontSize: 13 }}>{t.bookingCode}</AppText>{t.roomNumber ? <AppText style={s.hint}> (P.{t.roomNumber})</AppText> : null}</AppText> : <AppText style={{ color: COLORS.textMuted }}>—</AppText> },
+                          { label: 'Khách hàng', value: <View style={{ alignItems: 'flex-end' }}><AppText style={{ fontSize: 13, textAlign: 'right' }}>{t.customerName || 'Khách vãng lai'}</AppText>{!!t.note && <AppText style={[s.hint, { textAlign: 'right' }]}>{t.note}</AppText>}</View> },
+                          { label: 'Loại giao dịch', value: <TxnType t={t} /> },
+                          { label: 'Phương thức', value: <MethodBadge cash={m === 'CASH'} bank={isBank(m)} /> },
+                          { label: 'Số tiền', value: <AppText style={{ fontFamily: FONTS.family.bodyBold, fontSize: 14, color: isRef ? COLORS.error : COLORS.success }}>{isRef ? '-' : '+'}{formatVND(t.amount)}</AppText> },
+                          { label: 'Thời gian', value: formatDateTime(t.paidAt) },
+                          { label: 'Người thu', value: <Badge tone="muted">{t.receivedByFullName || 'Hệ thống'}</Badge> },
+                        ]} />
+                    );
+                  })}
+                </RowList>
                 <Pager {...txnPager} />
               </>
             )}
@@ -239,39 +257,34 @@ export default function StaffShiftsScreen() {
 
       {activeTab === 'HISTORY' && (
         <WCard>
-          <ToolbarTitle icon="time-outline" title={`Lịch Sử Đối Soát Ca Thu Ngân (${history.length} ca)`} />
-          <View style={{ padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }}><WButton size="sm" variant="outline" icon="refresh" title="Làm mới" onPress={loadHistory} disabled={loadingHistory} /></View>
-          {loadingHistory ? <LoadingCard /> : history.length === 0 ? <EmptyState icon="file-tray-outline">Chưa có ca thu ngân nào được lưu lại trong lịch sử.</EmptyState> : (
+          <TableCardHeader icon="time-outline" title="Lịch sử đối soát ca thu ngân" count={shownHistory.length} onRefresh={loadHistory} loading={loadingHistory}>
+            <SearchField label="Tìm ca thu ngân" placeholder="Tìm theo thu ngân, người nhận bàn giao..." value={historySearch} onChangeText={setHistorySearch} />
+            <SelectField ariaLabel="Lọc trạng thái ca" icon="funnel-outline" value={historyStatus} onChange={setHistoryStatus} options={[{ value: 'ALL', label: 'Tất cả trạng thái' }, { value: 'OPEN', label: 'Đang mở' }, { value: 'CLOSED', label: 'Đã đóng' }]} />
+          </TableCardHeader>
+          {loadingHistory ? <LoadingCard /> : shownHistory.length === 0 ? <EmptyState icon="file-tray-outline">{history.length === 0 ? 'Chưa có ca thu ngân nào được lưu lại trong lịch sử.' : 'Không có ca thu ngân nào khớp với bộ lọc.'}</EmptyState> : (
             <>
-              {histPager.rows.map((sh, i) => {
-                const opCash = Number(sh.openingCash || 0);
-                const theo = opCash + Number(sh.totalCashRevenue || 0);
-                const act = sh.closingCashActual != null ? Number(sh.closingCashActual) : null;
-                const dv = act != null ? act - theo : 0;
-                const open = sh.status === 'OPEN';
-                return (
-                  <TouchableOpacity key={sh.cashierShiftId ?? i} activeOpacity={0.7} onPress={() => setSelectedHistory(sh)}>
-                    <TableCard last={i === histPager.rows.length - 1}>
-                      <View style={s.between}>
-                        <View style={{ flex: 1 }}><AppText style={{ fontFamily: FONTS.family.bodySemiBold }}>{sh.accountFullName || 'Lễ tân'}</AppText>{!!sh.accountRole && <AppText style={s.hint}>{roleLabel(sh.accountRole, sh.accountRole)}</AppText>}</View>
-                        <Badge tone={open ? 'success' : 'muted'}>{open ? 'ĐANG MỞ' : 'ĐÃ ĐÓNG'}</Badge>
-                      </View>
-                      <AppText style={s.line}>{formatDateTime(sh.startTime)}</AppText>
-                      <AppText style={s.hint}>➔ {sh.endTime ? formatDateTime(sh.endTime) : 'Đang hoạt động'}</AppText>
-                      <View style={s.grid}>
-                        <Cell label="Tiền đầu ca" value={formatVND(opCash)} />
-                        <Cell label="Doanh thu ca" value={formatVND(sh.totalRevenue || 0)} sub={`${sh.transactionCount || 0} GD`} color={COLORS.primary} />
-                        <Cell label="Tiền bàn giao" value={act != null ? formatVND(act) : '—'} />
-                        <View style={{ width: '47%', flexGrow: 1 }}>
-                          <AppText style={s.hint}>Chênh lệch</AppText>
-                          {act == null ? <AppText>—</AppText> : dv === 0 ? <Badge tone="success">Khớp 100%</Badge> : dv > 0 ? <Badge tone="info">{`+${formatVND(dv)}`}</Badge> : <Badge tone="error">{`-${formatVND(Math.abs(dv))}`}</Badge>}
-                        </View>
-                      </View>
-                      <AppText style={[s.hint, { marginTop: 8 }]}>Bàn giao cho: {sh.receivedByFullName || '—'}</AppText>
-                    </TableCard>
-                  </TouchableOpacity>
-                );
-              })}
+              <RowList>
+                {histPager.rows.map((sh, i) => {
+                  const opCash = Number(sh.openingCash || 0);
+                  const theo = opCash + Number(sh.totalCashRevenue || 0);
+                  const act = sh.closingCashActual != null ? Number(sh.closingCashActual) : null;
+                  const dv = act != null ? act - theo : 0;
+                  const open = sh.status === 'OPEN';
+                  return (
+                    <RowCard key={sh.cashierShiftId ?? i} onPress={() => setSelectedHistory(sh)}
+                      header={<View><AppText style={{ fontFamily: FONTS.family.bodyBold, fontSize: 13 }}>{sh.accountFullName || 'Lễ tân'}</AppText>{!!sh.accountRole && <AppText style={s.hint}>{roleLabel(sh.accountRole, sh.accountRole)}</AppText>}</View>}
+                      lines={[
+                        { label: 'Thời gian trực', value: <View style={{ alignItems: 'flex-end' }}><AppText style={{ fontSize: 13, textAlign: 'right' }}>{formatDateTime(sh.startTime)}</AppText><AppText style={s.hint}>➔ {sh.endTime ? formatDateTime(sh.endTime) : 'Đang hoạt động'}</AppText></View> },
+                        { label: 'Tiền đầu ca', value: formatVND(opCash) },
+                        { label: 'Doanh thu ca', value: <View style={{ alignItems: 'flex-end' }}><AppText style={{ fontSize: 13, fontFamily: FONTS.family.bodyBold, color: COLORS.primary }}>{formatVND(sh.totalRevenue || 0)}</AppText><AppText style={s.hint}>{sh.transactionCount || 0} GD</AppText></View> },
+                        { label: 'Tiền bàn giao', value: act != null ? formatVND(act) : '—' },
+                        { label: 'Chênh lệch', value: act == null ? '—' : dv === 0 ? <Badge tone="success">Khớp 100%</Badge> : dv > 0 ? <Badge tone="info">{`+${formatVND(dv)}`}</Badge> : <Badge tone="error">{`-${formatVND(Math.abs(dv))}`}</Badge> },
+                        { label: 'Bàn giao cho', value: sh.receivedByFullName || '—' },
+                        { label: 'Trạng thái', value: <Badge tone={open ? 'success' : 'muted'}>{open ? 'ĐANG MỞ' : 'ĐÃ ĐÓNG'}</Badge> },
+                      ]} />
+                  );
+                })}
+              </RowList>
               <Pager {...histPager} />
             </>
           )}
@@ -366,6 +379,9 @@ const SumRow = ({ label, value, color, small }: { label: string; value: string; 
 );
 
 const s = StyleSheet.create({
+  status: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 16, paddingHorizontal: 20, marginBottom: 24 },
+  statusDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: COLORS.success, shadowColor: COLORS.success, borderWidth: 5, borderColor: COLORS.successBackground, boxSizing: 'content-box' as any },
+  donutTitle: { marginBottom: 14, fontSize: 13, fontFamily: FONTS.family.bodyBold, color: COLORS.textLight },
   between: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
   strong: { fontFamily: FONTS.family.bodyBold },
   hint: { fontSize: 12, color: COLORS.textMuted, marginTop: 2 },

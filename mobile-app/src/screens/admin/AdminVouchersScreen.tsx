@@ -3,12 +3,12 @@ import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../components/common/AppText';
-import { WButton, WCard, WInput, WLabel } from '../../components/ui/WebUI';
+import { SearchField, WButton, WCard, WInput, WLabel } from '../../components/ui/WebUI';
 import SelectField from '../../components/ui/SelectField';
 import DateField from '../../components/ui/DateField';
 import WModal, { FooterBtn } from '../../components/ui/WModal';
 import { Badge } from '../../components/ui/Badge';
-import { EmptyState, LoadingCard, PageTitle, PortalPage, Pager, TableCard, ToolbarTitle, TitleAction, usePaged } from '../../components/ui/PortalUI';
+import { EmptyState, LoadingCard, PageTitle, Pager, PortalPage, RowAction, RowCard, RowList, TableCard, TableCardHeader, TitleAction, ToolbarTitle, usePaged } from '../../components/ui/PortalUI';
 import { addToast } from '../../components/common/Toast';
 import { apiCall, formatDate, formatVND, todayISOString } from '../../services/portalApi';
 import { COLORS, FONTS, RADIUS } from '../../utils/constants';
@@ -49,6 +49,9 @@ export default function AdminVouchersScreen() {
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState<any>(INITIAL_FORM);
   const [submitting, setSubmitting] = useState(false);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [typeFilter, setTypeFilter] = useState('ALL');
 
   const load = async () => {
     setLoading(true);
@@ -99,7 +102,20 @@ export default function AdminVouchersScreen() {
     finally { setSavingEdit(false); }
   };
 
-  const pager = usePaged(vouchers, 5);
+  const isExpired = (v: any) => !!v.endDate && String(v.endDate).slice(0, 10) < new Date().toISOString().slice(0, 10);
+  const filtered = vouchers.filter((v) => {
+    const q = search.trim().toLowerCase();
+    if (q && !`${v.code || ''} ${v.voucherName || ''}`.toLowerCase().includes(q)) return false;
+    if (statusFilter === 'ACTIVE' && !(isActive(v) && !isExpired(v))) return false;
+    if (statusFilter === 'INACTIVE' && isActive(v)) return false;
+    if (statusFilter === 'EXPIRED' && !isExpired(v)) return false;
+    if (typeFilter === 'PERCENT' && !isPct(v.discountType)) return false;
+    if (typeFilter === 'FIXED' && isPct(v.discountType)) return false;
+    return true;
+  });
+  const STATUS_FILTER_OPTIONS = [{ value: 'ALL', label: 'Tất cả trạng thái' }, { value: 'ACTIVE', label: 'Đang áp dụng' }, { value: 'INACTIVE', label: 'Đã tắt' }, { value: 'EXPIRED', label: 'Đã hết hạn' }];
+  const TYPE_FILTER_OPTIONS = [{ value: 'ALL', label: 'Tất cả loại giảm' }, { value: 'PERCENT', label: 'Giảm theo %' }, { value: 'FIXED', label: 'Giảm số tiền cố định' }];
+  const pager = usePaged(filtered, 5);
   const detail = vouchers.find((v) => v.voucherId === detailId);
 
   return (
@@ -108,32 +124,33 @@ export default function AdminVouchersScreen() {
         <TitleAction icon="add" title="Tạo Voucher Mới" onPress={() => setModalOpen(true)} style={{ flexBasis: '100%' }} />
       </PageTitle>
       <WCard>
-        <ToolbarTitle icon="ticket-outline" title="Danh Sách Voucher Khuyến Mãi" right={<WButton size="sm" variant="outline" fullWidth={false} icon="refresh" title="Làm mới" onPress={load} />} />
-        {loading ? <LoadingCard /> : vouchers.length === 0 ? <EmptyState icon="ticket-outline">Chưa có mã voucher nào. Nhấn "Tạo Voucher Mới" để bắt đầu.</EmptyState> : (
+        <TableCardHeader onRefresh={load} loading={loading}>
+          <SearchField label="Tìm voucher" placeholder="Tìm theo mã hoặc tên chương trình..." value={search} onChangeText={setSearch} />
+          <SelectField ariaLabel="Lọc trạng thái" icon="funnel-outline" value={statusFilter} onChange={setStatusFilter} options={STATUS_FILTER_OPTIONS} />
+          <SelectField ariaLabel="Lọc loại giảm" icon="pricetag-outline" value={typeFilter} onChange={setTypeFilter} options={TYPE_FILTER_OPTIONS} />
+        </TableCardHeader>
+        {loading ? <LoadingCard /> : filtered.length === 0 ? <EmptyState icon="ticket-outline">{vouchers.length === 0 ? 'Chưa có mã voucher nào. Nhấn "Tạo Voucher Mới" để bắt đầu.' : 'Không có voucher nào phù hợp với bộ lọc.'}</EmptyState> : (
           <>
-            {pager.rows.map((v, i) => {
-              const active = isActive(v); const pct = isPct(v.discountType);
-              return (
-                <TouchableOpacity key={v.voucherId ?? i} activeOpacity={0.7} onPress={() => openDetail(v)} style={{ opacity: active ? 1 : 0.55 }}>
-                  <TableCard last={i === pager.rows.length - 1}>
-                    <View style={s.between}>
-                      <View style={s.code}><AppText style={s.codeText}>{v.code}</AppText></View>
-                      <View style={s.statusPill}><Ionicons name={active ? 'checkmark-circle' : 'pause-circle-outline'} size={12} color={active ? COLORS.success : COLORS.textMuted} /><AppText style={{ fontSize: 12, fontFamily: FONTS.family.bodySemiBold, color: active ? COLORS.success : COLORS.textMuted }}>{active ? 'Đang bật' : 'Đã tắt'}</AppText></View>
-                    </View>
-                    <AppText style={s.name}>{v.voucherName}</AppText>
-                    <View style={{ marginTop: 6 }}><Badge tone={pct ? 'info' : 'muted'}>{pct ? 'Phần trăm' : 'Số tiền cố định'}</Badge></View>
-                    <View style={s.grid}>
-                      <Cell label="Mức giảm" value={pct ? `${v.discountValue}%` : formatVND(v.discountValue)} color={COLORS.secondaryDark || '#a86b00'} />
-                      <Cell label="Giảm tối đa" value={pct ? (v.maxDiscountAmount && Number(v.maxDiscountAmount) > 0 ? formatVND(v.maxDiscountAmount) : 'Không giới hạn') : `Cố định (${formatVND(v.discountValue)})`} />
-                      <Cell label="Đơn tối thiểu" value={formatVND(v.minOrderAmount || 0)} />
-                      <Cell label="Lượt dùng" value={`${v.usedCount || 0} / ${v.usageLimit ?? '∞'}`} />
-                    </View>
-                    <AppText style={s.range}>{v.startDate ? formatDate(v.startDate) : '—'} → {v.endDate ? formatDate(v.endDate) : '—'}</AppText>
-                    <View style={{ marginTop: 10 }}><WButton size="sm" fullWidth={false} variant={active ? 'outline' : 'primary'} icon={active ? 'pause-circle-outline' : 'play-circle-outline'} title={active ? 'Tắt' : 'Bật'} onPress={() => toggle(v.voucherId)} /></View>
-                  </TableCard>
-                </TouchableOpacity>
-              );
-            })}
+            <RowList>
+              {pager.rows.map((v, i) => {
+                const active = isActive(v); const pct = isPct(v.discountType);
+                return (
+                  <RowCard key={v.voucherId ?? i} dim={!active} onPress={() => openDetail(v)}
+                    header={<View style={s.code}><AppText style={s.codeText}>{v.code}</AppText></View>}
+                    lines={[
+                      { label: 'Tên chương trình', value: <AppText style={{ fontSize: 13, fontFamily: FONTS.family.bodyBold, textAlign: 'right' }}>{v.voucherName}</AppText> },
+                      { label: 'Loại giảm', value: <Badge tone={pct ? 'info' : 'muted'}>{pct ? 'Phần trăm' : 'Số tiền cố định'}</Badge> },
+                      { label: 'Mức giảm', value: <AppText style={{ fontSize: 13, fontFamily: FONTS.family.bodyBold, color: COLORS.secondaryDark || '#a86b00', textAlign: 'right' }}>{pct ? `${v.discountValue}%` : formatVND(v.discountValue)}</AppText> },
+                      { label: 'Giảm tối đa', value: pct ? (v.maxDiscountAmount && Number(v.maxDiscountAmount) > 0 ? formatVND(v.maxDiscountAmount) : 'Không giới hạn') : `Cố định (${formatVND(v.discountValue)})` },
+                      { label: 'Đơn tối thiểu', value: formatVND(v.minOrderAmount || 0) },
+                      { label: 'Thời hạn áp dụng', value: `${v.startDate ? formatDate(v.startDate) : '—'} → ${v.endDate ? formatDate(v.endDate) : '—'}` },
+                      { label: 'Lượt dùng', value: `${v.usedCount || 0} / ${v.usageLimit ?? '∞'}` },
+                      { label: 'Kích hoạt', value: <View style={s.statusPill}><Ionicons name={active ? 'checkmark-circle' : 'pause-circle-outline'} size={12} color={active ? COLORS.success : COLORS.textMuted} /><AppText style={{ fontSize: 12, fontFamily: FONTS.family.bodySemiBold, color: active ? COLORS.success : COLORS.textMuted }}>{active ? 'Đang bật' : 'Đã tắt'}</AppText></View> },
+                    ]}
+                    actions={<RowAction variant={active ? 'outline' : 'primary'} icon={active ? 'pause-circle-outline' : 'play-circle-outline'} title={active ? 'Tắt' : 'Bật'} onPress={() => toggle(v.voucherId)} />} />
+                );
+              })}
+            </RowList>
             <Pager {...pager} />
           </>
         )}

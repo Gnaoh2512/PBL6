@@ -1,5 +1,5 @@
 // Port of web StaffRoomsPage.jsx (mobile view): room map + cleaning requests.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useContext } from 'react';
 import { View, StyleSheet, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../components/common/AppText';
@@ -7,7 +7,7 @@ import { WButton, WCard, WInput, WLabel, SearchField } from '../../components/ui
 import SelectField from '../../components/ui/SelectField';
 import WModal, { FooterBtn } from '../../components/ui/WModal';
 import { Badge } from '../../components/ui/Badge';
-import { CardBody, EmptyState, LoadingCard, PageTitle, PortalPage, Pager, TabGroup, TableCard, ToolbarTitle, usePaged } from '../../components/ui/PortalUI';
+import { CardBody, EmbeddedContext, EmptyState, LoadingCard, PageTitle, Pager, PortalPage, RowAction, RowCard, RowList, TabGroup, TableCard, TableCardHeader, ToolbarTitle, usePaged } from '../../components/ui/PortalUI';
 import { addToast } from '../../components/common/Toast';
 import { useAuthStore } from '../../store/useAuthStore';
 import { apiCall, formatDateTime, formatVND, getRoomBasePrice, getRoomTypeId, getRoomTypeName } from '../../services/portalApi';
@@ -66,6 +66,11 @@ export default function StaffRoomsScreen() {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [search, setSearch] = useState('');
   const [cleanFilter, setCleanFilter] = useState('ALL');
+  const [floorFilter, setFloorFilter] = useState('ALL');
+  const [cleanSearch, setCleanSearch] = useState('');
+  const [cleanPriority, setCleanPriority] = useState('ALL');
+  const [cleanAssign, setCleanAssign] = useState('ALL');
+  const embedded = useContext(EmbeddedContext);
 
   const [assignOpen, setAssignOpen] = useState(false);
   const [cleaningTarget, setCleaningTarget] = useState<any>(null);
@@ -193,9 +198,24 @@ export default function StaffRoomsScreen() {
 
   const filteredRooms = rooms.filter((r) => {
     const q = search.trim().toLowerCase();
-    return (typeFilter === 'ALL' || String(r.roomTypeId) === String(typeFilter)) && (statusFilter === 'ALL' || r.status === statusFilter) && (!q || String(r.roomNumber).toLowerCase().includes(q));
+    const matchType = typeFilter === 'ALL' || String(r.roomTypeId) === String(typeFilter);
+    const matchStatus = statusFilter === 'ALL' || r.status === statusFilter;
+    const matchFloor = floorFilter === 'ALL' || String(r.floor || 1) === floorFilter;
+    const matchSearch = !q || String(r.roomNumber).toLowerCase().includes(q) || String(getRoomTypeName(r) || '').toLowerCase().includes(q);
+    return matchType && matchStatus && matchFloor && matchSearch;
   });
-  const filteredCleaning = cleaning.filter((c) => cleanFilter === 'ALL' || c.status === cleanFilter);
+  const cq = cleanSearch.trim().toLowerCase();
+  const filteredCleaning = cleaning.filter((c) => {
+    if (cleanFilter !== 'ALL' && c.status !== cleanFilter) return false;
+    if (cleanPriority !== 'ALL' && c.priority !== cleanPriority) return false;
+    if (cleanAssign === 'UNASSIGNED' && c.assignedToName) return false;
+    if (cleanAssign === 'ASSIGNED' && !c.assignedToName) return false;
+    if (cq && ![c.roomNumber, c.assignedToName, c.bookingCode, c.note].some((v) => String(v ?? '').toLowerCase().includes(cq))) return false;
+    return true;
+  });
+  const floorFilterOptions = [{ value: 'ALL', label: 'Tất cả tầng' }, ...[...new Set(rooms.map((r) => r.floor || 1))].sort((x: any, y: any) => x - y).map((f) => ({ value: String(f), label: `Tầng ${f}` }))];
+  const cleanPriorityOptions = [{ value: 'ALL', label: 'Mọi mức ưu tiên' }, { value: 'LOW', label: 'Thấp' }, { value: 'MEDIUM', label: 'Trung bình' }, { value: 'HIGH', label: 'Cao' }, { value: 'URGENT', label: 'Khẩn cấp' }];
+  const cleanAssignOptions = [{ value: 'ALL', label: 'Mọi người dọn' }, { value: 'UNASSIGNED', label: 'Chưa phân công' }, { value: 'ASSIGNED', label: 'Đã phân công' }];
   const typeFilterOptions = [{ value: 'ALL', label: 'Tất cả hạng phòng' }, ...roomTypes.map((t) => ({ value: String(t.roomTypeId), label: t.typeName }))];
   const typeFormOptions = roomTypes.map((t) => ({ value: String(t.roomTypeId), label: `${t.typeName} - ${formatVND(t.basePrice)}/đêm (${t.capacity} khách)` }));
   const hkOptions = [{ value: '', label: loadingHK ? 'Đang tải nhân viên trong ca trực…' : housekeepers.length ? 'Chọn nhân viên buồng phòng có ca trực' : 'Không có nhân viên buồng phòng trong ca trực' }, ...housekeepers.map((h) => ({ value: h.id, label: h.name }))];
@@ -206,41 +226,42 @@ export default function StaffRoomsScreen() {
     <PortalPage onRefresh={loadData}>
       <PageTitle divider={false} title={isFieldStaff ? 'Công Việc Dọn Phòng Của Tôi' : 'Sơ Đồ & Buồng Phòng'}
         subtitle={isFieldStaff ? 'Danh sách phòng được phân công cho bạn. Bấm Hoàn tất khi đã dọn xong.' : 'Theo dõi tình trạng vệ sinh phòng, phân công ca trực dọn phòng chặt chẽ và nghiệm thu buồng phòng.'}>
-        <WButton variant="outline" icon="refresh" title="Làm mới" onPress={loadData} disabled={loading} />
       </PageTitle>
 
-      <TabGroup value={activeTab} onChange={setActiveTab} tabs={[...(!isFieldStaff ? [{ value: 'ROOMS', label: 'Sơ đồ phòng', icon: 'enter-outline' as const }] : []), { value: 'CLEANING', label: 'Yêu cầu dọn phòng', icon: 'brush-outline' as const }]} />
+      {!embedded && (<TabGroup value={activeTab} onChange={setActiveTab} tabs={[...(!isFieldStaff ? [{ value: 'ROOMS', label: 'Sơ đồ phòng', icon: 'enter-outline' as const }] : []), { value: 'CLEANING', label: 'Yêu cầu dọn phòng', icon: 'brush-outline' as const }]} />)}
 
       {!isFieldStaff && activeTab === 'ROOMS' && (
         <WCard>
-          <CardBody style={{ gap: 10, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }}>
-            <SearchField label="Tìm phòng" placeholder="Tìm theo số phòng..." value={search} onChangeText={setSearch} />
+          <TableCardHeader onRefresh={loadData} loading={loading}>
+            <SearchField label="Tìm phòng" placeholder="Tìm theo số phòng, hạng phòng..." value={search} onChangeText={setSearch} />
             <SelectField ariaLabel="Lọc hạng phòng" icon="layers-outline" value={typeFilter} onChange={setTypeFilter} options={typeFilterOptions} />
+            <SelectField ariaLabel="Lọc tầng" icon="business-outline" value={floorFilter} onChange={setFloorFilter} options={floorFilterOptions} />
             <SelectField ariaLabel="Lọc trạng thái" icon="funnel-outline" value={statusFilter} onChange={setStatusFilter} options={STATUS_FILTER} />
-          </CardBody>
+          </TableCardHeader>
           {loading ? <LoadingCard /> : filteredRooms.length === 0 ? <EmptyState icon="lock-closed-outline">Không tìm thấy phòng nào phù hợp.</EmptyState> : (
             <>
-              {roomPager.rows.map((r, i) => {
-                const meta = STATUS_META[r.status] || STATUS_META.MAINTENANCE;
-                const upd = updatingId === r.roomId;
-                return (
-                  <TableCard key={r.roomId} last={i === roomPager.rows.length - 1}>
-                    <View style={s.between}>
-                      <AppText onPress={() => openRoomDetails(r)} style={s.title}>Phòng {r.roomNumber}</AppText>
-                      <Badge tone={meta.tone}>{meta.label}</Badge>
-                    </View>
-                    <AppText style={s.line}>{getRoomTypeName(r)}</AppText>
-                    <AppText style={s.hint}>Tầng {r.floor || 1} · {formatVND(getRoomBasePrice(r))} / đêm</AppText>
-                    <View style={s.actions}>
-                      <WButton size="sm" variant="ghost" fullWidth={false} title="Xem khách" onPress={() => openRoomDetails(r)} />
-                      {canEditRoom && r.status === 'AVAILABLE' && <WButton size="sm" variant="outline" fullWidth={false} icon="create-outline" title="Sửa" disabled={upd} onPress={() => openEdit(r)} />}
-                      {r.status === 'CLEANING' && <WButton size="sm" variant="outline" fullWidth={false} icon="checkmark" title="Đã dọn xong" disabled={upd} onPress={() => quickStatus(r.roomId, 'AVAILABLE')} />}
-                      {(r.status === 'AVAILABLE' || r.status === 'CLEANING') && <WButton size="sm" fullWidth={false} icon="person-add-outline" title="Phân công dọn" disabled={upd} onPress={() => openAssign(r)} />}
-                      {r.status === 'AVAILABLE' && <WButton size="sm" variant="outline" fullWidth={false} icon="brush-outline" title="Dọn nhanh" disabled={upd} onPress={() => quickStatus(r.roomId, 'CLEANING')} />}
-                    </View>
-                  </TableCard>
-                );
-              })}
+              <RowList>
+                {roomPager.rows.map((r) => {
+                  const meta = STATUS_META[r.status] || STATUS_META.MAINTENANCE;
+                  const upd = updatingId === r.roomId;
+                  return (
+                    <RowCard key={r.roomId} header={`Phòng ${r.roomNumber}`}
+                      lines={[
+                        { label: 'Hạng phòng', value: getRoomTypeName(r) },
+                        { label: 'Tầng', value: `Tầng ${r.floor || 1}` },
+                        { label: 'Đơn giá', value: `${formatVND(getRoomBasePrice(r))} / đêm` },
+                        { label: 'Trạng thái', value: <Badge tone={meta.tone}>{meta.label}</Badge> },
+                      ]}
+                      actions={<>
+                        <RowAction variant="outline" title="Xem khách" onPress={() => openRoomDetails(r)} />
+                        {canEditRoom && r.status === 'AVAILABLE' && <RowAction variant="outline" icon="create-outline" title="Sửa" disabled={upd} onPress={() => openEdit(r)} />}
+                        {r.status === 'CLEANING' && <RowAction variant="outline" icon="checkmark" title="Đã dọn xong" disabled={upd} onPress={() => quickStatus(r.roomId, 'AVAILABLE')} />}
+                        {(r.status === 'AVAILABLE' || r.status === 'CLEANING') && <RowAction icon="person-add-outline" title="Phân công dọn" disabled={upd} onPress={() => openAssign(r)} />}
+                        {r.status === 'AVAILABLE' && <RowAction variant="outline" icon="brush-outline" title="Dọn nhanh" disabled={upd} onPress={() => quickStatus(r.roomId, 'CLEANING')} />}
+                      </>} />
+                  );
+                })}
+              </RowList>
               <Pager {...roomPager} />
             </>
           )}
@@ -249,48 +270,49 @@ export default function StaffRoomsScreen() {
 
       {activeTab === 'CLEANING' && (
         <WCard>
-          <ToolbarTitle icon="brush-outline" title="Danh sách yêu cầu dọn phòng" />
-          <View style={{ padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }}>
+          <TableCardHeader icon={isFieldStaff ? undefined : 'brush-outline'} title={isFieldStaff ? undefined : 'Danh sách yêu cầu dọn phòng'} onRefresh={loadData} loading={loading}>
+            <SearchField label="Tìm yêu cầu dọn phòng" placeholder={isFieldStaff ? 'Tìm theo số phòng, mã đặt phòng, ghi chú...' : 'Tìm phòng, người dọn, mã đặt phòng, ghi chú...'} value={cleanSearch} onChangeText={setCleanSearch} />
             <SelectField ariaLabel="Lọc trạng thái dọn" icon="funnel-outline" value={cleanFilter} onChange={setCleanFilter} options={CLEAN_STATUS_OPTIONS} />
-          </View>
+            <SelectField ariaLabel="Lọc mức ưu tiên" icon="flag-outline" value={cleanPriority} onChange={setCleanPriority} options={cleanPriorityOptions} />
+            {!isFieldStaff && <SelectField ariaLabel="Lọc phân công" icon="person-outline" value={cleanAssign} onChange={setCleanAssign} options={cleanAssignOptions} />}
+          </TableCardHeader>
           {loading ? <LoadingCard /> : filteredCleaning.length === 0 ? <EmptyState icon="file-tray-outline">Chưa có yêu cầu dọn phòng nào.</EmptyState> : (
             <>
-              {cleanPager.rows.map((c, i) => {
-                const st = CLEAN_STATUS[c.status] || { label: c.status, tone: 'muted' as Tone };
-                const pr = CLEAN_PRIORITY[c.priority] || CLEAN_PRIORITY.MEDIUM;
-                const busy = updatingId === c.cleaningId;
-                return (
-                  <TableCard key={c.cleaningId} last={i === cleanPager.rows.length - 1}>
-                    <View style={s.between}>
-                      <View><AppText style={s.title}>Phòng {c.roomNumber}</AppText>{!!c.bookingCode && <AppText style={s.hint}>#{c.bookingCode}</AppText>}</View>
-                      <Badge tone={st.tone}>{st.label}</Badge>
-                    </View>
-                    <View style={s.badges}>
-                      <Badge tone={pr.tone}>{pr.label}</Badge>
-                      {c.assignedToName ? <Badge tone="info">{c.assignedToName}</Badge> : <AppText style={s.italic}>Chưa phân công</AppText>}
-                    </View>
-                    <AppText style={s.hint}>Tầng {c.floor || 1}</AppText>
-                    <AppText style={s.hint}>Tạo: {formatDateTime(c.requestedAt)}</AppText>
-                    {!!c.completedAt && <AppText style={[s.hint, { color: COLORS.success }]}>Xong: {formatDateTime(c.completedAt)}</AppText>}
-                    {!!c.note && <AppText style={[s.hint, { color: COLORS.textLight }]}>{c.note}</AppText>}
-                    <View style={s.actions}>
-                      {c.status === 'AWAITING_INSPECTION' && (isFieldStaff ? <AppText style={s.hint}>Đang chờ kiểm tra</AppText> : (
-                        <>
-                          <WButton size="sm" fullWidth={false} icon="ribbon-outline" title="Duyệt" disabled={busy} onPress={() => approveCleaning(c)} />
-                          <WButton size="sm" fullWidth={false} variant="dangerOutline" icon="arrow-undo-outline" title="Trả lại" disabled={busy} onPress={() => { setRejectTarget(c); setRejectReason(''); }} />
-                        </>
-                      ))}
-                      {(c.status === 'PENDING' || c.status === 'IN_PROGRESS') && (
-                        <>
-                          {!isFieldStaff && <WButton size="sm" variant="outline" fullWidth={false} icon="person-add-outline" title="Phân công" disabled={busy} onPress={() => openAssign(c)} />}
-                          {c.status === 'IN_PROGRESS' && <WButton size="sm" fullWidth={false} icon="checkmark-circle-outline" title="Hoàn tất" disabled={busy} onPress={() => completeCleaning(c)} />}
-                          {!isFieldStaff && <WButton size="sm" variant="dangerOutline" fullWidth={false} icon="trash-outline" title="Hủy" disabled={busy} onPress={() => deleteCleaning(c.cleaningId)} />}
-                        </>
-                      )}
-                    </View>
-                  </TableCard>
-                );
-              })}
+              <RowList>
+                {cleanPager.rows.map((c) => {
+                  const st = CLEAN_STATUS[c.status] || { label: c.status, tone: 'muted' as Tone };
+                  const pr = CLEAN_PRIORITY[c.priority] || CLEAN_PRIORITY.MEDIUM;
+                  const busy = updatingId === c.cleaningId;
+                  const showActions = c.status === 'AWAITING_INSPECTION' || c.status === 'PENDING' || c.status === 'IN_PROGRESS';
+                  return (
+                    <RowCard key={c.cleaningId}
+                      header={<View><AppText style={s.title}>Phòng {c.roomNumber}</AppText>{!!c.bookingCode && <AppText style={s.hint}>#{c.bookingCode}</AppText>}</View>}
+                      lines={[
+                        { label: 'Tầng', value: `Tầng ${c.floor || 1}` },
+                        { label: 'Người dọn phòng', value: c.assignedToName ? <Badge tone="info">{c.assignedToName}</Badge> : <AppText style={s.italic}>Chưa phân công</AppText> },
+                        { label: 'Ưu tiên', value: <Badge tone={pr.tone}>{pr.label}</Badge> },
+                        { label: 'Trạng thái', value: <Badge tone={st.tone}>{st.label}</Badge> },
+                        { label: 'Thời gian', value: <View style={{ alignItems: 'flex-end' }}><AppText style={s.hint}>Tạo: {formatDateTime(c.requestedAt)}</AppText>{!!c.completedAt && <AppText style={[s.hint, { color: COLORS.success }]}>Xong: {formatDateTime(c.completedAt)}</AppText>}</View> },
+                        { label: 'Ghi chú', value: c.note, hide: !c.note },
+                      ]}
+                      actions={showActions ? <>
+                        {c.status === 'AWAITING_INSPECTION' && (isFieldStaff ? <AppText style={s.hint}>Đang chờ kiểm tra</AppText> : (
+                          <>
+                            <RowAction icon="ribbon-outline" title="Duyệt" disabled={busy} onPress={() => approveCleaning(c)} />
+                            <RowAction variant="dangerOutline" icon="arrow-undo-outline" title="Trả lại" disabled={busy} onPress={() => { setRejectTarget(c); setRejectReason(''); }} />
+                          </>
+                        ))}
+                        {(c.status === 'PENDING' || c.status === 'IN_PROGRESS') && (
+                          <>
+                            {!isFieldStaff && <RowAction variant="outline" icon="person-add-outline" title="Phân công" disabled={busy} onPress={() => openAssign(c)} />}
+                            {c.status === 'IN_PROGRESS' && <RowAction icon="checkmark-circle-outline" title="Hoàn tất" disabled={busy} onPress={() => completeCleaning(c)} />}
+                            {!isFieldStaff && <RowAction variant="dangerOutline" icon="trash-outline" title="Hủy" disabled={busy} onPress={() => deleteCleaning(c.cleaningId)} />}
+                          </>
+                        )}
+                      </> : undefined} />
+                  );
+                })}
+              </RowList>
               <Pager {...cleanPager} />
             </>
           )}

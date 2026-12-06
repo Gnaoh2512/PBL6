@@ -1,5 +1,5 @@
 // Port of web AdminEquipmentPage.jsx (mobile view); also used by the staff "Thiết bị & tài sản" route.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useContext } from 'react';
 import { View, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../components/common/AppText';
@@ -7,7 +7,7 @@ import { WButton, WCard, WInput, WLabel, SearchField } from '../../components/ui
 import SelectField from '../../components/ui/SelectField';
 import WModal, { FooterBtn } from '../../components/ui/WModal';
 import { Badge } from '../../components/ui/Badge';
-import { CardBody, EmptyState, LoadingCard, PageTitle, PortalPage, Pager, TableCard, TitleAction, usePaged } from '../../components/ui/PortalUI';
+import { EmbeddedContext, CardBody, EmptyState, LoadingCard, PageTitle, Pager, PortalPage, RowAction, RowCard, RowList, TableCard, TableCardHeader, TitleAction, usePaged } from '../../components/ui/PortalUI';
 import { addToast } from '../../components/common/Toast';
 import { useAuthStore } from '../../store/useAuthStore';
 import { apiCall } from '../../services/portalApi';
@@ -35,6 +35,7 @@ const readList = (res: any, fallback: string) => (res == null ? { list: [], erro
 const EMPTY_FORM = { roomId: '', equipmentName: '', serialNumber: '', status: 'WORKING', note: '' };
 
 export default function AdminEquipmentScreen() {
+  const embedded = useContext(EmbeddedContext);
   const user = useAuthStore((st) => st.user);
   const canCreate = hasRole(user?.role, ['ADMIN', 'MANAGER']);
   const canEdit = hasRole(user?.role, ['ADMIN', 'MANAGER', 'MAINTENANCE']);
@@ -108,31 +109,33 @@ export default function AdminEquipmentScreen() {
         {canCreate && <TitleAction icon="add" title="Thêm Thiết Bị" onPress={openCreate} style={{ flexBasis: '100%' }} />}
       </PageTitle>
       <WCard>
-        <CardBody style={{ gap: 10, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }}>
+        <TableCardHeader icon={embedded ? 'hardware-chip-outline' : undefined} title={embedded ? 'Thiết bị & tài sản' : undefined} onRefresh={load} loading={loading}
+          actions={canCreate && embedded ? <WButton size="sm" fullWidth={false} icon="add" title="Thêm thiết bị" onPress={openCreate} /> : undefined}>
           <SearchField label="Tìm thiết bị" placeholder="Tìm theo tên, số serial..." value={search} onChangeText={setSearch} />
           <SelectField ariaLabel="Lọc trạng thái" icon="funnel-outline" value={statusFilter} onChange={setStatusFilter} options={statusOptions} />
           <SelectField ariaLabel="Lọc vị trí" icon="location-outline" value={roomFilter} onChange={setRoomFilter} options={roomOptions} />
-        </CardBody>
+        </TableCardHeader>
         {!!loadError && !loading && (
           <View style={s.err}><View style={{ flexDirection: 'row', gap: 6, flex: 1 }}><Ionicons name="warning-outline" size={14} color={COLORS.error} /><AppText style={{ color: COLORS.error, flex: 1 }}>{loadError}</AppText></View><WButton size="sm" variant="outline" fullWidth={false} title="Thử lại" onPress={load} /></View>
         )}
         {loading ? <LoadingCard /> : filtered.length === 0 ? <EmptyState icon="hardware-chip-outline">Không tìm thấy thiết bị nào phù hợp.</EmptyState> : (
           <>
-            {pager.rows.map((item, i) => (
-              <TouchableOpacity key={item.equipmentId ?? i} activeOpacity={canEdit ? 0.7 : 1} onPress={() => openEdit(item)}>
-                <TableCard last={i === pager.rows.length - 1}>
-                  <View style={s.between}><AppText style={{ fontFamily: FONTS.family.bodyBold, flex: 1 }}>{item.equipmentName}</AppText><Badge tone={STATUS_TONE[item.status] || 'muted'}>{STATUS_LABELS[item.status] || item.status}</Badge></View>
-                  <AppText style={s.line}>Serial: {item.serialNumber || '—'}</AppText>
-                  <AppText style={s.line}>Vị trí: {roomLabel(item)}</AppText>
-                  {!!item.note && <AppText style={s.note}>{item.note}</AppText>}
-                  <View style={s.actions}>
-                    {item.status !== 'WORKING' && <WButton size="sm" variant="outline" fullWidth={false} title="Hoạt động" onPress={() => changeStatus(item, 'WORKING')} style={{ borderColor: COLORS.success }} textStyle={{ color: COLORS.success }} />}
-                    {item.status !== 'UNDER_REPAIR' && item.status !== 'RETIRED' && <WButton size="sm" variant="outline" fullWidth={false} title="Sửa chữa" onPress={() => changeStatus(item, 'UNDER_REPAIR')} />}
-                    {item.status !== 'BROKEN' && item.status !== 'RETIRED' && <WButton size="sm" variant="dangerOutline" fullWidth={false} title="Hỏng" onPress={() => changeStatus(item, 'BROKEN')} />}
-                  </View>
-                </TableCard>
-              </TouchableOpacity>
-            ))}
+            <RowList>
+              {pager.rows.map((item, i) => (
+                <RowCard key={item.equipmentId ?? i} onPress={canEdit ? () => openEdit(item) : undefined} header={item.equipmentName}
+                  lines={[
+                    { label: 'Số serial', value: item.serialNumber || '—' },
+                    { label: 'Vị trí', value: roomLabel(item) },
+                    { label: 'Trạng thái', value: <Badge tone={STATUS_TONE[item.status] || 'muted'}>{STATUS_LABELS[item.status] || item.status}</Badge> },
+                    { label: 'Ghi chú', value: item.note, hide: !item.note },
+                  ]}
+                  actions={<>
+                    {item.status !== 'WORKING' && <RowAction variant="outline" title="Hoạt động" onPress={() => changeStatus(item, 'WORKING')} style={{ borderColor: COLORS.success }} textStyle={{ color: COLORS.success }} />}
+                    {item.status !== 'UNDER_REPAIR' && item.status !== 'RETIRED' && <RowAction variant="outline" title="Sửa chữa" onPress={() => changeStatus(item, 'UNDER_REPAIR')} />}
+                    {item.status !== 'BROKEN' && item.status !== 'RETIRED' && <RowAction variant="dangerOutline" title="Hỏng" onPress={() => changeStatus(item, 'BROKEN')} />}
+                  </>} />
+              ))}
+            </RowList>
             <Pager {...pager} />
           </>
         )}

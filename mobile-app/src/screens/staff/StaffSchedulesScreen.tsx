@@ -7,7 +7,7 @@ import { WButton, WCard } from '../../components/ui/WebUI';
 import SelectField from '../../components/ui/SelectField';
 import WModal, { FooterBtn } from '../../components/ui/WModal';
 import { Badge } from '../../components/ui/Badge';
-import { LoadingCard, PageTitle, PortalPage, StatIcon } from '../../components/ui/PortalUI';
+import { LoadingCard, PageTitle, PortalPage, StatIcon, TableCardHeader } from '../../components/ui/PortalUI';
 import { addToast } from '../../components/common/Toast';
 import { useAuthStore } from '../../store/useAuthStore';
 import { apiCall } from '../../services/portalApi';
@@ -58,7 +58,6 @@ const roleLabelOf = (code?: string) => {
   return ({ ADMIN: 'Quản trị viên', MANAGER: 'Quản lý ca', RECEPTIONIST: 'Lễ tân', HOUSEKEEPING: 'Buồng phòng / Dọn phòng', SERVICE_STAFF: 'Phục vụ / Nhà hàng', MAINTENANCE: 'Kỹ thuật / Bảo trì' } as any)[c] || c || 'Nhân viên';
 };
 const WEEKDAYS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ Nhật'];
-const COL_W = 108;
 
 export default function StaffSchedulesScreen() {
   const user = useAuthStore((st) => st.user);
@@ -113,49 +112,31 @@ export default function StaffSchedulesScreen() {
     <PortalPage onRefresh={load}>
       <PageTitle divider={false} title="Ca & Lịch Làm Việc Của Tôi"
         subtitle={`Theo dõi chi tiết các ca trực cá nhân, khung giờ làm việc và trạng thái phân công trong tháng.${user?.fullName ? ` (Nhân viên: ${user.fullName})` : ''}`}>
-        <WButton fullWidth={false} style={{ flex: 1 }} variant="outline" icon="today-outline" title="Hôm nay" onPress={() => { setSelected(null); setVisibleMonth(monthStart(new Date())); }} />
-        <WButton fullWidth={false} style={{ flex: 1 }} variant="outline" icon="refresh" title="Làm mới" onPress={load} disabled={loading} />
       </PageTitle>
 
-      <View style={s.stats}>
-        <Stat icon="calendar" tone="info" label="Tổng ca trong tháng" value={`${total}`} unit="ca trực" />
-        <Stat icon="time" tone="success" label="Tổng giờ làm việc" value={`${Math.round(totalHours)}`} unit="tiếng" color="#10b981" />
-        <Stat icon="checkmark-circle" tone="info" label="Đã hoàn tất" value={`${completed} / ${total}`} unit="ca" color="#3b82f6" />
-        <View style={s.stat}>
-          <StatIcon icon="notifications" tone="warning" size={42} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <AppText style={s.statLabel}>CA TRỰC TIẾP THEO</AppText>
-            {next ? <AppText style={{ fontSize: 13, fontFamily: FONTS.family.bodyBold }}>{next.workDate === today ? 'Hôm nay: ' : `${next.workDate}: `}{shiftName(next)} ({formatTime(next.startTime || next.shift?.startTime)})</AppText> : <AppText style={{ fontSize: 13, color: COLORS.textMuted }}>Không có ca sắp tới</AppText>}
-          </View>
-        </View>
-      </View>
-
       <WCard>
-        <View style={s.toolbar}>
-          <View style={{ gap: 3 }}>
-            <AppText style={s.month}>Tháng {visibleMonth.getMonth() + 1} năm {visibleMonth.getFullYear()}</AppText>
-            <AppText style={s.hint}>({filtered.length} ca trực được hiển thị)</AppText>
+        <TableCardHeader icon="calendar-outline" title={`Tháng ${visibleMonth.getMonth() + 1} năm ${visibleMonth.getFullYear()}`}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <WButton fullWidth={false} size="sm" variant="outline" icon="chevron-back" title="" accessibilityLabel="Tháng trước" onPress={() => changeMonth(-1)} />
+            <WButton fullWidth={false} size="sm" variant="outline" title="Hôm nay" onPress={() => { setSelected(null); setVisibleMonth(monthStart(new Date())); }} />
+            <WButton fullWidth={false} size="sm" variant="outline" icon="chevron-forward" title="" accessibilityLabel="Tháng sau" onPress={() => changeMonth(1)} />
+            <View style={{ flex: 1 }} />
+            <WButton fullWidth={false} size="sm" variant="outline" icon="refresh" title="Làm mới" onPress={load} disabled={loading} />
           </View>
-          <View style={{ gap: 10, marginTop: 12 }}>
-            <SelectField ariaLabel="Lọc ca làm việc" icon="time-outline" value={shiftFilter} onChange={setShiftFilter} options={[{ value: 'ALL', label: 'Tất cả ca' }, { value: 'SÁNG', label: 'Ca Sáng' }, { value: 'CHIỀU', label: 'Ca Chiều' }, { value: 'ĐÊM', label: 'Ca Đêm' }]} />
-            <SelectField ariaLabel="Lọc trạng thái" icon="funnel-outline" value={statusFilter} onChange={setStatusFilter} options={[{ value: 'ALL', label: 'Tất cả trạng thái' }, ...Object.entries(STATUS).map(([value, m]) => ({ value, label: m.label }))]} />
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <WButton fullWidth={false} style={{ flex: 1 }} size="sm" variant="outline" icon="chevron-back" title="Tháng trước" onPress={() => changeMonth(-1)} />
-              <WButton fullWidth={false} style={{ flex: 1 }} size="sm" variant="outline" iconRight="chevron-forward" title="Tháng sau" onPress={() => changeMonth(1)} />
-            </View>
-          </View>
-        </View>
+          <SelectField ariaLabel="Lọc ca làm việc" icon="time-outline" value={shiftFilter} onChange={setShiftFilter} options={[{ value: 'ALL', label: 'Tất cả ca' }, { value: 'SÁNG', label: 'Ca Sáng' }, { value: 'CHIỀU', label: 'Ca Chiều' }, { value: 'ĐÊM', label: 'Ca Đêm' }]} />
+          <SelectField ariaLabel="Lọc trạng thái" icon="funnel-outline" value={statusFilter} onChange={setStatusFilter} options={[{ value: 'ALL', label: 'Tất cả trạng thái' }, ...Object.entries(STATUS).map(([value, m]) => ({ value, label: m.label }))]} />
+        </TableCardHeader>
 
         <View style={s.legend}>
-          <AppText style={{ fontFamily: FONTS.family.bodySemiBold, color: COLORS.textMuted, fontSize: 12 }}>Chú thích trạng thái:</AppText>
+          <AppText style={{ width: '100%', fontFamily: FONTS.family.bodySemiBold, color: COLORS.textMuted, fontSize: 12 }}>Chú thích trạng thái:</AppText>
           {Object.values(STATUS).map((m) => <View key={m.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: m.dot }} /><AppText style={{ fontSize: 12 }}>{m.label}</AppText></View>)}
-          <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}><Ionicons name="information-circle-outline" size={12} color={COLORS.textMuted} /><AppText style={{ fontSize: 11, color: COLORS.textMuted }}>Bấm vào ca làm việc để xem chi tiết</AppText></View>
+          <View style={{ width: '100%', flexDirection: 'row', gap: 4, alignItems: 'center', paddingTop: 4 }}><Ionicons name="information-circle-outline" size={12} color={COLORS.textMuted} /><AppText style={{ fontSize: 11, color: COLORS.textMuted }}>Bấm vào ca làm việc để xem chi tiết</AppText></View>
         </View>
 
         {loading ? <LoadingCard /> : (
-          <ScrollView horizontal showsHorizontalScrollIndicator>
+          <View>
             <View>
-              <View style={{ flexDirection: 'row' }}>{WEEKDAYS.map((d) => <View key={d} style={[s.weekday, { width: COL_W }]}><AppText style={s.weekdayText}>{d}</AppText></View>)}</View>
+              <View style={{ flexDirection: 'row' }}>{WEEKDAYS.map((d) => <View key={d} style={[s.weekday, { width: `${100 / 7}%` }]}><AppText style={s.weekdayText}>{d}</AppText></View>)}</View>
               {weeks.map((week, wi) => (
                 <View key={wi} style={{ flexDirection: 'row' }}>
                   {week.map((date) => {
@@ -164,7 +145,7 @@ export default function StaffSchedulesScreen() {
                     const inMonth = date.getMonth() === visibleMonth.getMonth();
                     const isToday = key === today;
                     return (
-                      <View key={key} style={[s.day, { width: COL_W, minHeight: 112 }, !inMonth && { backgroundColor: COLORS.backgroundAlt, opacity: 0.6 }, isToday && { backgroundColor: COLORS.primarySubtle }]}>
+                      <View key={key} style={[s.day, { width: `${100 / 7}%`, minHeight: 68 }, !inMonth && { backgroundColor: COLORS.backgroundAlt, opacity: 0.6 }, isToday && { backgroundColor: COLORS.primarySubtle }]}>
                         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
                           <View style={[s.dayNum, isToday && { backgroundColor: COLORS.primary }]}><AppText style={{ fontSize: 12, fontFamily: FONTS.family.bodySemiBold, color: isToday ? '#fff' : COLORS.text }}>{date.getDate()}</AppText></View>
                           {items.length > 0 && <AppText style={{ fontSize: 10, color: COLORS.textMuted, fontFamily: FONTS.family.bodySemiBold }}>{items.length} ca</AppText>}
@@ -173,8 +154,7 @@ export default function StaffSchedulesScreen() {
                           const m = stMeta(sc.status); const ic = shiftIcon(sc);
                           return (
                             <TouchableOpacity key={sc.scheduleId} onPress={() => setSelected(sc)} activeOpacity={0.7} style={[s.event, { backgroundColor: m.bg, borderLeftColor: m.dot }]}>
-                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}><Ionicons name={ic.name} size={11} color={ic.color} /><AppText numberOfLines={1} style={{ fontSize: 11, fontFamily: FONTS.family.bodyBold, color: m.fg, flex: 1 }}>{shiftName(sc)}</AppText></View>
-                              <AppText style={{ fontSize: 10, color: m.fg }}>{timeRange(sc)}</AppText>
+                              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}><AppText numberOfLines={1} style={{ fontSize: 9, fontFamily: FONTS.family.bodyBold, color: m.fg, flex: 1 }}>{shiftName(sc)}</AppText></View>
                             </TouchableOpacity>
                           );
                         })}
@@ -184,7 +164,7 @@ export default function StaffSchedulesScreen() {
                 </View>
               ))}
             </View>
-          </ScrollView>
+          </View>
         )}
 
         {!loading && filtered.length === 0 && (
@@ -218,12 +198,6 @@ export default function StaffSchedulesScreen() {
   );
 }
 
-const Stat = ({ icon, tone, label, value, unit, color }: { icon: any; tone: any; label: string; value: string; unit: string; color?: string }) => (
-  <View style={s.stat}>
-    <StatIcon icon={icon} tone={tone} size={42} />
-    <View><AppText style={s.statLabel}>{label.toUpperCase()}</AppText><AppText style={{ fontSize: 20, fontFamily: FONTS.family.bodyBold, color: color || COLORS.text }}>{value} <AppText style={{ fontSize: 13, fontFamily: FONTS.family.body }}>{unit}</AppText></AppText></View>
-  </View>
-);
 const DetailCell = ({ label, value, sub, color }: { label: string; value: string; sub?: string; color?: string }) => (
   <View style={{ width: '47%', flexGrow: 1 }}>
     <AppText style={s.fieldLabel}>{label.toUpperCase()}</AppText>
@@ -239,12 +213,12 @@ const s = StyleSheet.create({
   toolbar: { paddingVertical: 16, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight },
   month: { fontSize: 18, fontFamily: FONTS.family.bodyBold, color: COLORS.text },
   hint: { fontSize: 13, color: COLORS.textMuted },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 12, rowGap: 9, paddingVertical: 10, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight },
-  weekday: { paddingVertical: 8, backgroundColor: COLORS.backgroundAlt, borderWidth: 0.5, borderColor: COLORS.borderLight, alignItems: 'center' },
-  weekdayText: { fontSize: 11, fontFamily: FONTS.family.bodyBold, color: COLORS.textLight },
-  day: { padding: 6, borderWidth: 0.5, borderColor: COLORS.borderLight, backgroundColor: COLORS.surface },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 16, rowGap: 10, paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight },
+  weekday: { paddingVertical: 8, paddingHorizontal: 0, backgroundColor: COLORS.backgroundAlt, borderWidth: 0.5, borderColor: COLORS.borderLight, alignItems: 'center' },
+  weekdayText: { fontSize: 10, fontFamily: FONTS.family.bodyBold, color: COLORS.textLight },
+  day: { paddingVertical: 4, paddingHorizontal: 2, borderWidth: 0.5, borderColor: COLORS.borderLight, backgroundColor: COLORS.surface },
   dayNum: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  event: { padding: 5, marginBottom: 4, borderLeftWidth: 3, borderRadius: RADIUS.sm },
+  event: { paddingVertical: 2, paddingHorizontal: 3, marginBottom: 3, borderLeftWidth: 2, borderRadius: RADIUS.sm },
   detail: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, padding: 14, backgroundColor: '#f8fafc', borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.sm },
   fieldLabel: { fontSize: 11, color: COLORS.textMuted, fontFamily: FONTS.family.bodySemiBold },
   note: { marginTop: 6, padding: 12, backgroundColor: COLORS.background, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.sm },

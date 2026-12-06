@@ -10,12 +10,12 @@ type Variant = 'primary' | 'outline' | 'ghost' | 'danger' | 'dangerOutline';
 type Size = 'sm' | 'md' | 'lg';
 
 export function WButton({
-  title, onPress, variant = 'primary', size = 'md', icon, iconRight, loading, disabled, fullWidth = true, style, textStyle,
+  title, onPress, variant = 'primary', size = 'md', icon, iconRight, loading, disabled, fullWidth = true, style, textStyle, accessibilityLabel,
 }: {
   title: string; onPress?: () => void; variant?: Variant; size?: Size;
   icon?: keyof typeof Ionicons.glyphMap; iconRight?: keyof typeof Ionicons.glyphMap;
   loading?: boolean; disabled?: boolean; fullWidth?: boolean;
-  style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle>;
+  style?: StyleProp<ViewStyle>; textStyle?: StyleProp<TextStyle>; accessibilityLabel?: string;
 }) {
   const fg = variant === 'primary' || variant === 'danger' ? '#fff'
     : variant === 'dangerOutline' ? COLORS.error : variant === 'ghost' ? COLORS.textLight : COLORS.primary;
@@ -23,6 +23,8 @@ export function WButton({
     <TouchableOpacity
       activeOpacity={0.85}
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel || title}
       disabled={disabled || loading}
       style={[
         s.btn, s[`size_${size}` as const], s[variant],
@@ -32,7 +34,7 @@ export function WButton({
       {loading ? <ActivityIndicator size="small" color={fg} /> : (
         <>
           {icon ? <Ionicons name={icon} size={size === 'sm' ? 14 : 16} color={fg} /> : null}
-          <AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[{ flexShrink: 1, color: fg, fontFamily: FONTS.family.bodySemiBold, fontSize: size === 'lg' ? FONTS.sizes.md : size === 'sm' ? FONTS.sizes.xs : FONTS.sizes.sm }, textStyle]}>{title}</AppText>
+          {title ? <AppText numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[{ flexShrink: 1, color: fg, fontFamily: FONTS.family.bodySemiBold, fontSize: size === 'lg' ? FONTS.sizes.md : size === 'sm' ? FONTS.sizes.xs : FONTS.sizes.sm }, textStyle]}>{title}</AppText> : null}
           {iconRight ? <Ionicons name={iconRight} size={size === 'sm' ? 14 : 16} color={fg} /> : null}
         </>
       )}

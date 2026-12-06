@@ -33,14 +33,14 @@ export function useAuthNavActions() {
   return { nav, user, goPortal, logout };
 }
 
-function BrandMark({ compact }: { compact?: boolean }) {
+function BrandMark({ compact, narrow }: { compact?: boolean; narrow?: boolean }) {
   return (
-    <View style={s.brand}>
+    <View style={[s.brand, narrow && { gap: 7 }]}>
       <View style={s.logoMark}><Ionicons name="water" size={compact ? 18 : 20} color={COLORS.primary} /></View>
       {compact ? (
         <AppText style={s.brandCompact}>Azure Bay</AppText>
       ) : (
-        <AppText style={s.brandText}>AZURE BAY</AppText>
+        <AppText style={[s.brandText, narrow && s.brandTextNarrow]}>AZURE BAY</AppText>
       )}
     </View>
   );
@@ -58,26 +58,27 @@ export default function PublicHeader({
   const { nav, user, goPortal, logout } = useAuthNavActions();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
-  const barH = 60 + insets.top;
+  const barH = 64 + insets.top;
   const hideBookPill = width <= 340;
+  const narrow = width <= 400; // web @media (max-width: 400px)
 
   const header = (
     <View
       style={[
-        s.bar, { height: barH, paddingTop: insets.top, paddingLeft: Math.max(14, insets.left), paddingRight: Math.max(14, insets.right) },
+        s.bar, { height: barH, paddingTop: insets.top, paddingLeft: Math.max(narrow ? 14 : 16, insets.left), paddingRight: Math.max(narrow ? 14 : 16, insets.right) },
         floating && { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 1000 },
         !floating && { zIndex: 1000 },
       ]}
     >
       <TouchableOpacity onPress={() => { close(); nav.navigate('CustomerTabs', { screen: 'Home' }); }} accessibilityLabel="Azure Bay - Trang chủ" activeOpacity={0.85}>
-        <BrandMark compact={variant === 'compact'} />
+        <BrandMark compact={variant === 'compact'} narrow={narrow} />
       </TouchableOpacity>
 
       {variant === 'resort' ? (
-        <View style={s.actions}>
-          {user && <NotificationBell />}
+        <View style={[s.actions, narrow && { gap: 8 }]}>
+          {user && <NotificationBell size={40} tinted />}
           {!hideBookPill && (
-            <TouchableOpacity style={s.bookPill} onPress={() => { close(); nav.navigate('CustomerTabs', { screen: 'Rooms' }); }} activeOpacity={0.85}>
+            <TouchableOpacity style={[s.bookPill, narrow && { paddingHorizontal: 14 }]} onPress={() => { close(); nav.navigate('CustomerTabs', { screen: 'Rooms' }); }} activeOpacity={0.85}>
               <AppText style={s.bookPillText}>Đặt phòng</AppText>
             </TouchableOpacity>
           )}
@@ -98,14 +99,9 @@ export default function PublicHeader({
               </TouchableOpacity>
             </>
           ) : (
-            <>
-              <TouchableOpacity style={s.smOutline} onPress={() => nav.navigate('Auth', { mode: 'login' })}>
-                <AppText style={s.smOutlineText}>Đăng nhập</AppText>
-              </TouchableOpacity>
-              <TouchableOpacity style={s.smPrimary} onPress={() => nav.navigate('Auth', { mode: 'register' })}>
-                <AppText style={s.smPrimaryText}>Đăng ký</AppText>
-              </TouchableOpacity>
-            </>
+            <TouchableOpacity style={s.bookPill} onPress={() => nav.navigate('Auth', { mode: 'login' })} activeOpacity={0.85}>
+              <AppText style={s.bookPillText}>Đăng nhập</AppText>
+            </TouchableOpacity>
           )}
         </View>
       )}
@@ -172,11 +168,12 @@ const s = StyleSheet.create({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 9, height: 30, flexShrink: 1 },
   logoMark: { width: 34, height: 30, alignItems: 'center', justifyContent: 'center' },
   brandText: { fontFamily: FONTS.family.heading, fontSize: 14, letterSpacing: 2, color: COLORS.primary },
+  brandTextNarrow: { fontSize: 13, letterSpacing: 1.3 },
   brandCompact: { fontFamily: FONTS.family.headingSemiBold, fontSize: FONTS.sizes.lg, color: COLORS.primary },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 0 },
-  bookPill: { height: 36, paddingHorizontal: 16, borderRadius: 999, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
-  bookPillText: { color: '#fff', fontSize: 12.5, fontFamily: FONTS.family.bodySemiBold },
-  toggle: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  bookPill: { height: 38, paddingHorizontal: 18, borderRadius: 999, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
+  bookPillText: { color: '#fff', fontSize: 13, fontFamily: FONTS.family.bodySemiBold },
+  toggle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   iconBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 999, backgroundColor: 'rgba(15,38,45,0.42)' },
   menu: { position: 'absolute', left: 10, right: 10, zIndex: 1001, backgroundColor: '#fff', padding: 8, borderWidth: 1, borderColor: LINE, borderRadius: RADIUS.lg, shadowColor: 'rgb(15,38,45)', shadowOpacity: 0.22, shadowRadius: 25, shadowOffset: { width: 0, height: 22 }, elevation: 16 },

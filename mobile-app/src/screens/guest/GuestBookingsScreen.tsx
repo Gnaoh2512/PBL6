@@ -8,7 +8,7 @@ import { WButton, WCard, SearchField, WInput } from '../../components/ui/WebUI';
 import SelectField from '../../components/ui/SelectField';
 import WModal, { FooterBtn } from '../../components/ui/WModal';
 import { Badge, BookingBadge, ServiceStatusBadge } from '../../components/ui/Badge';
-import { EmptyState, LoadingCard, PageTitle, PortalPage, Pager, TabGroup, TableCard, ToolbarTitle, TitleAction, usePaged } from '../../components/ui/PortalUI';
+import { EmptyState, LoadingCard, PageTitle, Pager, PortalPage, RowAction, RowCard, RowList, TabGroup, TableCard, TableCardHeader, TitleAction, ToolbarTitle, usePaged } from '../../components/ui/PortalUI';
 import { addToast } from '../../components/common/Toast';
 import { useAuthStore } from '../../store/useAuthStore';
 import { apiCall, formatDate, formatDateTime, formatVND } from '../../services/portalApi';
@@ -117,38 +117,32 @@ export default function GuestBookingsScreen() {
       {authUser && activeTab === 'MEMBER' && <TabGroup value={activeTab} onChange={setActiveTab} tabs={[{ value: 'MEMBER', label: 'Đơn của tôi', icon: 'person-outline' }, { value: 'PHONE', label: 'Tra cứu theo SĐT', icon: 'call-outline' }]} />}
 
       <WCard>
-        <ToolbarTitle icon="list-outline" title="Danh sách đơn đặt phòng" />
-        <View style={{ padding: 16, gap: 10, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }}>
+        <TableCardHeader icon="list-outline" title="Danh sách đơn đặt phòng">
           <SearchField label="Lọc danh sách đơn" placeholder="Lọc theo mã đơn, số phòng, hạng phòng..." value={query} onChangeText={setQuery} />
           <SelectField ariaLabel="Lọc trạng thái đơn" icon="funnel-outline" value={statusFilter} onChange={setStatusFilter} options={STATUS_FILTER} />
-        </View>
+        </TableCardHeader>
         {loading ? <LoadingCard /> : filtered.length === 0 ? (
           <EmptyState icon="file-tray-outline" action={!hasFilter ? <WButton icon="search" title="Tìm phòng nghỉ" onPress={() => nav.navigate('Rooms')} style={{ marginTop: 14 }} /> : undefined}>
             {hasFilter ? 'Không tìm thấy đơn đặt phòng nào khớp với bộ lọc.' : activeTab === 'PHONE' ? 'Nhập số điện thoại và bấm "Tìm đơn" để xem các đơn đặt phòng.' : 'Bạn chưa có đơn đặt phòng nào. Hãy khám phá và đặt phòng nghỉ dưỡng tại Azure Bay ngay hôm nay!'}
           </EmptyState>
         ) : (
           <>
-            {pager.rows.map((b, i) => {
-              const status = getStatus(b);
-              return (
-                <TouchableOpacity key={b.bookingCode || b.bookingId} activeOpacity={0.7} onPress={() => openDetail(b.bookingCode)}>
-                  <TableCard last={i === pager.rows.length - 1}>
-                    <View style={s.between}>
-                      <AppText style={{ fontFamily: FONTS.family.bodyBold, fontSize: 14, color: COLORS.primary }}>{b.bookingCode}</AppText>
-                      <BookingBadge status={status} />
-                    </View>
-                    <AppText style={s.line}>{b.roomNumber ? `Phòng ${b.roomNumber}` : 'Đang bố trí'}</AppText>
-                    <AppText style={s.sub}>{b.roomTypeName || 'Hạng tiêu chuẩn'}</AppText>
-                    <AppText style={s.line}>{formatDate(b.checkInDate)} → {formatDate(b.checkOutDate)}</AppText>
-                    <AppText style={s.sub}>{b.nights ? `${b.nights} đêm` : ''} {b.guestCount ? `· ${b.guestCount} khách` : ''}</AppText>
-                    <AppText style={[s.line, { fontFamily: FONTS.family.bodyBold, fontSize: 14 }]}>{formatVND(paidTotals[b.bookingCode] ?? b.totalAmount)}</AppText>
-                    {status === 'CHECKED_OUT' && <AppText style={s.sub}>Tổng hóa đơn đã thanh toán</AppText>}
-                    {depositOf(b) > 0 && <AppText style={[s.sub, { color: COLORS.success }]}>Đã cọc: {formatVND(depositOf(b))}</AppText>}
-                    <View style={{ marginTop: 10 }}><WButton size="sm" variant="outline" fullWidth={false} icon="eye-outline" title="Chi tiết" onPress={() => openDetail(b.bookingCode)} /></View>
-                  </TableCard>
-                </TouchableOpacity>
-              );
-            })}
+            <RowList>
+              {pager.rows.map((b) => {
+                const status = getStatus(b);
+                return (
+                  <RowCard key={b.bookingCode || b.bookingId} onPress={() => openDetail(b.bookingCode)}
+                    header={<AppText style={{ fontFamily: FONTS.family.bodyBold, fontSize: 14, color: COLORS.primary }}>{b.bookingCode}</AppText>}
+                    lines={[
+                      { label: 'Phòng nghỉ', value: <View style={{ alignItems: 'flex-end' }}><AppText style={{ fontFamily: FONTS.family.bodyBold, fontSize: 13, textAlign: 'right' }}>{b.roomNumber ? `Phòng ${b.roomNumber}` : 'Đang bố trí'}</AppText><AppText style={[s.sub, { textAlign: 'right' }]}>{b.roomTypeName || 'Hạng tiêu chuẩn'}</AppText></View> },
+                      { label: 'Thời gian lưu trú', value: <View style={{ alignItems: 'flex-end' }}><AppText style={{ fontSize: 13, textAlign: 'right' }}>{formatDate(b.checkInDate)} → {formatDate(b.checkOutDate)}</AppText><AppText style={s.sub}>{b.nights ? `${b.nights} đêm` : ''} {b.guestCount ? `· ${b.guestCount} khách` : ''}</AppText></View> },
+                      { label: 'Tổng chi phí', value: <View style={{ alignItems: 'flex-end' }}><AppText style={{ fontFamily: FONTS.family.bodyBold, fontSize: 14 }}>{formatVND(paidTotals[b.bookingCode] ?? b.totalAmount)}</AppText>{status === 'CHECKED_OUT' && <AppText style={s.sub}>Tổng hóa đơn đã thanh toán</AppText>}{depositOf(b) > 0 && <AppText style={[s.sub, { color: COLORS.success }]}>Đã cọc: {formatVND(depositOf(b))}</AppText>}</View> },
+                      { label: 'Trạng thái', value: <BookingBadge status={status} /> },
+                    ]}
+                    actions={<RowAction variant="outline" icon="eye-outline" title="Chi tiết" onPress={() => openDetail(b.bookingCode)} />} />
+                );
+              })}
+            </RowList>
             <Pager {...pager} />
           </>
         )}

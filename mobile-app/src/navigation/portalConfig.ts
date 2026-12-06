@@ -38,6 +38,7 @@ export const PORTAL_LINKS: Record<PortalType, PortalLink[]> = {
   ],
   admin: [
     { route: 'AdminOverview', label: 'Tổng quan', icon: 'grid-outline' },
+    { route: 'AdminReports', label: 'Báo cáo', icon: 'stats-chart-outline' },
     { route: 'AdminHistory', label: 'Lịch sử hoạt động', short: 'Lịch sử', icon: 'time-outline', roles: ['ADMIN'] },
     { route: 'AdminAccounts', label: 'Tài khoản', short: 'Tài khoản', icon: 'people-outline', roles: ['ADMIN'] },
     { route: 'AdminRooms', label: 'Phòng & hạng phòng', short: 'Phòng', icon: 'bed-outline' },

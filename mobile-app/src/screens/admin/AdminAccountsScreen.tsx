@@ -7,7 +7,7 @@ import { WButton, WCard, WInput, WLabel, SearchField } from '../../components/ui
 import SelectField from '../../components/ui/SelectField';
 import WModal from '../../components/ui/WModal';
 import { Badge } from '../../components/ui/Badge';
-import { CardBody, EmptyState, LoadingCard, PageTitle, PortalPage, Pager, TableCard, TitleAction, usePaged } from '../../components/ui/PortalUI';
+import { CardBody, EmptyState, LoadingCard, PageTitle, PortalPage, Pager, RowAction, RowCard, RowList, TableCard, TableCardHeader, TitleAction, usePaged } from '../../components/ui/PortalUI';
 import { addToast } from '../../components/common/Toast';
 import { useAuthStore } from '../../store/useAuthStore';
 import { apiCall, formatDateTime, formatVND } from '../../services/portalApi';
@@ -127,38 +127,31 @@ export default function AdminAccountsScreen() {
         <TitleAction icon="person-add" title="Thêm Tài Khoản Mới" onPress={() => setModalOpen(true)} style={{ flexBasis: '100%' }} />
       </PageTitle>
       <WCard>
-        <CardBody style={{ gap: 10, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }}>
+        <TableCardHeader onRefresh={load} loading={loading}>
           <SearchField label="Tìm tài khoản" placeholder="Tìm theo username, tên, SĐT..." value={search} onChangeText={setSearch} />
           <SelectField ariaLabel="Lọc vai trò" icon="funnel-outline" value={roleFilter} onChange={setRoleFilter} options={ROLE_FILTER} />
-        </CardBody>
+        </TableCardHeader>
         {loading ? <LoadingCard /> : filtered.length === 0 ? <EmptyState icon="person-outline">Không tìm thấy tài khoản nào.</EmptyState> : (
           <>
-            {pager.rows.map((a, i) => {
-              const sm = STATUS_META[statusOf(a)] || { label: statusOf(a), tone: 'muted' as Tone, icon: 'ellipse' };
-              return (
-                <TouchableOpacity key={a.accountId || a.id || a.username} activeOpacity={0.7} onPress={() => openDetail(a)}>
-                  <TableCard last={i === pager.rows.length - 1}>
-                    <View style={s.between}>
-                      <View style={{ flex: 1 }}>
-                        <AppText style={s.name}>{a.username}</AppText>
-                        <AppText style={s.line}>{a.fullName || '---'}</AppText>
-                      </View>
-                      <View style={{ alignItems: 'flex-end', gap: 6 }}>
-                        <Badge tone={sm.tone}>{sm.label}</Badge>
-                        {isCustomerAccount(a) && <Badge tone="info">Khách hàng</Badge>}
-                      </View>
-                    </View>
-                    <View style={{ marginTop: 8 }}><Badge tone="primary">{roleLabel(a.role, '—')}</Badge></View>
-                    <AppText style={s.hint}>SĐT: {a.phone || '---'}</AppText>
-                    <AppText style={s.hint}>Email: {a.email || '---'}</AppText>
-                    <View style={s.actions}>
-                      {isCustomerAccount(a) && <WButton size="sm" variant="outline" fullWidth={false} icon="time-outline" title="Dịch vụ" onPress={() => openDetail(a, 'services')} />}
-                      <WButton size="sm" variant="outline" fullWidth={false} icon="create-outline" title="Sửa" onPress={() => openDetail(a, 'info')} />
-                    </View>
-                  </TableCard>
-                </TouchableOpacity>
-              );
-            })}
+            <RowList>
+              {pager.rows.map((a) => {
+                const sm = STATUS_META[statusOf(a)] || { label: statusOf(a), tone: 'muted' as Tone, icon: 'ellipse' };
+                return (
+                  <RowCard key={a.accountId || a.id || a.username} onPress={() => openDetail(a)} header={a.username}
+                    lines={[
+                      { label: 'Họ và tên', value: a.fullName || '---' },
+                      { label: 'Vai trò (Role)', value: <Badge tone="primary">{roleLabel(a.role, '—')}</Badge> },
+                      { label: 'Số điện thoại', value: a.phone || '---' },
+                      { label: 'Email', value: a.email || '---' },
+                      { label: 'Trạng thái', value: <View style={{ alignItems: 'flex-end', gap: 6 }}><Badge tone={sm.tone}>{sm.label}</Badge>{isCustomerAccount(a) && <Badge tone="info">Khách hàng</Badge>}</View> },
+                    ]}
+                    actions={<>
+                      {isCustomerAccount(a) && <RowAction variant="outline" icon="time-outline" title="Dịch vụ" onPress={() => openDetail(a, 'services')} />}
+                      <RowAction variant="outline" icon="create-outline" title="Sửa" onPress={() => openDetail(a, 'info')} />
+                    </>} />
+                );
+              })}
+            </RowList>
             <Pager {...pager} />
           </>
         )}
