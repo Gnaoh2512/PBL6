@@ -144,7 +144,7 @@ export default function NotificationInboxModal() {
 }
 
 const s = StyleSheet.create({
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(15,38,45,0.5)' },
+  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(15,38,45,0.5)' },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, minHeight: '60%', maxHeight: '90%', paddingTop: 8, backgroundColor: '#fff', borderTopLeftRadius: 2, borderTopRightRadius: 2, shadowColor: 'rgb(15,38,45)', shadowOpacity: 0.2, shadowRadius: 40, shadowOffset: { width: 0, height: -12 }, elevation: 24 },
   handle: { width: 38, height: 4, alignSelf: 'center', marginBottom: 10, borderRadius: 2, backgroundColor: '#d5dedd' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingTop: 6, paddingBottom: 14, paddingLeft: 18, paddingRight: 8, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight },

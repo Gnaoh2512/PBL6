@@ -30,7 +30,7 @@ export default function HomeScreen() {
   const { width, height } = useWindowDimensions();
   const nav = useNavigation<any>();
   const route = useRoute<any>();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const sectionY = useRef<Partial<Record<SectionId, number>>>({});
 
   const [checkInDate, setCheckInDate] = useState(todayISO());
@@ -141,8 +141,8 @@ export default function HomeScreen() {
               <ScrollView ref={scrollRef} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {/* ── Hero ── */}
           <View style={[s.hero, { height: heroH }]}>
-            <Image source={{ uri: PHOTOS.hero }} resizeMode="cover" style={StyleSheet.absoluteFillObject} />
-            <View pointerEvents="none" style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(4,25,31,0.30)' }]} />
+            <Image source={{ uri: PHOTOS.hero }} resizeMode="cover" style={StyleSheet.absoluteFill} />
+            <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(4,25,31,0.30)' }]} />
             <Fade color={[4, 25, 31]} from={0.48} to={0} direction="down" style={{ top: 0, height: '28%' }} />
             <Fade color={[4, 25, 31]} from={0.62} to={0} direction="up" style={{ bottom: 0, height: '32%' }} />
             <View style={[s.heroCopy, { top: heroH * 0.44 - 90 }]}>

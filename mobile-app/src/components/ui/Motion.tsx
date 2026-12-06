@@ -24,7 +24,7 @@ export function FlipImage({ primary, style, children, onPress, height }: {
 }) {
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={[{ height, overflow: 'hidden' }, style]}>
-      <Image source={{ uri: primary }} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
+      <Image source={{ uri: primary }} style={StyleSheet.absoluteFill} resizeMode="cover" />
       {children}
     </Pressable>
   );

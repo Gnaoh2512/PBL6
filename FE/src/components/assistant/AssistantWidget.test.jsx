@@ -35,6 +35,7 @@ describe('FAQ widget', () => {
     expect(screen.queryByText(/FAQ demo · FAQ-WIFI · v1/)).not.toBeInTheDocument();
     const [url, options] = apiCall.mock.calls[0];
     expect(url).toBe('/api/assistant/chat');
+    expect(options.credentials).toBe('include');
     expect(Object.keys(options.body).sort()).toEqual(['clientMessageId', 'conversationId', 'message']);
     expect(options.signal).toBeInstanceOf(AbortSignal);
     await user.keyboard('{Escape}');
