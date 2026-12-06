@@ -3,11 +3,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, StyleSheet, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../components/common/AppText';
-import { WButton, WCard } from '../../components/ui/WebUI';
+import { SearchField, WButton, WCard } from '../../components/ui/WebUI';
 import SelectField from '../../components/ui/SelectField';
 import WModal, { FooterBtn } from '../../components/ui/WModal';
 import { Badge, ServiceStatusBadge, VioletBadge } from '../../components/ui/Badge';
-import { EmptyState, LoadingCard, PageTitle, PortalPage, Pager, TableCard, ToolbarTitle, usePaged } from '../../components/ui/PortalUI';
+import { EmptyState, LoadingCard, PageTitle, Pager, PortalPage, RowAction, RowCard, RowList, TableCard, TableCardHeader, ToolbarTitle, usePaged } from '../../components/ui/PortalUI';
 import { addToast } from '../../components/common/Toast';
 import { useAuthStore } from '../../store/useAuthStore';
 import { apiCall, formatDateTime, formatVND } from '../../services/portalApi';
@@ -41,6 +41,8 @@ export default function StaffRequestsScreen() {
   const canManage = hasRole(user?.role, ['RECEPTIONIST', 'MANAGER', 'ADMIN']);
   const isServiceStaff = hasRole(user?.role, ['SERVICE_STAFF']);
   const [requests, setRequests] = useState<any[]>([]);
+  const [search, setSearch] = useState('');
+  const [assignment, setAssignment] = useState('ALL');
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(true);
   const [workingId, setWorkingId] = useState<any>(null);
@@ -116,59 +118,61 @@ export default function StaffRequestsScreen() {
     { value: '', label: loadingStaff ? 'Đang tải nhân viên trong ca trực…' : serviceStaff.length ? 'Chọn nhân viên phục vụ có ca trực' : 'Không có nhân viên trong ca trực' },
     ...serviceStaff.map((s) => ({ value: s.id, label: s.name })),
   ];
-  const pager = usePaged(requests, 5);
+  const filtered = requests.filter((r) => {
+    const q = search.trim().toLowerCase();
+    if (q && !`${r.roomNumber || ''} ${r.serviceName || ''} ${r.customerName || ''} ${r.bookingCode || ''} ${r.note || ''} ${r.assignedToStaff || ''}`.toLowerCase().includes(q)) return false;
+    if (assignment === 'UNASSIGNED' && (r.assignedToId || r.assignedToStaff)) return false;
+    if (assignment === 'ASSIGNED' && !(r.assignedToId || r.assignedToStaff)) return false;
+    return true;
+  });
+  const ASSIGNMENT_OPTIONS = [{ value: 'ALL', label: 'Mọi phân công' }, { value: 'UNASSIGNED', label: 'Chưa có người nhận' }, { value: 'ASSIGNED', label: 'Đã có người nhận' }];
+  const pager = usePaged(filtered, 5);
   const busy = workingId !== null;
 
   return (
     <PortalPage onRefresh={loadRequests}>
       <PageTitle title="Yêu cầu dịch vụ" subtitle="Tiếp nhận, xử lý và hoàn tất các yêu cầu từ khách lưu trú." divider={false} />
       <WCard>
-        <ToolbarTitle icon="notifications-outline" title="Danh sách yêu cầu" />
-        <View style={{ padding: 16, gap: 10, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }}>
+        <TableCardHeader onRefresh={loadRequests} loading={loading}>
+          <SearchField label="Tìm yêu cầu dịch vụ" placeholder="Tìm theo phòng, dịch vụ, khách, mã đặt phòng..." value={search} onChangeText={setSearch} />
           <SelectField ariaLabel="Lọc trạng thái" icon="funnel-outline" value={status} onChange={setStatus} options={STATUS_OPTIONS} />
-          <WButton variant="outline" icon="refresh" title="Làm mới" onPress={loadRequests} disabled={loading} />
-        </View>
-        {loading ? <LoadingCard /> : requests.length === 0 ? <EmptyState icon="file-tray-outline">Không có yêu cầu dịch vụ phù hợp.</EmptyState> : (
+          {!isServiceStaff && <SelectField ariaLabel="Lọc phân công" icon="person-outline" value={assignment} onChange={setAssignment} options={ASSIGNMENT_OPTIONS} />}
+        </TableCardHeader>
+        {loading ? <LoadingCard /> : filtered.length === 0 ? <EmptyState icon="file-tray-outline">Không có yêu cầu dịch vụ phù hợp.</EmptyState> : (
           <>
-            {pager.rows.map((r, i) => {
-              const loyalty = isLoyaltyBenefitRequest(r);
-              return (
-                <TableCard key={r.serviceRequestId ?? i} last={i === pager.rows.length - 1}>
-                  <View style={s.between}>
-                    <View style={{ flex: 1 }}>
-                      <AppText onPress={() => setEditTarget(r)} style={{ fontFamily: FONTS.family.bodyBold }}>{r.serviceName || 'Yêu cầu dịch vụ'}</AppText>
-                      {!!r.note && <AppText style={s.note}>{r.note}</AppText>}
-                    </View>
-                    <ServiceStatusBadge status={r.status} />
-                  </View>
-                  <View style={s.badges}>
-                    {loyalty === true ? <Badge tone="info">Ưu đãi hội viên</Badge> : loyalty === false ? <VioletBadge>Dịch vụ thường</VioletBadge> : <Badge tone="muted">Chưa xác định</Badge>}
-                    {r.assignedToStaff ? <Badge tone="info">{r.assignedToStaff}</Badge> : <AppText style={s.italic}>Chưa phân công</AppText>}
-                  </View>
-                  <View style={s.grid}>
-                    <Cell label="Khách" value={r.customerName || '—'} />
-                    <Cell label="Phòng" value={r.roomNumber ? `Phòng ${r.roomNumber}` : '—'} sub={r.bookingCode ? `#${r.bookingCode}` : undefined} />
-                    <Cell label="Số lượng" value={String(r.quantity || 1)} />
-                    <Cell label="Thành tiền" value={loyalty === true ? 'Miễn phí' : formatVND(r.feeAmount || 0)} color={loyalty === true ? COLORS.success : undefined} />
-                    <Cell label="Yêu cầu lúc" value={formatDateTime(getRequestTime(r))} />
-                  </View>
-                  <View style={s.actions}>
-                    {isServiceStaff && r.status === 'PENDING' && !r.assignedToStaff && <WButton size="sm" fullWidth={false} variant="primary" icon="hand-left-outline" title="Nhận việc" disabled={busy} onPress={() => updateRequest(r, 'claim')} />}
-                    {canManage && r.status === 'PENDING' && <WButton size="sm" fullWidth={false} icon="person-add-outline" title="Phân công" disabled={busy} onPress={() => openAssign(r)} />}
-                    {(r.status === 'DELIVERING' || r.status === 'IN_PROGRESS') && (
-                      <>
-                        <WButton size="sm" fullWidth={false} icon="checkmark-circle-outline" title={workingId === r.serviceRequestId ? 'Đang xử lý…' : 'Hoàn tất'} disabled={busy} onPress={() => setCompleteTarget(r)} />
-                        {canManage && <WButton size="sm" fullWidth={false} variant="outline" icon="swap-horizontal" title="Đổi" disabled={busy} onPress={() => openAssign(r)} />}
-                      </>
-                    )}
-                    {canManage && !['CANCELED', 'CANCELLED', 'COMPLETED'].includes(r.status) && (
-                      <WButton size="sm" fullWidth={false} variant="dangerOutline" icon="close-circle-outline" title="Hủy" disabled={busy} onPress={async () => { if (await confirmAction('Xác nhận hủy yêu cầu dịch vụ này?')) updateRequest(r, 'cancel'); }} />
-                    )}
-                    <WButton size="sm" fullWidth={false} variant="ghost" title="Chi tiết" onPress={() => setEditTarget(r)} />
-                  </View>
-                </TableCard>
-              );
-            })}
+            <RowList>
+              {pager.rows.map((r, i) => {
+                const loyalty = isLoyaltyBenefitRequest(r);
+                return (
+                  <RowCard key={r.serviceRequestId ?? i}
+                    header={<View><AppText onPress={() => setEditTarget(r)} style={{ fontFamily: FONTS.family.bodyBold, fontSize: 13 }}>{r.serviceName || 'Yêu cầu dịch vụ'}</AppText>{!!r.note && <AppText style={s.note}>{r.note}</AppText>}</View>}
+                    lines={[
+                      { label: 'Loại dịch vụ', value: loyalty === true ? <Badge tone="info">Ưu đãi hội viên</Badge> : loyalty === false ? <VioletBadge>Dịch vụ thường</VioletBadge> : <Badge tone="muted">Chưa xác định</Badge> },
+                      { label: 'Khách', value: r.customerName || '—' },
+                      { label: 'Phòng', value: <View style={{ alignItems: 'flex-end' }}><AppText style={{ fontSize: 13, fontFamily: FONTS.family.bodyBold }}>{r.roomNumber ? `Phòng ${r.roomNumber}` : '—'}</AppText>{!!r.bookingCode && <AppText style={s.small}>{`#${r.bookingCode}`}</AppText>}</View> },
+                      { label: 'Số lượng', value: String(r.quantity || 1) },
+                      { label: 'Thành tiền', value: <AppText style={{ fontSize: 13, fontFamily: FONTS.family.bodyBold, color: loyalty === true ? COLORS.success : COLORS.text, textAlign: 'right' }}>{loyalty === true ? 'Miễn phí' : formatVND(r.feeAmount || 0)}</AppText> },
+                      { label: 'Người phục vụ', value: r.assignedToStaff ? <Badge tone="info">{r.assignedToStaff}</Badge> : <AppText style={s.italic}>Chưa phân công</AppText> },
+                      { label: 'Yêu cầu lúc', value: formatDateTime(getRequestTime(r)) },
+                      { label: 'Trạng thái', value: <ServiceStatusBadge status={r.status} /> },
+                    ]}
+                    actions={<>
+                      {isServiceStaff && r.status === 'PENDING' && !r.assignedToStaff && <RowAction variant="primary" icon="hand-left-outline" title="Nhận việc" disabled={busy} onPress={() => updateRequest(r, 'claim')} />}
+                      {canManage && r.status === 'PENDING' && <RowAction icon="person-add-outline" title="Phân công" disabled={busy} onPress={() => openAssign(r)} />}
+                      {(r.status === 'DELIVERING' || r.status === 'IN_PROGRESS') && (
+                        <>
+                          <RowAction icon="checkmark-circle-outline" title={workingId === r.serviceRequestId ? 'Đang xử lý…' : 'Hoàn tất'} disabled={busy} onPress={() => setCompleteTarget(r)} />
+                          {canManage && <RowAction variant="outline" icon="swap-horizontal" title="Đổi" disabled={busy} onPress={() => openAssign(r)} />}
+                        </>
+                      )}
+                      {canManage && !['CANCELED', 'CANCELLED', 'COMPLETED'].includes(r.status) && (
+                        <RowAction variant="dangerOutline" icon="close-circle-outline" title="Hủy" disabled={busy} onPress={async () => { if (await confirmAction('Xác nhận hủy yêu cầu dịch vụ này?')) updateRequest(r, 'cancel'); }} />
+                      )}
+                      <RowAction variant="outline" title="Chi tiết" onPress={() => setEditTarget(r)} />
+                    </>} />
+                );
+              })}
+            </RowList>
             <Pager {...pager} />
           </>
         )}

@@ -1,39 +1,28 @@
-// Port of web portal-header on mobile (<=768px): 56px bar, brand mark + "AZURE BAY", avatar + logout.
+// Port of web portal-header on mobile (<=768px): 64px bar, brand mark + "AZURE BAY", round bell + ringed avatar.
+// Logout lives in the bottom "Thêm" sheet (the header icon was removed on the web too).
 import React from 'react';
-import { View, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { useSafeAreaInsets, SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../common/AppText';
 import { PortalAvatar } from './RoleTabBar';
 import NotificationBell from '../notifications/NotificationBell';
-import { addToast } from '../common/Toast';
 import { useAuthStore } from '../../store/useAuthStore';
-import { authService } from '../../services/authService';
 import { COLORS, FONTS } from '../../utils/constants';
 
 export default function PortalHeader() {
   const insets = useSafeAreaInsets();
-  const nav = useNavigation<any>();
   const user = useAuthStore((st) => st.user);
-  const logout = async () => {
-    await authService.logout();
-    addToast('Đã đăng xuất thành công', 'info');
-    nav.navigate('Auth');
-  };
   return (
-    <View style={[s.bar, { height: 56 + insets.top, paddingTop: insets.top }]}>
+    <View style={[s.bar, { height: 64 + insets.top, paddingTop: insets.top }]}>
       <View style={s.brand}>
         <Ionicons name="water" size={22} color={COLORS.primary} />
         <AppText style={s.brandText}>AZURE BAY</AppText>
       </View>
       {user && (
         <View style={s.user}>
-          <NotificationBell />
-          <PortalAvatar name={user.fullName || user.username} />
-          <TouchableOpacity style={s.logout} onPress={logout} accessibilityLabel="Đăng xuất">
-            <Ionicons name="log-out-outline" size={18} color="#52666c" />
-          </TouchableOpacity>
+          <NotificationBell size={40} tinted />
+          <View style={s.ring}><PortalAvatar name={user.fullName || user.username} size={38} /></View>
         </View>
       )}
     </View>
@@ -56,9 +45,9 @@ export function withPortalHeader<P extends object>(Comp: React.ComponentType<P>)
 }
 
 const s = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#e3e9e7', zIndex: 5 },
+  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#e3e9e7', zIndex: 5 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   brandText: { fontFamily: FONTS.family.heading, fontSize: 16, letterSpacing: 1.28, color: COLORS.text },
-  user: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  logout: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  user: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  ring: { padding: 3, borderRadius: 25, backgroundColor: 'rgba(41,108,122,0.12)' },
 });

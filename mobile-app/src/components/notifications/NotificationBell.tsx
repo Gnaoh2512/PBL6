@@ -22,7 +22,7 @@ export function useUnreadCountSync() {
   }, [userId, refresh, reset]);
 }
 
-export default function NotificationBell({ size = 36 }: { size?: number }) {
+export default function NotificationBell({ size = 36, tinted = false }: { size?: number; tinted?: boolean }) {
   const openInbox = useNotificationStore((st) => st.openInbox);
   const unread = useNotificationStore((st) => st.unreadCount);
   useUnreadCountSync();
@@ -30,7 +30,7 @@ export default function NotificationBell({ size = 36 }: { size?: number }) {
   const label = unread > 0 ? `Thông báo, ${unread} chưa đọc` : 'Thông báo';
   return (
     <TouchableOpacity
-      style={[s.btn, { width: size, height: size, borderRadius: size / 2 }]}
+      style={[s.btn, { width: size, height: size, borderRadius: size / 2 }, tinted && { backgroundColor: 'rgba(41,108,122,0.08)' }]}
       onPress={openInbox}
       activeOpacity={0.7}
       accessibilityRole="button"

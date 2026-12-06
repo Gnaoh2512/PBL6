@@ -1,13 +1,13 @@
 // Port of web StaffMaintenancePage.jsx (mobile view).
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState, useContext } from 'react';
 import { View, StyleSheet, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../components/common/AppText';
-import { WButton, WCard, WCardBody, WCardHeader, WInput, WLabel } from '../../components/ui/WebUI';
+import { SearchField, WButton, WCard, WCardBody, WCardHeader, WInput, WLabel } from '../../components/ui/WebUI';
 import SelectField from '../../components/ui/SelectField';
 import WModal, { FooterBtn } from '../../components/ui/WModal';
 import { Badge } from '../../components/ui/Badge';
-import { EmptyState, LoadingCard, PageTitle, PortalPage, Pager, TableCard, ToolbarTitle, usePaged } from '../../components/ui/PortalUI';
+import { EmbeddedContext, EmptyState, LoadingCard, PageTitle, Pager, PortalPage, RowCard, RowList, TableCard, TableCardHeader, ToolbarTitle, usePaged } from '../../components/ui/PortalUI';
 import { addToast } from '../../components/common/Toast';
 import { useAuthStore } from '../../store/useAuthStore';
 import { apiCall, formatDateTime } from '../../services/portalApi';
@@ -44,6 +44,7 @@ const toTechnician = (item: any) => {
 };
 
 export default function StaffMaintenanceScreen() {
+  const embedded = useContext(EmbeddedContext);
   const user = useAuthStore((st) => st.user);
   const canComplete = hasRole(user?.role, ['MAINTENANCE', 'MANAGER', 'ADMIN']);
   const canAssign = hasRole(user?.role, ['MANAGER', 'ADMIN']);
@@ -53,6 +54,7 @@ export default function StaffMaintenanceScreen() {
   const [requests, setRequests] = useState<any[]>([]);
   const [rooms, setRooms] = useState<any[]>([]);
   const [technicians, setTechnicians] = useState<{ id: string; name: string }[]>([]);
+  const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
   const [priority, setPriority] = useState('');
   const [roomFilter, setRoomFilter] = useState('');
@@ -141,7 +143,9 @@ export default function StaffMaintenanceScreen() {
   const showComplete = !!selected && canComplete && selected.status === 'IN_PROGRESS';
   const showConfirm = !!selected && canConfirm && selected.status === 'DONE';
   const busy = workingId !== null;
-  const pager = usePaged(requests, 5);
+  const keyword = search.trim().toLowerCase();
+  const visible = keyword ? requests.filter((r) => [r.title, r.description, r.roomNumber, r.equipmentName, r.assignedToStaff, r.requestId].some((v) => String(v ?? '').toLowerCase().includes(keyword))) : requests;
+  const pager = usePaged(visible, 5);
 
   return (
     <PortalPage onRefresh={loadData}>
@@ -161,34 +165,31 @@ export default function StaffMaintenanceScreen() {
       )}
 
       <WCard>
-        <ToolbarTitle icon="construct-outline" title="Danh sách yêu cầu" />
-        <View style={{ padding: 16, gap: 10, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }}>
+        <TableCardHeader icon={embedded ? 'construct-outline' : undefined} title={embedded ? 'Yêu cầu bảo trì' : undefined} onRefresh={loadData} loading={loading}>
+          <SearchField label="Tìm yêu cầu bảo trì" placeholder="Tìm sự cố, phòng, thiết bị, người xử lý" value={search} onChangeText={setSearch} />
           <SelectField ariaLabel="Lọc trạng thái" icon="funnel-outline" value={status} onChange={setStatus} options={STATUS_OPTIONS} />
           <SelectField ariaLabel="Lọc ưu tiên" icon="flag-outline" value={priority} onChange={setPriority} options={PRIORITY_FILTER} />
           {canReport && <SelectField ariaLabel="Lọc phòng" icon="enter-outline" value={roomFilter} onChange={setRoomFilter} options={roomFilterOptions} />}
-          <WButton variant="outline" icon="refresh" title="Làm mới" onPress={loadData} disabled={loading} />
-        </View>
-        {loading ? <LoadingCard /> : requests.length === 0 ? <EmptyState icon="construct-outline">Không có yêu cầu bảo trì phù hợp.</EmptyState> : (
+        </TableCardHeader>
+        {loading ? <LoadingCard /> : visible.length === 0 ? <EmptyState icon="construct-outline">Không có yêu cầu bảo trì phù hợp.</EmptyState> : (
           <>
-            {pager.rows.map((r, i) => {
-              const sm = STATUS_META[r.status] || { label: r.status, tone: 'muted' as Tone };
-              const pm = PRIORITY_META[r.priority] || { label: r.priority, tone: 'muted' as Tone };
-              return (
-                <TableCard key={r.requestId} last={i === pager.rows.length - 1}>
-                  <View style={s.between}>
-                    <View style={{ flex: 1 }}>
-                      <AppText onPress={() => openRequest(r)} style={{ fontFamily: FONTS.family.bodyBold }}>{r.title}</AppText>
-                      {!!r.description && <AppText style={s.desc}>{r.description}</AppText>}
-                      {!!r.equipmentName && <AppText style={s.hint}>Thiết bị: {r.equipmentName}</AppText>}
-                    </View>
-                    <Badge tone={sm.tone}>{sm.label}</Badge>
-                  </View>
-                  <View style={s.badges}><Badge tone={pm.tone}>{pm.label}</Badge><AppText style={s.hint}>Phòng {r.roomNumber || '—'}</AppText></View>
-                  <AppText style={[s.hint, { marginTop: 6 }]}>{r.assignedToStaff || 'Chưa phân công'} · {formatDateTime(r.reportedAt)}</AppText>
-                  <View style={{ marginTop: 10 }}><WButton size="sm" variant="outline" fullWidth={false} title="Xem chi tiết" onPress={() => openRequest(r)} /></View>
-                </TableCard>
-              );
-            })}
+            <RowList>
+              {pager.rows.map((r) => {
+                const sm = STATUS_META[r.status] || { label: r.status, tone: 'muted' as Tone };
+                const pm = PRIORITY_META[r.priority] || { label: r.priority, tone: 'muted' as Tone };
+                return (
+                  <RowCard key={r.requestId} onPress={() => openRequest(r)}
+                    header={<View><AppText style={{ fontFamily: FONTS.family.bodyBold, fontSize: 13 }}>{r.title}</AppText>{!!r.description && <AppText style={s.desc}>{r.description}</AppText>}{!!r.equipmentName && <AppText style={s.hint}>Thiết bị: {r.equipmentName}</AppText>}</View>}
+                    lines={[
+                      { label: 'Phòng', value: r.roomNumber || '—' },
+                      { label: 'Ưu tiên', value: <Badge tone={pm.tone}>{pm.label}</Badge> },
+                      { label: 'Người xử lý', value: r.assignedToStaff || 'Chưa phân công' },
+                      { label: 'Báo lúc', value: formatDateTime(r.reportedAt) },
+                      { label: 'Trạng thái', value: <Badge tone={sm.tone}>{sm.label}</Badge> },
+                    ]} />
+                );
+              })}
+            </RowList>
             <Pager {...pager} />
           </>
         )}

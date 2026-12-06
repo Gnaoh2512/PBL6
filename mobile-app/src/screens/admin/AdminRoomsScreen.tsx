@@ -7,7 +7,7 @@ import { WButton, WCard, WInput, WLabel } from '../../components/ui/WebUI';
 import SelectField from '../../components/ui/SelectField';
 import WModal, { FooterBtn } from '../../components/ui/WModal';
 import { Badge } from '../../components/ui/Badge';
-import { CardBody, EmptyState, LoadingCard, PageTitle, PortalPage, Pager, TableCard, TitleAction, usePaged } from '../../components/ui/PortalUI';
+import { CardBody, EmptyState, LoadingCard, PageTitle, Pager, PortalPage, RowAction, RowCard, RowList, TableCard, TableCardHeader, TitleAction, usePaged } from '../../components/ui/PortalUI';
 import { addToast } from '../../components/common/Toast';
 import { useAuthStore } from '../../store/useAuthStore';
 import { apiCall, formatVND, getRoomBasePrice, getRoomTypeId, getRoomTypeName } from '../../services/portalApi';
@@ -123,29 +123,32 @@ export default function AdminRoomsScreen() {
         <TitleAction icon="add" title="Thêm Phòng Mới" onPress={openCreate} style={{ flexBasis: '100%' }} />
       </PageTitle>
       <WCard>
-        <CardBody style={{ gap: 10, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }}>
+        <TableCardHeader onRefresh={load} loading={loading}>
           <SelectField ariaLabel="Lọc hạng phòng" icon="layers-outline" value={typeFilter} onChange={setTypeFilter} options={typeFilterOptions} />
           <SelectField ariaLabel="Lọc trạng thái" icon="funnel-outline" value={statusFilter} onChange={setStatusFilter} options={STATUS_FILTER} />
-        </CardBody>
+        </TableCardHeader>
         {loading ? <LoadingCard /> : filtered.length === 0 ? <EmptyState icon="lock-closed-outline">Không tìm thấy phòng nào.</EmptyState> : (
           <>
-            {pager.rows.map((r, i) => {
-              const meta = STATUS_META[r.status] || STATUS_META.MAINTENANCE;
-              return (
-                <TouchableOpacity key={r.roomId} activeOpacity={0.7} onPress={() => openDetails(r)}>
-                  <TableCard last={i === pager.rows.length - 1}>
-                    <View style={s.between}><AppText style={s.title}>Phòng {r.roomNumber}</AppText><Badge tone={meta.tone}>{meta.label}</Badge></View>
-                    <AppText style={s.line}>{getRoomTypeName(r)}</AppText>
-                    <AppText style={s.hint}>Tầng {r.floor || 1} · {formatVND(getRoomBasePrice(r))} / đêm</AppText>
-                    <View style={s.actions}>
-                      {canEditRoom && r.status === 'AVAILABLE' && <WButton size="sm" variant="outline" fullWidth={false} icon="create-outline" title="Sửa" onPress={() => openEdit(r)} />}
-                      {r.status === 'CLEANING' && <WButton size="sm" variant="outline" fullWidth={false} icon="checkmark" title="Đã dọn xong" onPress={() => quickStatus(r.roomId, 'AVAILABLE')} />}
-                      {(r.status === 'AVAILABLE' || r.status === 'CLEANING') && <WButton size="sm" variant="outline" fullWidth={false} icon="person-add-outline" title="Phân công dọn" onPress={() => openAssign(r)} />}
-                    </View>
-                  </TableCard>
-                </TouchableOpacity>
-              );
-            })}
+            <RowList>
+              {pager.rows.map((r) => {
+                const meta = STATUS_META[r.status] || STATUS_META.MAINTENANCE;
+                const acts = [
+                  canEditRoom && r.status === 'AVAILABLE' ? <RowAction key="e" variant="outline" icon="create-outline" title="Sửa" onPress={() => openEdit(r)} /> : null,
+                  r.status === 'CLEANING' ? <RowAction key="d" variant="outline" icon="checkmark" title="Đã dọn xong" onPress={() => quickStatus(r.roomId, 'AVAILABLE')} /> : null,
+                  (r.status === 'AVAILABLE' || r.status === 'CLEANING') ? <RowAction key="a" variant="outline" icon="person-add-outline" title="Phân công dọn" onPress={() => openAssign(r)} /> : null,
+                ].filter(Boolean);
+                return (
+                  <RowCard key={r.roomId} onPress={() => openDetails(r)} header={`Phòng ${r.roomNumber}`}
+                    lines={[
+                      { label: 'Hạng phòng', value: getRoomTypeName(r) },
+                      { label: 'Tầng', value: `Tầng ${r.floor || 1}` },
+                      { label: 'Đơn giá', value: `${formatVND(getRoomBasePrice(r))} / đêm` },
+                      { label: 'Trạng thái', value: <Badge tone={meta.tone}>{meta.label}</Badge> },
+                    ]}
+                    actions={acts.length ? <>{acts}</> : undefined} />
+                );
+              })}
+            </RowList>
             <Pager {...pager} />
           </>
         )}

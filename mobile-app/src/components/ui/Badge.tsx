@@ -34,7 +34,7 @@ function Pill({ text, bg, fg, border, icon }: { text: string; bg: string; fg: st
   return (
     <View style={[s.pill, { backgroundColor: bg, borderColor: border || 'transparent', borderWidth: border ? 1 : 0 }]}>
       {icon ? <Ionicons name={icon as any} size={11} color={fg} /> : null}
-      <AppText numberOfLines={1} style={[s.text, { color: fg }]}>{text}</AppText>
+      <AppText style={[s.text, { color: fg, flexShrink: 1 }]}>{text}</AppText>
     </View>
   );
 }
@@ -55,7 +55,7 @@ export function ServiceStatusBadge({ status }: { status?: string }) {
 }
 
 const s = StyleSheet.create({
-  pill: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 3, paddingHorizontal: 10, borderRadius: 999 },
+  pill: { alignSelf: 'flex-start', maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 3, paddingHorizontal: 10, borderRadius: 999 },
   text: { fontSize: FONTS.sizes.xs, fontFamily: FONTS.family.bodySemiBold },
 });
 

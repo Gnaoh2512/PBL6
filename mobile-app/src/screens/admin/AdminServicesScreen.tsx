@@ -6,7 +6,7 @@ import { WButton, WCard, WInput, WLabel, SearchField } from '../../components/ui
 import SelectField from '../../components/ui/SelectField';
 import WModal, { FooterBtn } from '../../components/ui/WModal';
 import { Badge } from '../../components/ui/Badge';
-import { CardBody, EmptyState, LoadingCard, PageTitle, PortalPage, Pager, TableCard, TitleAction, usePaged } from '../../components/ui/PortalUI';
+import { CardBody, EmptyState, LoadingCard, PageTitle, Pager, PortalPage, RowAction, RowCard, RowList, TableCard, TableCardHeader, TitleAction, usePaged } from '../../components/ui/PortalUI';
 import { addToast } from '../../components/common/Toast';
 import { apiCall, formatVND, getCategoryName, getCategoryTone } from '../../services/portalApi';
 import { COLORS, FONTS } from '../../utils/constants';
@@ -92,28 +92,27 @@ export default function AdminServicesScreen() {
         <TitleAction icon="add" title="Thêm Dịch Vụ Mới" onPress={openCreate} style={{ flexBasis: '100%' }} />
       </PageTitle>
       <WCard>
-        <CardBody style={{ gap: 10, borderBottomWidth: 1, borderBottomColor: COLORS.borderLight }}>
+        <TableCardHeader onRefresh={load} loading={loading}>
           <SearchField label="Tìm dịch vụ" placeholder="Tìm theo tên dịch vụ..." value={search} onChangeText={setSearch} />
           <SelectField ariaLabel="Lọc danh mục" icon="funnel-outline" value={categoryFilter} onChange={setCategoryFilter} options={filterCats.map((c) => ({ value: c, label: c === 'ALL' ? 'Tất cả danh mục' : c }))} />
-        </CardBody>
+        </TableCardHeader>
         {loading ? <LoadingCard /> : filtered.length === 0 ? <EmptyState icon="cafe-outline">Không tìm thấy dịch vụ nào.</EmptyState> : (
           <>
-            {pager.rows.map((svc, i) => {
-              const active = isActiveSvc(svc); const cat = getCategoryName(svc.category); const busy = togglingId === svc.serviceId;
-              return (
-                <TouchableOpacity key={svc.serviceId ?? i} activeOpacity={0.7} onPress={() => openEdit(svc)}>
-                  <TableCard last={i === pager.rows.length - 1}>
-                    <View style={s.between}><AppText style={{ fontFamily: FONTS.family.bodyBold, flex: 1 }}>{svc.serviceName}</AppText><Badge tone={active ? 'success' : 'muted'}>{active ? 'Sẵn sàng' : 'Tạm ngưng'}</Badge></View>
-                    <View style={{ marginTop: 8 }}><Badge tone={getCategoryTone(cat)}>{cat}</Badge></View>
-                    <AppText style={s.line}>Đơn vị tính: {svc.unit || 'Lần'}</AppText>
-                    <AppText style={[s.line, { fontFamily: FONTS.family.bodyBold }]}>{formatVND(svc.unitPrice)}</AppText>
-                    <View style={{ marginTop: 10 }}>
-                      <WButton size="sm" fullWidth={false} variant={active ? 'outline' : 'primary'} icon={active ? 'pause-circle-outline' : 'play-circle-outline'} title={busy ? 'Đang xử lý...' : active ? 'Tắt gọi' : 'Cho phép'} disabled={busy} onPress={() => toggle(svc)} />
-                    </View>
-                  </TableCard>
-                </TouchableOpacity>
-              );
-            })}
+            <RowList>
+              {pager.rows.map((svc, i) => {
+                const active = isActiveSvc(svc); const cat = getCategoryName(svc.category); const busy = togglingId === svc.serviceId;
+                return (
+                  <RowCard key={svc.serviceId ?? i} onPress={() => openEdit(svc)} header={svc.serviceName}
+                    lines={[
+                      { label: 'Danh mục', value: <Badge tone={getCategoryTone(cat)}>{cat}</Badge> },
+                      { label: 'Đơn vị tính', value: svc.unit || 'Lần' },
+                      { label: 'Đơn giá', value: <AppText style={{ fontSize: 13, fontFamily: FONTS.family.bodyBold, textAlign: 'right' }}>{formatVND(svc.unitPrice)}</AppText> },
+                      { label: 'Trạng thái', value: <Badge tone={active ? 'success' : 'muted'}>{active ? 'Sẵn sàng' : 'Tạm ngưng'}</Badge> },
+                    ]}
+                    actions={<RowAction variant={active ? 'outline' : 'primary'} icon={active ? 'pause-circle-outline' : 'play-circle-outline'} title={busy ? 'Đang xử lý...' : active ? 'Tắt gọi' : 'Cho phép'} disabled={busy} onPress={() => toggle(svc)} />} />
+                );
+              })}
+            </RowList>
             <Pager {...pager} />
           </>
         )}

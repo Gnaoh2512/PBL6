@@ -27,6 +27,7 @@ import AdminRoomsScreen from '../screens/admin/AdminRoomsScreen';
 import AdminAccountsScreen from '../screens/admin/AdminAccountsScreen';
 import AdminLoyaltyScreen from '../screens/admin/AdminLoyaltyScreen';
 import AdminSchedulesScreen from '../screens/admin/AdminSchedulesScreen';
+import AdminReportsScreen from '../screens/admin/AdminReportsScreen';
 import GuestBookingsScreen from '../screens/guest/GuestBookingsScreen';
 import GuestProfileScreen from '../screens/guest/GuestProfileScreen';
 import GuestServicesScreen from '../screens/guest/GuestServicesScreen';
@@ -63,6 +64,7 @@ const IMPLEMENTED: Record<string, React.ComponentType<any>> = {
   StaffRooms: StaffRoomsScreen,
   StaffShifts: StaffShiftsScreen,
   StaffSchedules: StaffSchedulesScreen,
+  AdminReports: AdminReportsScreen,
   AdminHistory: AdminActivityLogScreen,
   AdminServices: AdminServicesScreen,
   AdminSchedules: AdminSchedulesScreen,
@@ -106,6 +108,7 @@ export default function CustomerTabNavigator() {
       <Tab.Screen name="StaffRooms" component={StaffRoomsScreen} />
       <Tab.Screen name="StaffShifts" component={StaffShiftsScreen} />
       <Tab.Screen name="StaffSchedules" component={StaffSchedulesScreen} />
+      <Tab.Screen name="AdminReports" component={AdminReportsScreen} />
       <Tab.Screen name="AdminHistory" component={AdminActivityLogScreen} />
       <Tab.Screen name="AdminServices" component={AdminServicesScreen} />
       <Tab.Screen name="AdminSchedules" component={AdminSchedulesScreen} />
