@@ -125,7 +125,7 @@ export async function apiCall(endpoint, options = {}) {
 let assistantReset = Promise.resolve();
 export function resetAssistantSession() {
   assistantReset = assistantReset.catch(() => {}).then(() => apiCall('/api/assistant/session', {
-    method: 'DELETE', credentials: 'same-origin', auth: false, silentError: true
+    method: 'DELETE', credentials: 'include', auth: false, silentError: true
   }));
   return assistantReset;
 }

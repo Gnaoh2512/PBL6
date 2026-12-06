@@ -396,7 +396,7 @@ export function AssistantChat({ routeKey = '', isCustomer = false }) {
       await waitForAssistantSessionReset();
       if (!active.current || controller.signal.aborted) return;
       const result = await apiCall('/api/assistant/chat', {
-        method: 'POST', credentials: 'same-origin', signal: controller.signal,
+        method: 'POST', credentials: 'include', signal: controller.signal,
         body: { conversationId: conversation.current, clientMessageId: createMessageId(), message },
         silentError: true
       });
