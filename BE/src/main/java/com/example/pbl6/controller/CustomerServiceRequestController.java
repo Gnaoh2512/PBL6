@@ -20,7 +20,7 @@ public class CustomerServiceRequestController {
     private final ServiceRequestService serviceRequestService;
 
     @GetMapping("/my-requests")
-    @PreAuthorize(Roles.CUSTOMER_OR_ADMIN)
+    @PreAuthorize(Roles.CUSTOMER_ONLY)
     public ResponseEntity<ApiResponse<List<ServiceRequestResponse>>> getMyRequests(
             Authentication authentication,
             @RequestParam(required = false) String status) {

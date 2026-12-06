@@ -46,10 +46,10 @@ const toTechnician = (item: any) => {
 export default function StaffMaintenanceScreen() {
   const embedded = useContext(EmbeddedContext);
   const user = useAuthStore((st) => st.user);
-  const canComplete = hasRole(user?.role, ['MAINTENANCE', 'MANAGER', 'ADMIN']);
-  const canAssign = hasRole(user?.role, ['MANAGER', 'ADMIN']);
-  const canConfirm = hasRole(user?.role, ['MANAGER', 'RECEPTIONIST', 'ADMIN']);
-  const canReport = hasRole(user?.role, ['HOUSEKEEPING', 'RECEPTIONIST', 'MANAGER', 'ADMIN']);
+  const canComplete = hasRole(user?.role, ['MAINTENANCE', 'MANAGER']);
+  const canAssign = hasRole(user?.role, ['MANAGER']);
+  const canConfirm = hasRole(user?.role, ['MANAGER', 'RECEPTIONIST']);
+  const canReport = hasRole(user?.role, ['HOUSEKEEPING', 'RECEPTIONIST', 'MANAGER']);
 
   const [requests, setRequests] = useState<any[]>([]);
   const [rooms, setRooms] = useState<any[]>([]);

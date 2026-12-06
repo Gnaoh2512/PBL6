@@ -114,7 +114,7 @@ export default function ManagerOverview() {
       get(`/api/admin/schedules?workDate=${today}`),
       get("/api/admin/loyalty/customers"),
       get("/api/admin/vouchers"),
-      get("/api/admin/accounts"),
+      get("/api/admin/staff-members"),
     ]).then((r) => {
       if (!active) return;
       setRaw({

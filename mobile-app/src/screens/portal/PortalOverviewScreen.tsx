@@ -12,6 +12,6 @@ import FieldStaffOverviewScreen from './FieldStaffOverviewScreen';
 export default function PortalOverviewScreen({ type }: { type: 'staff' | 'admin' }) {
   const role = useAuthStore((st) => st.user?.role);
   if (type === 'admin') return <ManagerOverviewScreen />;
-  if (hasRole(role, ['RECEPTIONIST', 'MANAGER', 'ADMIN'])) return <ReceptionOverviewScreen />;
+  if (hasRole(role, ['RECEPTIONIST', 'MANAGER'])) return <ReceptionOverviewScreen />;
   return <FieldStaffOverviewScreen />;
 }

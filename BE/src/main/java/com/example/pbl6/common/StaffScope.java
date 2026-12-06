@@ -6,7 +6,7 @@ import org.springframework.security.core.GrantedAuthority;
 /**
  * Decides whether the caller is a "field" staff member (service / housekeeping / maintenance)
  * who may only see and act on tasks that belong to them.
- * Supervisory roles (ADMIN, MANAGER, RECEPTIONIST) keep the full view.
+ * Operational supervisory roles (MANAGER, RECEPTIONIST) keep the full view.
  */
 public final class StaffScope {
 
@@ -27,7 +27,7 @@ public final class StaffScope {
                 role = role.substring(5);
             }
             switch (role) {
-                case "ADMIN", "MANAGER", "RECEPTIONIST" -> {
+                case "MANAGER", "RECEPTIONIST" -> {
                     return false;
                 }
                 case "SERVICE_STAFF", "HOUSEKEEPING", "MAINTENANCE" -> fieldRole = true;

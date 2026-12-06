@@ -21,7 +21,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/admin/schedules")
 @RequiredArgsConstructor
-@PreAuthorize(Roles.ADMIN_MANAGER)
+@PreAuthorize(Roles.MANAGER_ONLY)
 public class AdminWorkScheduleController {
 
     private final WorkScheduleService workScheduleService;

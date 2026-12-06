@@ -72,7 +72,7 @@ export default function StaffRequestsPage({ embedded = false }) {
   const [workingId, setWorkingId] = useState(null);
   const { hasRole } = useAuth();
   // Service staff only complete their own requests; assigning / cancelling is for supervisors
-  const canManage = hasRole(["RECEPTIONIST", "MANAGER", "ADMIN"]);
+  const canManage = hasRole(["RECEPTIONIST", "MANAGER"]);
   const isServiceStaff = hasRole(["SERVICE_STAFF"]);
   const [completeTarget, setCompleteTarget] = useState(null);
 

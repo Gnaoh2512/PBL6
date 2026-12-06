@@ -13,6 +13,6 @@ import "./PortalOverview.css";
 export default function PortalOverviewPage({ type }) {
   const { hasRole } = useAuth();
   if (type === "admin") return <ManagerOverview />;
-  if (hasRole(["RECEPTIONIST", "MANAGER", "ADMIN"])) return <ReceptionOverview />;
+  if (hasRole(["RECEPTIONIST", "MANAGER"])) return <ReceptionOverview />;
   return <FieldStaffOverview />;
 }

@@ -363,21 +363,19 @@ public class WorkScheduleServiceImpl implements WorkScheduleService {
     // ---------------------------------------------------------------- helpers
 
     /**
-     * Enforces that only ADMIN or MANAGER can modify the status of a shift assignment.
+     * Enforces that only MANAGER can modify the status of a shift assignment.
      */
     private void requireAdminOrManagerForStatusChange() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated()) {
-            throw new AccessDeniedException("Only ADMIN or MANAGER can modify shift status");
+            throw new AccessDeniedException("Only MANAGER can modify shift status");
         }
         boolean allowed = auth.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
-                .anyMatch(a -> "ROLE_ADMIN".equalsIgnoreCase(a)
-                        || "ADMIN".equalsIgnoreCase(a)
-                        || "ROLE_MANAGER".equalsIgnoreCase(a)
+                .anyMatch(a -> "ROLE_MANAGER".equalsIgnoreCase(a)
                         || "MANAGER".equalsIgnoreCase(a));
         if (!allowed) {
-            throw new AccessDeniedException("Chỉ Admin và Manager mới được phép chỉnh sửa trạng thái (status) của ca làm việc");
+            throw new AccessDeniedException("Chỉ Manager mới được phép chỉnh sửa trạng thái (status) của ca làm việc");
         }
     }
 

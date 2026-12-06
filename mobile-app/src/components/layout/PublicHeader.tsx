@@ -13,7 +13,7 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { authService } from '../../services/authService';
 import { addToast } from '../common/Toast';
 import { RESORT_NAV_ITEMS, SectionId } from '../../data/webContent';
-import { PORTAL_HOME } from '../../navigation/portalConfig';
+import { portalHomeForRole } from '../../navigation/portalConfig';
 import { portalTypeForRole } from '../../utils/roles';
 import { COLORS, FONTS, RADIUS } from '../../utils/constants';
 
@@ -24,7 +24,7 @@ const LINE = 'rgba(23,71,81,0.08)';
 export function useAuthNavActions() {
   const nav = useNavigation<any>();
   const user = useAuthStore((st) => st.user);
-  const goPortal = () => nav.navigate('CustomerTabs', { screen: PORTAL_HOME[portalTypeForRole(user?.role)] });
+  const goPortal = () => nav.navigate('CustomerTabs', { screen: portalHomeForRole(user?.role) });
   const logout = async () => {
     await authService.logout();
     addToast('Đã đăng xuất thành công', 'info');

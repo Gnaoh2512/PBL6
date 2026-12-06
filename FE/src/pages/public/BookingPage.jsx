@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
-import { useSearchParams, Link } from "react-router-dom";
+import { useSearchParams, useNavigate, Link } from "react-router-dom";
 import Navbar from "../../components/layout/Navbar";
 import Footer from "../../components/layout/Footer";
 import Modal from "../../components/common/Modal";
 import VietQrPaymentModal from "../../components/payment/VietQrPaymentModal";
-import { apiCall, formatVND, getAuthUser } from "../../services/api";
+import { apiCall, formatVND } from "../../services/api";
+import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import DatePicker from "../../components/common/DatePicker";
 import SelectMenu from "../../components/common/SelectMenu";
@@ -25,6 +26,9 @@ const GUEST_OPTIONS = [1, 2, 3, 4, 5, 6].map((count) => ({ value: String(count),
 
 export default function BookingPage() {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { user: authUser, isAuthenticated, hasRole } = useAuth();
+  const isCustomer = isAuthenticated && hasRole(["CUSTOMER"]);
   const { addToast } = useToast();
 
   const queryRoomId = searchParams.get("roomId") || "";
@@ -46,10 +50,16 @@ export default function BookingPage() {
   const [checkOutDate, setCheckOutDate] = useState(() => queryCheckOut || getTomorrowStr());
   const [guestCount, setGuestCount] = useState(queryGuests);
 
-  const authUser = getAuthUser();
   const [fullName, setFullName] = useState(authUser?.fullName || "");
   const [phone, setPhone] = useState(authUser?.phone || "");
   const [email, setEmail] = useState(authUser?.email || "");
+
+  useEffect(() => {
+    if (!authUser) return;
+    setFullName((prev) => prev || authUser.fullName || "");
+    setPhone((prev) => prev || authUser.phone || "");
+    setEmail((prev) => prev || authUser.email || "");
+  }, [authUser]);
   const [nationality, setNationality] = useState("Việt Nam");
   const [idType, setIdType] = useState("CCCD");
   const [idNumber, setIdNumber] = useState("");
@@ -190,8 +200,32 @@ export default function BookingPage() {
     }, 3000);
   };
 
+  const buildReturnToBookingUrl = () => {
+    const params = new URLSearchParams();
+    if (selectedRoomId) params.set("roomId", String(selectedRoomId));
+    if (selectedRoomTypeId) params.set("roomTypeId", String(selectedRoomTypeId));
+    if (checkInDate) params.set("checkIn", checkInDate);
+    if (checkOutDate) params.set("checkOut", checkOutDate);
+    if (guestCount) params.set("guests", String(guestCount));
+    const qs = params.toString();
+    return qs ? `/booking?${qs}` : "/booking";
+  };
+
+  const redirectToLoginForBooking = () => {
+    addToast("Vui lòng đăng nhập tài khoản khách hàng để đặt phòng!", "warning");
+    navigate(`/login?redirect=${encodeURIComponent(buildReturnToBookingUrl())}`);
+  };
+
   const handleSubmitBooking = async (e) => {
     e.preventDefault();
+    if (!isAuthenticated) {
+      redirectToLoginForBooking();
+      return;
+    }
+    if (!isCustomer) {
+      addToast("Chỉ tài khoản khách hàng mới đặt phòng trực tuyến. Nhân viên/Quản lý vui lòng dùng mục Khách vãng lai.", "warning");
+      return;
+    }
     if (!selectedRoomId) {
       addToast("Vui lòng chọn phòng lưu trú!", "warning");
       return;
@@ -388,7 +422,7 @@ export default function BookingPage() {
                   </div>
                 </div>
                 <div className="hc-card-body">
-                  <form onSubmit={handleSubmitBooking}>
+                  <form onSubmit={handleSubmitBooking} noValidate={!isAuthenticated}>
                     <div className="bk-grid-2">
                       <div className="hc-form-group">
                         <label className="hc-label">
@@ -437,11 +471,33 @@ export default function BookingPage() {
                       ></textarea>
                     </div>
 
-                    <button type="submit" className="hc-btn hc-btn-primary hc-btn-lg bk-submit-btn" disabled={submitting}>
+                    {!isAuthenticated && (
+                      <div className="hc-alert hc-alert-info" role="status" style={{ marginBottom: "14px" }}>
+                        <i className="bi bi-info-circle-fill" style={{ marginRight: "8px" }}></i>
+                        Vui lòng đăng nhập tài khoản khách hàng để hoàn tất đặt phòng và theo dõi đơn trực tuyến. Sau khi đăng nhập, bạn sẽ quay lại đúng phòng đã chọn.
+                      </div>
+                    )}
+                    {isAuthenticated && !isCustomer && (
+                      <div className="hc-alert hc-alert-warning" role="status" style={{ marginBottom: "14px" }}>
+                        <i className="bi bi-exclamation-triangle-fill" style={{ marginRight: "8px" }}></i>
+                        Tài khoản nội bộ không thể đặt phòng trực tuyến tại đây. Lễ tân/Quản lý vui lòng dùng mục Khách vãng lai trong cổng vận hành.
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      className="hc-btn hc-btn-primary hc-btn-lg bk-submit-btn"
+                      disabled={submitting || (isAuthenticated && !isCustomer)}
+                    >
                       {submitting ? (
                         <>
                           <div className="hc-spinner bk-spinner-light"></div>
                           <span>Đang tạo đơn đặt phòng...</span>
+                        </>
+                      ) : !isAuthenticated ? (
+                        <>
+                          <i className="bi bi-box-arrow-in-right"></i>
+                          <span>Đăng nhập để Đặt phòng →</span>
                         </>
                       ) : (
                         <>
@@ -590,7 +646,7 @@ export default function BookingPage() {
           type="DEPOSIT"
           title="Thanh Toán Tiền Cọc Qua VietQR"
           qrInfo={bookingData.qrInfo}
-          redirectUrl={authUser ? `/guest/services?bookingCode=${bookingData.bookingCode}` : `/services?bookingCode=${bookingData.bookingCode}`}
+          redirectUrl={`/guest/services?bookingCode=${bookingData.bookingCode}`}
         />
       )}
 

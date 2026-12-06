@@ -43,8 +43,8 @@ const fmtStaff = (item: any) => {
 
 export default function StaffRoomsScreen() {
   const user = useAuthStore((st) => st.user);
-  const canEditRoom = hasRole(user?.role, ['ADMIN', 'MANAGER']);
-  const isFieldStaff = !hasRole(user?.role, ['RECEPTIONIST', 'MANAGER', 'ADMIN']);
+  const canEditRoom = hasRole(user?.role, ['MANAGER']);
+  const isFieldStaff = !hasRole(user?.role, ['RECEPTIONIST', 'MANAGER']);
   const [activeTab, setActiveTab] = useState(isFieldStaff ? 'CLEANING' : 'ROOMS');
   const [rooms, setRooms] = useState<any[]>([]);
   const [roomTypes, setRoomTypes] = useState<any[]>([]);

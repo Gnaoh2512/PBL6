@@ -30,7 +30,7 @@ public class ShiftGuard {
             return;
         }
         throw new IllegalArgumentException("Nhân viên " + staff.getFullName()
-                + " hiện không có trong lịch trực ca hiện tại! Chỉ quản lý hoặc quản trị viên mới có thể phân công ngoài ca.");
+                + " hiện không có trong lịch trực ca hiện tại! Chỉ quản lý mới có thể phân công ngoài ca.");
     }
 
     public static boolean canOverride(Account actor) {
@@ -38,6 +38,6 @@ public class ShiftGuard {
             return false;
         }
         String code = actor.getRole().getRoleCode().toUpperCase();
-        return code.equals("ROLE_ADMIN") || code.equals("ROLE_MANAGER") || code.equals("ADMIN") || code.equals("MANAGER");
+        return code.equals("ROLE_MANAGER") || code.equals("MANAGER");
     }
 }

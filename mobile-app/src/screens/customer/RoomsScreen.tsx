@@ -16,6 +16,7 @@ import { roomService } from '../../services/roomService';
 import { bookingService } from '../../services/bookingService';
 import { voucherService, VoucherResult } from '../../services/voucherService';
 import { useAuthStore } from '../../store/useAuthStore';
+import { normalizeRole } from '../../utils/roles';
 import { formatPrice } from '../../utils/priceUtils';
 import { GUEST_OPTIONS, ID_TYPE_OPTIONS, getRoomVisual } from '../../data/webContent';
 import { COLORS, FONTS, RADIUS } from '../../utils/constants';
@@ -130,6 +131,15 @@ export default function RoomsScreen() {
   };
 
   const handleSubmitBooking = async () => {
+    if (!user) {
+      addToast('Vui lòng đăng nhập tài khoản khách hàng để đặt phòng!', 'warning');
+      nav.navigate('Auth');
+      return;
+    }
+    if (normalizeRole(user.role) !== 'CUSTOMER') {
+      addToast('Chỉ tài khoản khách hàng mới có thể đặt phòng trực tuyến.', 'warning');
+      return;
+    }
     if (!selectedRoomId) { addToast('Vui lòng chọn phòng lưu trú!', 'warning'); return; }
     if (badRange) { addToast('Ngày trả phòng phải sau ngày nhận phòng!', 'error'); return; }
     if (!fullName.trim() || !phone.trim()) { addToast('Vui lòng điền họ tên và số điện thoại liên hệ!', 'warning'); return; }

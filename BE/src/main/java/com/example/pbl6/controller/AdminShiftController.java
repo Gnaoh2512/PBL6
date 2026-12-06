@@ -15,7 +15,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/admin/shifts")
 @RequiredArgsConstructor
-@PreAuthorize(Roles.ADMIN_MANAGER)
+@PreAuthorize(Roles.MANAGER_ONLY)
 public class AdminShiftController {
 
     private final ShiftService shiftService;

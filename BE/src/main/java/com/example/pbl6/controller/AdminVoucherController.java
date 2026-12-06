@@ -17,7 +17,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/admin/vouchers")
 @RequiredArgsConstructor
-@PreAuthorize(Roles.ADMIN_MANAGER)
+@PreAuthorize(Roles.MANAGER_ONLY)
 public class AdminVoucherController {
 
     private final VoucherService voucherService;

@@ -10,36 +10,36 @@ public final class Roles {
     private Roles() {
     }
 
-    /** Admin or manager */
-    public static final String ADMIN_MANAGER = "hasAnyRole('ADMIN', 'MANAGER')";
-
-    /** Admin only */
+    /** Admin only — system administration (accounts, audit logs) */
     public static final String ADMIN_ONLY = "hasRole('ADMIN')";
 
-    /** Any staff account */
-    public static final String ALL_STAFF = "hasAnyRole('ADMIN', 'HOUSEKEEPING', 'MAINTENANCE', 'MANAGER', 'RECEPTIONIST', 'SERVICE_STAFF')";
+    /** Manager only — hotel business management, catalog, scheduling, reports */
+    public static final String MANAGER_ONLY = "hasRole('MANAGER')";
 
-    /** Guest-facing endpoints (customer) plus admin */
-    public static final String CUSTOMER_OR_ADMIN = "hasAnyRole('ADMIN', 'CUSTOMER')";
+    /** Any operational staff account (excludes system ADMIN) */
+    public static final String ALL_STAFF = "hasAnyRole('HOUSEKEEPING', 'MAINTENANCE', 'MANAGER', 'RECEPTIONIST', 'SERVICE_STAFF')";
 
-    /** Equipment register: supervisors + maintenance */
-    public static final String EQUIPMENT_VIEW = "hasAnyRole('ADMIN', 'MAINTENANCE', 'MANAGER', 'RECEPTIONIST')";
+    /** Guest-facing endpoints (customer only) */
+    public static final String CUSTOMER_ONLY = "hasRole('CUSTOMER')";
 
-    /** Room cleaning: housekeeping + supervisors */
-    public static final String HOUSEKEEPING_DESK = "hasAnyRole('ADMIN', 'HOUSEKEEPING', 'MANAGER', 'RECEPTIONIST')";
+    /** Equipment register: operational supervisors + maintenance */
+    public static final String EQUIPMENT_VIEW = "hasAnyRole('MAINTENANCE', 'MANAGER', 'RECEPTIONIST')";
 
-    /** Completing / managing maintenance work: maintenance, manager, admin */
-    public static final String MAINTENANCE_DESK = "hasAnyRole('ADMIN', 'MAINTENANCE', 'MANAGER')";
+    /** Room cleaning: housekeeping + operational supervisors */
+    public static final String HOUSEKEEPING_DESK = "hasAnyRole('HOUSEKEEPING', 'MANAGER', 'RECEPTIONIST')";
 
-    /** Everyone except service staff: supervisors, housekeeping, maintenance (room list, maintenance requests — results scoped by StaffScope) */
-    public static final String OPERATIONS_STAFF = "hasAnyRole('ADMIN', 'HOUSEKEEPING', 'MAINTENANCE', 'MANAGER', 'RECEPTIONIST')";
+    /** Completing / managing maintenance work: maintenance + manager */
+    public static final String MAINTENANCE_DESK = "hasAnyRole('MAINTENANCE', 'MANAGER')";
 
-    /** Service requests: service staff + supervisors */
-    public static final String SERVICE_DESK = "hasAnyRole('ADMIN', 'MANAGER', 'RECEPTIONIST', 'SERVICE_STAFF')";
+    /** Operational staff excluding service staff: manager, receptionist, housekeeping, maintenance (scoped by StaffScope) */
+    public static final String OPERATIONS_STAFF = "hasAnyRole('HOUSEKEEPING', 'MAINTENANCE', 'MANAGER', 'RECEPTIONIST')";
+
+    /** Service requests: service staff + operational supervisors */
+    public static final String SERVICE_DESK = "hasAnyRole('MANAGER', 'RECEPTIONIST', 'SERVICE_STAFF')";
 
     /** Service staff only */
     public static final String SERVICE_STAFF_ONLY = "hasRole('SERVICE_STAFF')";
 
-    /** Front-desk supervisors: admin, manager, receptionist */
-    public static final String SUPERVISORS = "hasAnyRole('ADMIN', 'MANAGER', 'RECEPTIONIST')";
+    /** Front-desk operational supervisors: manager, receptionist */
+    public static final String SUPERVISORS = "hasAnyRole('MANAGER', 'RECEPTIONIST')";
 }

@@ -44,7 +44,7 @@ export default function AdminRoomsPage() {
   const { addToast } = useToast();
   const [confirm, confirmModal] = useConfirm();
   const { hasRole } = useAuth();
-  const canEditRoom = hasRole(["ADMIN", "MANAGER"]);
+  const canEditRoom = hasRole(["MANAGER"]);
 
   const [rooms, setRooms] = useState([]);
   const [roomTypes, setRoomTypes] = useState([]);

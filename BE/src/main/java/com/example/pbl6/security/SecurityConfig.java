@@ -69,6 +69,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/assistant/chat").permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/api/assistant/session").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/api/assistant/chat", "/api/assistant/session").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/public/bookings").authenticated()
                         .requestMatchers(
                                 "/api/auth/**",
                                 "/api/public/**",

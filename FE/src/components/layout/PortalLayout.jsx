@@ -16,28 +16,28 @@ const portalLinks = {
     { to: "/guest/profile", label: "Hồ sơ", icon: "bi-person-circle" },
   ],
   staff: [
-    { to: "/staff/overview", label: "Hôm nay", icon: "bi-grid", roles: ["ADMIN", "MANAGER", "RECEPTIONIST", "HOUSEKEEPING", "MAINTENANCE", "SERVICE_STAFF"] },
-    { to: "/staff/rooms", label: "Sơ đồ phòng", short: "Phòng", icon: "bi-door-open", roles: ["RECEPTIONIST", "HOUSEKEEPING", "MANAGER", "ADMIN"] },
-    { to: "/staff/bookings", label: "Đặt phòng", icon: "bi-calendar-check", roles: ["RECEPTIONIST", "MANAGER", "ADMIN"] },
-    { to: "/staff/walkin", label: "Khách vãng lai", short: "Vãng lai", icon: "bi-person-plus", roles: ["RECEPTIONIST", "MANAGER", "ADMIN"] },
-    { to: "/staff/shifts", label: "Ca thu ngân", short: "Thu ngân", icon: "bi-cash-coin", roles: ["RECEPTIONIST", "MANAGER", "ADMIN"] },
-    { to: "/staff/schedules", label: "Lịch làm việc của tôi", short: "Lịch làm", icon: "bi-calendar-week", roles: ["ADMIN", "MANAGER", "RECEPTIONIST", "HOUSEKEEPING", "SERVICE_STAFF", "MAINTENANCE"] },
-    { to: "/staff/requests", label: "Yêu cầu dịch vụ", short: "Yêu cầu", icon: "bi-bell", roles: ["SERVICE_STAFF", "RECEPTIONIST", "MANAGER", "ADMIN"] },
-    { to: "/staff/maintenance", label: "Bảo trì", icon: "bi-tools", roles: ["MAINTENANCE", "HOUSEKEEPING", "RECEPTIONIST", "MANAGER", "ADMIN"] },
+    { to: "/staff/overview", label: "Hôm nay", icon: "bi-grid", roles: ["MANAGER", "RECEPTIONIST", "HOUSEKEEPING", "MAINTENANCE", "SERVICE_STAFF"] },
+    { to: "/staff/rooms", label: "Sơ đồ phòng", short: "Phòng", icon: "bi-door-open", roles: ["RECEPTIONIST", "HOUSEKEEPING", "MANAGER"] },
+    { to: "/staff/bookings", label: "Đặt phòng", icon: "bi-calendar-check", roles: ["RECEPTIONIST", "MANAGER"] },
+    { to: "/staff/walkin", label: "Khách vãng lai", short: "Vãng lai", icon: "bi-person-plus", roles: ["RECEPTIONIST", "MANAGER"] },
+    { to: "/staff/shifts", label: "Ca thu ngân", short: "Thu ngân", icon: "bi-cash-coin", roles: ["RECEPTIONIST", "MANAGER"] },
+    { to: "/staff/schedules", label: "Lịch làm việc của tôi", short: "Lịch làm", icon: "bi-calendar-week", roles: ["MANAGER", "RECEPTIONIST", "HOUSEKEEPING", "SERVICE_STAFF", "MAINTENANCE"] },
+    { to: "/staff/requests", label: "Yêu cầu dịch vụ", short: "Yêu cầu", icon: "bi-bell", roles: ["SERVICE_STAFF", "RECEPTIONIST", "MANAGER"] },
+    { to: "/staff/maintenance", label: "Bảo trì", icon: "bi-tools", roles: ["MAINTENANCE", "HOUSEKEEPING", "RECEPTIONIST", "MANAGER"] },
     { to: "/staff/equipment", label: "Thiết bị & tài sản", short: "Thiết bị", icon: "bi-cpu", roles: ["RECEPTIONIST", "MAINTENANCE"] },
     { to: "/staff/profile", label: "Hồ sơ", icon: "bi-person-circle", roles: ["MANAGER", "RECEPTIONIST", "HOUSEKEEPING", "SERVICE_STAFF", "MAINTENANCE"] },
   ],
   admin: [
-    { to: "/admin/overview", label: "Tổng quan", icon: "bi-grid" },
-    { to: "/admin/reports", label: "Báo cáo", icon: "bi-bar-chart-line" },
-    { to: "/admin/history", label: "Lịch sử hoạt động", short: "Lịch sử", icon: "bi-clock-history", roles: ["ADMIN"] },
+    { to: "/admin/overview", label: "Tổng quan", icon: "bi-grid", roles: ["MANAGER"] },
+    { to: "/admin/reports", label: "Báo cáo", icon: "bi-bar-chart-line", roles: ["MANAGER"] },
     { to: "/admin/accounts", label: "Tài khoản", short: "Tài khoản", icon: "bi-people", roles: ["ADMIN"] },
-    { to: "/admin/rooms", label: "Phòng & hạng phòng", short: "Phòng", icon: "bi-door-closed" },
-    { to: "/admin/services", label: "Dịch vụ", icon: "bi-cup-hot" },
-    { to: "/admin/schedules", label: "Ca & lịch làm việc", short: "Ca & lịch", icon: "bi-calendar-week" },
-    { to: "/admin/vouchers", label: "Ưu đãi", icon: "bi-ticket-perforated" },
-    { to: "/admin/equipment", label: "Thiết bị & tài sản", short: "Thiết bị", icon: "bi-cpu" },
-    { to: "/admin/loyalty", label: "Hội viên & Loyalty", short: "Hội viên", icon: "bi-gem" },
+    { to: "/admin/history", label: "Lịch sử hoạt động", short: "Lịch sử", icon: "bi-clock-history", roles: ["ADMIN"] },
+    { to: "/admin/rooms", label: "Phòng & hạng phòng", short: "Phòng", icon: "bi-door-closed", roles: ["MANAGER"] },
+    { to: "/admin/services", label: "Dịch vụ", icon: "bi-cup-hot", roles: ["MANAGER"] },
+    { to: "/admin/schedules", label: "Ca & lịch làm việc", short: "Ca & lịch", icon: "bi-calendar-week", roles: ["MANAGER"] },
+    { to: "/admin/vouchers", label: "Ưu đãi", icon: "bi-ticket-perforated", roles: ["MANAGER"] },
+    { to: "/admin/equipment", label: "Thiết bị & tài sản", short: "Thiết bị", icon: "bi-cpu", roles: ["MANAGER"] },
+    { to: "/admin/loyalty", label: "Hội viên & Loyalty", short: "Hội viên", icon: "bi-gem", roles: ["MANAGER"] },
     { to: "/admin/profile", label: "Hồ sơ", icon: "bi-person-circle", roles: ["MANAGER"] },
   ],
 };
@@ -58,10 +58,10 @@ export default function PortalLayout({ type }) {
   const moreLinks = links.slice(TAB_SLOTS);
   const moreActive = moreLinks.some((link) => link.to === location.pathname);
   const switchTarget =
-    type === "admin"
+    type === "admin" && hasRole(["MANAGER"])
       ? { to: "/staff/overview", label: "Mở cổng nhân viên", icon: "bi-grid-3x3-gap" }
-      : type === "staff" && hasRole(["ADMIN", "MANAGER"])
-        ? { to: "/admin/overview", label: "Mở cổng quản trị", icon: "bi-shield-check" }
+      : type === "staff" && hasRole(["MANAGER"])
+        ? { to: "/admin/overview", label: "Mở cổng quản lý", icon: "bi-shield-check" }
         : null;
 
   useEffect(() => {
@@ -104,7 +104,7 @@ export default function PortalLayout({ type }) {
             </NavLink>
           ))}
         </nav>
-        {type === "admin" && (
+        {type === "admin" && hasRole(["MANAGER"]) && (
           <div className="portal-switch">
             <span>KHU VỰC NGHIỆP VỤ</span>
             <NavLink to="/staff/overview">
@@ -113,12 +113,12 @@ export default function PortalLayout({ type }) {
             </NavLink>
           </div>
         )}
-        {type === "staff" && hasRole(["ADMIN", "MANAGER"]) && (
+        {type === "staff" && hasRole(["MANAGER"]) && (
           <div className="portal-switch">
             <span>QUẢN LÝ</span>
             <NavLink to="/admin/overview">
               <i className="bi bi-shield-check" />
-              Mở cổng quản trị
+              Mở cổng quản lý
             </NavLink>
           </div>
         )}

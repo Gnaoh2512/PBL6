@@ -74,9 +74,9 @@ export default function AdminEquipmentPage({ embedded = false }) {
   const [confirm, confirmModal] = useConfirm();
   const { hasRole } = useAuth();
   // Manager/admin own the asset register; maintenance can edit details; receptionist can only read + change status
-  const canCreate = hasRole(["ADMIN", "MANAGER"]);
-  const canEdit = hasRole(["ADMIN", "MANAGER", "MAINTENANCE"]);
-  const canRetire = hasRole(["ADMIN", "MANAGER"]);
+  const canCreate = hasRole(["MANAGER"]);
+  const canEdit = hasRole(["MANAGER", "MAINTENANCE"]);
+  const canRetire = hasRole(["MANAGER"]);
   const [equipment, setEquipment] = useState([]);
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(true);

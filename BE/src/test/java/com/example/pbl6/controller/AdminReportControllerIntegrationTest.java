@@ -62,8 +62,9 @@ class AdminReportControllerIntegrationTest {
         mockMvc.perform(get("/api/admin/reports/summary"))
                 .andExpect(status().isUnauthorized());
 
-        // Non-management roles -> 403 Forbidden
+        // Non-manager roles (including system ADMIN) -> 403 Forbidden
         Map<String, String> forbiddenRoles = Map.of(
+                "admin", "ROLE_ADMIN",
                 "customer1", "ROLE_CUSTOMER",
                 "receptionist", "ROLE_RECEPTIONIST",
                 "housekeeper", "ROLE_HOUSEKEEPING",
@@ -87,11 +88,11 @@ class AdminReportControllerIntegrationTest {
                 .andExpect(jsonPath("$.data.kpis").exists())
                 .andExpect(jsonPath("$.data.operations.cashierShifts").exists());
 
-        // Admin -> 200 with MONTH granularity for > 31 days
+        // Manager -> 200 with MONTH granularity for > 31 days
         mockMvc.perform(get("/api/admin/reports/summary")
                         .param("from", "2026-01-01")
                         .param("to", "2026-03-31")
-                        .header("Authorization", "Bearer " + tokenFor("admin", "ROLE_ADMIN")))
+                        .header("Authorization", "Bearer " + tokenFor("manager", "ROLE_MANAGER")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.granularity").value("MONTH"))
                 .andExpect(jsonPath("$.data.revenueSeries.length()").value(3));

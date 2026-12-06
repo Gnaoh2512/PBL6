@@ -5,6 +5,7 @@ import com.example.pbl6.dto.booking.BookingCreateRequest;
 import com.example.pbl6.dto.booking.BookingDetailResponse;
 import com.example.pbl6.dto.booking.PaymentStatusResponse;
 import com.example.pbl6.dto.booking.SePayWebhookPayload;
+import com.example.pbl6.security.Roles;
 import com.example.pbl6.service.CustomerBookingService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -13,6 +14,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,9 +31,10 @@ public class PublicBookingController {
     private boolean simulateEnabled;
 
     /**
-     * Khách hàng đặt phòng trực tuyến & nhận mã VietQR nộp cọc
+     * Khách hàng đã đăng nhập (ROLE_CUSTOMER) đặt phòng trực tuyến & nhận mã VietQR nộp cọc
      */
     @PostMapping("/api/public/bookings")
+    @PreAuthorize(Roles.CUSTOMER_ONLY)
     public ResponseEntity<ApiResponse<BookingDetailResponse>> createBooking(
             @Valid @RequestBody BookingCreateRequest request,
             @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,

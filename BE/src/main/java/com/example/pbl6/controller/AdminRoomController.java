@@ -40,13 +40,13 @@ public class AdminRoomController {
     }
 
     @PostMapping("/rooms")
-    @PreAuthorize(Roles.ADMIN_MANAGER)
+    @PreAuthorize(Roles.MANAGER_ONLY)
     public ApiResponse<Room> createRoom(@Valid @RequestBody RoomRequest request) {
         return ApiResponse.ok("Room created successfully", roomAdminService.createRoom(request));
     }
 
     @PutMapping("/rooms/{id}")
-    @PreAuthorize(Roles.ADMIN_MANAGER)
+    @PreAuthorize(Roles.MANAGER_ONLY)
     public ApiResponse<Room> updateRoom(@PathVariable Integer id, @Valid @RequestBody RoomRequest request) {
         return ApiResponse.ok("Room updated successfully", roomAdminService.updateRoom(id, request));
     }
@@ -57,7 +57,7 @@ public class AdminRoomController {
      * và phòng chuyển sang CLEANING.
      */
     @PostMapping("/rooms/{roomId}/force-checkout")
-    @PreAuthorize(Roles.ADMIN_MANAGER)
+    @PreAuthorize(Roles.MANAGER_ONLY)
     public ApiResponse<LiveFolioResponse> forceCheckout(
             @PathVariable Integer roomId,
             @RequestBody(required = false) SettlementRequest request,
@@ -79,7 +79,7 @@ public class AdminRoomController {
         // Collect the full outstanding balance
         settlement.setAmount(null);
 
-        String username = authentication != null ? authentication.getName() : "admin";
+        String username = authentication != null ? authentication.getName() : "manager";
         LiveFolioResponse folio = billingService.settleCheckout(stay.getBooking().getBookingCode(), settlement, username);
         return ApiResponse.ok("Đã quyết toán và trả phòng cho khách. Phòng chuyển sang trạng thái dọn dẹp.", folio);
     }

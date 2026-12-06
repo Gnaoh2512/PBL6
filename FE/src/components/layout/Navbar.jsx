@@ -33,13 +33,15 @@ export default function Navbar({ variant, hideLinks = false, compact = false, bo
     return () => window.removeEventListener("keydown", onKey);
   }, [mobileOpen]);
 
-  const isStaff = hasRole(["RECEPTIONIST", "HOUSEKEEPING", "SERVICE_STAFF", "MAINTENANCE", "MANAGER", "ADMIN"]);
+  const isStaff = hasRole(["RECEPTIONIST", "HOUSEKEEPING", "SERVICE_STAFF", "MAINTENANCE", "MANAGER"]);
   const isAdmin = hasRole(["ADMIN", "MANAGER"]);
 
   const handlePortalNavigation = () => {
     if (hasRole(["CUSTOMER"])) {
       navigate("/guest");
-    } else if (hasRole(["MANAGER", "ADMIN"])) {
+    } else if (hasRole(["ADMIN"])) {
+      navigate("/admin/accounts");
+    } else if (hasRole(["MANAGER"])) {
       navigate("/admin/overview");
     } else {
       navigate("/staff");
