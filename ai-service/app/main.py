@@ -75,6 +75,8 @@ def create_app(settings: Settings | None = None, *, faq=None) -> FastAPI:
                 if settings.gemini_transient_retries:
                     gemini_kwargs["transient_retries"] = settings.gemini_transient_retries
                     gemini_kwargs["retry_backoff_ms"] = settings.gemini_retry_backoff_ms
+                if settings.gemini_local_token_estimate:
+                    gemini_kwargs["local_token_estimate"] = True
                 provider = Gemini(
                     settings.gemini_key.get_secret_value(),
                     settings.gemini_model,
@@ -95,6 +97,7 @@ def create_app(settings: Settings | None = None, *, faq=None) -> FastAPI:
                     settings.corpus_mode,
                     verification_gate=gate,
                     grounding_config=settings.grounding,
+                    faq_cache_ttl_s=settings.faq_cache_ttl_s,
                 )
             except (DependencyError, IndexingError, OSError, ValueError):
                 state["faq"] = None

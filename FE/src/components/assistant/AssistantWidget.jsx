@@ -21,6 +21,7 @@ const ASSISTANT_ERROR_MESSAGES = {
   DATA_UNAVAILABLE: 'Kho dữ liệu trợ lý chưa sẵn sàng. Kiểm tra index và nguồn tri thức đã được nạp.',
   AI_PROTOCOL_ERROR: 'Spring Boot và AI Service đang không tương thích về hợp đồng phản hồi.',
   DEADLINE_EXCEEDED: 'Trợ lý AI mất quá nhiều thời gian để phản hồi. Hãy thử lại.',
+  RATE_LIMITED: 'Bạn gửi câu hỏi quá nhanh. Vui lòng chờ vài giây rồi thử lại.',
   FORBIDDEN: 'Nguồn website hiện tại chưa được cho phép trong assistant.origins của backend.',
 };
 

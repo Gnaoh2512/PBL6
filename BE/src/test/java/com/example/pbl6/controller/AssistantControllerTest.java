@@ -70,4 +70,21 @@ class AssistantControllerTest {
         mvc.perform(post("/api/assistant/chat").header("Origin", "http://localhost:3000").contentType(MediaType.APPLICATION_JSON).content(body("").replace("null", "\""+UUID.randomUUID()+"\""))).andExpect(status().isNotFound());
         verifyNoInteractions(client);
     }
+    @Test void rateLimiterReturns429WithRetryableTrue() throws Exception {
+        MockEnvironment env = new MockEnvironment(); env.setActiveProfiles("local");
+        var config = new AssistantConfig(true, "demo_synthetic", "service-test", "http://127.0.0.1:8006", "http://localhost:3000", env);
+        var limitedMvc = MockMvcBuilders.standaloneSetup(
+            new AssistantController(config, new AssistantSessions(), new AssistantOrchestrator(config, client, null), new AssistantRateLimiter(2))
+        ).build();
+        for (int i = 0; i < 2; i++) {
+            String payload = "{\"conversationId\":null,\"clientMessageId\":\"" + UUID.randomUUID() + "\",\"message\":\"wifi\"}";
+            limitedMvc.perform(post("/api/assistant/chat").header("Origin", "http://localhost:3000").contentType(MediaType.APPLICATION_JSON).content(payload))
+                .andExpect(status().isOk());
+        }
+        String third = "{\"conversationId\":null,\"clientMessageId\":\"" + UUID.randomUUID() + "\",\"message\":\"wifi\"}";
+        limitedMvc.perform(post("/api/assistant/chat").header("Origin", "http://localhost:3000").contentType(MediaType.APPLICATION_JSON).content(third))
+            .andExpect(status().isTooManyRequests())
+            .andExpect(jsonPath("$.data.code").value("RATE_LIMITED"))
+            .andExpect(jsonPath("$.data.retryable").value(true));
+    }
 }

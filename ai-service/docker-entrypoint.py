@@ -36,6 +36,8 @@ def build_release_env(metadata: dict[str, str | list[str]]) -> dict[str, str]:
         "AI_RETRIEVAL_MODE": "bm25",
         "AI_INDEX_PATH": str(metadata["snapshot_path"]),
         "AI_GROUNDING": json.dumps(grounding, separators=(",", ":"), ensure_ascii=False),
+        "GEMINI_LOCAL_TOKEN_ESTIMATE": "true",
+        "AI_FAQ_CACHE_TTL_S": "300",
     }
 
 
