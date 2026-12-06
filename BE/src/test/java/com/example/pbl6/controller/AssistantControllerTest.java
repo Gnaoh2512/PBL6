@@ -29,11 +29,32 @@ class AssistantControllerTest {
     String body(String extra) { return "{\"conversationId\":null,\"clientMessageId\":\""+messageId+"\",\"message\":\"wifi\""+extra+"}"; }
     @Test void guestCanAskAndRetryWithoutDuplicatingProvider() throws Exception {
         var result = mvc.perform(post("/api/assistant/chat").header("Origin", "http://localhost:3000").contentType(MediaType.APPLICATION_JSON).content(body("")))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("answered")).andReturn();
+            .andExpect(status().isOk())
+            .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("SameSite=Lax")))
+            .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Secure"))))
+            .andExpect(jsonPath("$.data.status").value("answered")).andReturn();
         Cookie cookie = result.getResponse().getCookie("assistant_session");
         mvc.perform(post("/api/assistant/chat").cookie(cookie).header("Origin", "http://localhost:3000").contentType(MediaType.APPLICATION_JSON).content(body(""))).andExpect(status().isOk());
         verify(client, times(1)).turn(anyMap(), anyString());
         mvc.perform(delete("/api/assistant/session").cookie(cookie).header("Origin", "http://localhost:3000")).andExpect(status().isNoContent());
+    }
+    @Test void productionHttpsUsesSecureSameSiteNoneCookieForCrossSiteOrigins() throws Exception {
+        MockEnvironment prodEnv = new MockEnvironment();
+        var prodConfig = new AssistantConfig(true, "production", "service-test", "https://ai.example.up.railway.app", "https://hotel.vercel.app", prodEnv);
+        var prodClient = mock(AssistantClient.class);
+        when(prodClient.turn(anyMap(), anyString())).thenReturn(Map.of("status", "answered", "answer", "ok", "citations", List.of(), "cards", List.of(), "actions", List.of(), "missingFields", List.of(), "corpusMode", "production"));
+        var prodMvc = MockMvcBuilders.standaloneSetup(new AssistantController(prodConfig, new AssistantSessions(), prodClient)).build();
+
+        var result = prodMvc.perform(post("/api/assistant/chat").header("Origin", "https://hotel.vercel.app").contentType(MediaType.APPLICATION_JSON).content(body("")))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("Secure")))
+            .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("SameSite=None")))
+            .andReturn();
+        Cookie cookie = result.getResponse().getCookie("assistant_session");
+        prodMvc.perform(delete("/api/assistant/session").cookie(cookie).header("Origin", "https://hotel.vercel.app"))
+            .andExpect(status().isNoContent())
+            .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("Secure")))
+            .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("SameSite=None")));
     }
     @Test void originJwtIdentityAndPayloadAreRejected() throws Exception {
         mvc.perform(post("/api/assistant/chat").contentType(MediaType.APPLICATION_JSON).content(body(""))).andExpect(status().isForbidden());

@@ -44,7 +44,7 @@ public class AssistantController {
     }
     private String setCookie(String value, long seconds) {
         return ResponseCookie.from("assistant_session", value).httpOnly(true).secure(config.secureCookie)
-                .sameSite("Lax").path("/api/assistant").maxAge(seconds).build().toString();
+                .sameSite(config.secureCookie ? "None" : "Lax").path("/api/assistant").maxAge(seconds).build().toString();
     }
     private static String hash(String value) {
         try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8))); }
