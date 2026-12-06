@@ -59,3 +59,11 @@ def test_apply_release_defaults_preserves_explicit_overrides_and_hybrid_mode(tmp
     hybrid = ENTRYPOINT.apply_release_defaults({"AI_RETRIEVAL_MODE": "hybrid"}, metadata_path=meta)
     assert "AI_INDEX_PATH" not in hybrid
     assert "AI_GROUNDING" not in hybrid
+
+
+def test_build_uvicorn_args_uses_factory_and_railway_port():
+    args = ENTRYPOINT.build_uvicorn_args({"PORT": "9123"})
+    assert "app.main:create_app" in args
+    assert "--factory" in args
+    assert "--host" in args and "0.0.0.0" in args
+    assert "--port" in args and "9123" in args

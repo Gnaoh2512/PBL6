@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Azure Bay Hotel — Hướng dẫn Triển khai Production (Vercel + Railway)</title>
+  <style>
+    :root {
+      --bg: #f6fafb;
+      --surface: #ffffff;
+      --surface-alt: #edf5f7;
+      --border: #d4e4e8;
+      --text: #152b33;
+      --text-muted: #4b6873;
+      --primary: #1b5c69;
+      --primary-light: #247280;
+      --primary-soft: #e3f1f4;
+      --accent: #c9861f;
+      --accent-soft: #fff6e5;
+      --ok: #1b7a4b;
+      --ok-soft: #e6f6ee;
+      --warn: #9a5b08;
+      --warn-soft: #fef4e3;
+      --danger: #a52834;
+      --danger-soft: #fcecee;
+      --code-bg: #132229;
+      --code-text: #e7f3f6;
+      --shadow: 0 6px 24px rgba(15, 48, 58, 0.07);
+      --radius: 10px;
+      --sidebar-w: 280px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1a1f;
+      --surface: #15242b;
+      --surface-alt: #1b2f38;
+      --border: #26404c;
+      --text: #e7f2f5;
+      --text-muted: #9ab5bf;
+      --primary: #4db3c7;
+      --primary-light: #6cc5d6;
+      --primary-soft: rgba(77, 179, 199, 0.14);
+      --accent: #e8aa46;
+      --accent-soft: rgba(232, 170, 70, 0.14);
+      --ok: #55d191;
+      --ok-soft: rgba(85, 209, 145, 0.14);
+      --warn: #f0b44c;
+      --warn-soft: rgba(240, 180, 76, 0.14);
+      --danger: #f27480;
+      --danger-soft: rgba(242, 116, 128, 0.14);
+      --code-bg: #0a1216;
+      --code-text: #dceef2;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.68;
+    }
+
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 24px;
+      background: linear-gradient(135deg, #14454f 0%, #226b79 100%);
+      color: #ffffff;
+      box-shadow: 0 2px 14px rgba(10, 36, 44, 0.22);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 0.5px;
+    }
+    .brand-title { font-weight: 700; font-size: 16px; line-height: 1.25; }
+    .brand-sub { font-size: 12px; opacity: 0.85; }
+    .topbar-actions { display: flex; align-items: center; gap: 10px; }
+    .btn-ghost {
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn-ghost:hover { background: rgba(255, 255, 255, 0.22); }
+    .menu-toggle { display: none; }
+
+    /* Layout */
+    .layout {
+      display: flex;
+      max-width: 1420px;
+      margin: 0 auto;
+      min-height: calc(100vh - 64px);
+    }
+
+    /* Sidebar TOC */
+    .sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      position: sticky;
+      top: 64px;
+      height: calc(100vh - 64px);
+      overflow-y: auto;
+      padding: 20px 16px 32px;
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .toc-heading {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin: 14px 10px 8px;
+    }
+    .toc-list { list-style: none; margin: 0; padding: 0; }
+    .toc-list li { margin: 2px 0; }
+    .toc-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+    }
+    .toc-link:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+      text-decoration: none;
+    }
+    .toc-link.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .toc-num {
+      display: inline-grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--surface-alt);
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .toc-link.active .toc-num {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    /* Main Content */
+    .content {
+      flex: 1;
+      min-width: 0;
+      padding: 28px 36px 72px;
+    }
+
+    /* Hero */
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px 30px;
+      box-shadow: var(--shadow);
+      margin-bottom: 28px;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: 27px;
+      line-height: 1.25;
+      letter-spacing: -0.01em;
+    }
+    .hero p { margin: 0 0 18px; color: var(--text-muted); max-width: 820px; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid transparent;
+    }
+    .pill.ok { background: var(--ok-soft); color: var(--ok); }
+    .pill.warn { background: var(--warn-soft); color: var(--warn); }
+    .pill.accent { background: var(--accent-soft); color: var(--accent); }
+
+    /* Sections */
+    section.doc-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 26px 30px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 82px;
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-badge {
+      display: inline-grid;
+      place-items: center;
+      min-width: 34px;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 9px;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .section-header h2 { margin: 0; font-size: 20px; line-height: 1.3; }
+    .section-desc { font-size: 13.5px; color: var(--text-muted); margin: 2px 0 0; }
+
+    h3 {
+      margin: 22px 0 10px;
+      font-size: 16px;
+      color: var(--primary);
+    }
+    p { margin: 0 0 12px; }
+    ul, ol { margin: 0 0 14px; padding-left: 22px; }
+    li { margin: 5px 0; }
+
+    /* Callouts */
+    .callout {
+      border-left: 4px solid var(--primary);
+      background: var(--primary-soft);
+      padding: 13px 16px;
+      border-radius: 0 10px 10px 0;
+      margin: 14px 0;
+      font-size: 14px;
+    }
+    .callout.ok { border-left-color: var(--ok); background: var(--ok-soft); }
+    .callout.warn { border-left-color: var(--warn); background: var(--warn-soft); }
+    .callout.danger { border-left-color: var(--danger); background: var(--danger-soft); }
+    .callout strong { display: block; margin-bottom: 3px; }
+
+    /* Cards Grid */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
+    .card {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .card-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; color: var(--text); }
+    .card-meta { font-size: 12.5px; color: var(--text-muted); }
+
+    /* Architecture Diagram */
+    .arch-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin: 16px 0;
+      overflow-x: auto;
+    }
+    .arch-flow {
+      display: flex;
+      align-items: stretch;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 720px;
+    }
+    .arch-node {
+      flex: 1;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      text-align: center;
+    }
+    .arch-node.highlight { border-color: var(--primary); }
+    .arch-node .node-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+    .arch-node .node-name { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+    .arch-node .node-sub { font-size: 12px; color: var(--text-muted); line-height: 1.45; }
+    .arch-arrow {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--primary);
+      min-width: 72px;
+      text-align: center;
+    }
+    .arch-arrow span.sym { font-size: 18px; line-height: 1; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin: 14px 0; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td {
+      text-align: left;
+      padding: 10px 13px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--text-muted);
+    }
+    tr:last-child td { border-bottom: none; }
+    .req-badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .req-yes { background: var(--danger-soft); color: var(--danger); }
+    .req-opt { background: var(--surface-alt); color: var(--text-muted); border: 1px solid var(--border); }
+    .req-sec { background: var(--warn-soft); color: var(--warn); }
+
+    /* Inline code & Code blocks */
+    code {
+      font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      font-size: 12.8px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 5px;
+      color: var(--primary);
+    }
+    .code-block {
+      position: relative;
+      background: var(--code-bg);
+      color: var(--code-text);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin: 12px 0 16px;
+      overflow-x: auto;
+      font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .code-block pre { margin: 0; white-space: pre; }
+    .code-block code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: inherit;
+      font-size: inherit;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 9px;
+      right: 10px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #e7f3f6;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 6px;
+      padding: 4px 9px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.24); }
+
+    /* Interactive checklist */
+    .checklist { list-style: none; padding: 0; margin: 12px 0; }
+    .checklist li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 12px;
+      margin: 6px 0;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface-alt);
+    }
+    .checklist input[type="checkbox"] {
+      margin-top: 3px;
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .checklist label { cursor: pointer; flex: 1; font-size: 14px; }
+    .checklist li.checked { opacity: 0.72; }
+    .checklist li.checked label { text-decoration: line-through; }
+
+    /* Footer */
+    .doc-footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 1040px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 860px) {
+      .menu-toggle { display: inline-flex; }
+      .sidebar {
+        position: fixed;
+        left: -100%;
+        top: 62px;
+        z-index: 95;
+        width: 285px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+        transition: left 0.2s ease;
+      }
+      .sidebar.open { left: 0; }
+      .content { padding: 18px 16px 56px; }
+      section.doc-section, .hero { padding: 20px 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">AB</div>
+      <div>
+        <div class="brand-title">Azure Bay Resort — Cẩm nang Deploy Production</div>
+        <div class="brand-sub">Vercel (FE) · Railway (Spring Boot + MySQL + AI Service) · Expo Mobile</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn-ghost menu-toggle" id="menuToggle" type="button">☰ Mục lục</button>
+      <button class="btn-ghost" id="themeToggle" type="button">🌙 Giao diện tối</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="Mục lục tài liệu">
+      <div class="toc-heading">Tổng quan &amp; Chuẩn bị</div>
+      <ul class="toc-list">
+        <li><a class="toc-link active" href="#sec-overview"><span class="toc-num">1</span>Kiến trúc triển khai</a></li>
+        <li><a class="toc-link" href="#sec-preflight"><span class="toc-num">2</span>Chuẩn bị &amp; Bảo mật</a></li>
+      </ul>
+      <div class="toc-heading">Triển khai từng dịch vụ</div>
+      <ul class="toc-list">
+        <li><a class="toc-link" href="#sec-mysql"><span class="toc-num">3</span>Railway MySQL (Private)</a></li>
+        <li><a class="toc-link" href="#sec-ai"><span class="toc-num">4</span>Railway AI Service (BM25)</a></li>
+        <li><a class="toc-link" href="#sec-be"><span class="toc-num">5</span>Railway Spring Boot BE</a></li>
+        <li><a class="toc-link" href="#sec-fe"><span class="toc-num">6</span>Vercel Frontend Web</a></li>
+        <li><a class="toc-link" href="#sec-mobile-local"><span class="toc-num">7</span>Mobile App &amp; Chạy Local</a></li>
+      </ul>
+      <div class="toc-heading">Kiểm chứng &amp; Vận hành</div>
+      <ul class="toc-list">
+        <li><a class="toc-link" href="#sec-smoke"><span class="toc-num">8</span>Checklist Smoke Test</a></li>
+        <li><a class="toc-link" href="#sec-troubleshoot"><span class="toc-num">9</span>Xử lý sự cố nhanh</a></li>
+      </ul>
+    </aside>
+
+    <main class="content">
+      <div class="hero">
+        <h1>Hướng dẫn Triển khai Hệ thống Quản lý Khách sạn Azure Bay</h1>
+        <p>
+          Tài liệu tổng quan và hướng dẫn từng bước để đưa trọn bộ hệ thống gồm <strong>Frontend React/Vite (Vercel)</strong>,
+          <strong>Backend Spring Boot (Railway)</strong>, <strong>MySQL (Railway Private Network)</strong> và
+          <strong>Trợ lý AI FastAPI/Gemini (Railway Docker)</strong> lên môi trường Production an toàn, đồng bộ và có thể kiểm chứng ngay.
+        </p>
+        <div class="pill-row">
+          <span class="pill">Thứ tự chuẩn: MySQL → AI Service → Spring BE → Vercel FE</span>
+          <span class="pill ok">AI: Production BM25 · 14 tài liệu · 59 chunks · 49 facts</span>
+          <span class="pill accent">Cross-site Cookie: HttpOnly · Secure · SameSite=None</span>
+          <span class="pill warn">Không commit .env / secrets lên Git</span>
+        </div>
+      </div>
+
+      <!-- SECTION 1 -->
+      <section class="doc-section" id="sec-overview">
+        <div class="section-header">
+          <span class="section-badge">01</span>
+          <div>
+            <h2>Tổng quan &amp; Kiến trúc triển khai</h2>
+            <p class="section-desc">Phân tách ranh giới dịch vụ, giao thức mạng và quyền sở hữu dữ liệu trên Production.</p>
+          </div>
+        </div>
+
+        <div class="arch-box">
+          <div class="arch-flow">
+            <div class="arch-node">
+              <span class="node-tag">Vercel · HTTPS</span>
+              <div class="node-name">Frontend (FE/)</div>
+              <div class="node-sub">React + Vite SPA<br /><code>*.vercel.app</code><br />Gửi JWT + Cookie <code>include</code></div>
+            </div>
+            <div class="arch-arrow">
+              <span class="sym">⇄</span>
+              HTTPS + SSE<br />Origin allowlist
+            </div>
+            <div class="arch-node highlight">
+              <span class="node-tag">Railway · HTTPS</span>
+              <div class="node-name">Spring Boot (BE/)</div>
+              <div class="node-sub">Auth · Business · Broker<br /><code>*.up.railway.app</code><br />Cookie <code>SameSite=None</code></div>
+            </div>
+            <div class="arch-arrow">
+              <span class="sym">⇄</span>
+              HTTPS +<br />Service Token
+            </div>
+            <div class="arch-node highlight">
+              <span class="node-tag">Railway Docker</span>
+              <div class="node-name">AI Service (ai-service/)</div>
+              <div class="node-sub">FastAPI · BM25 · Gate<br />Không nối MySQL<br />Không nhận JWT khách</div>
+            </div>
+            <div class="arch-arrow">
+              <span class="sym">⇄</span>
+              HTTPS REST
+            </div>
+            <div class="arch-node">
+              <span class="node-tag">Google API</span>
+              <div class="node-name">Gemini Flash</div>
+              <div class="node-sub"><code>gemini-3.6-flash</code><br />Proposal &amp; Synthesis<br />Timeout &amp; Retry giới hạn</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-4">
+          <div class="card">
+            <div class="card-title">1. MySQL (Railway)</div>
+            <div class="card-meta">Chạy trên <strong>Private Network</strong> nội bộ Railway. Chỉ Spring BE truy cập qua biến tham chiếu <code>${{MySQL.*}}</code>.</div>
+          </div>
+          <div class="card">
+            <div class="card-title">2. Spring Boot (BE/)</div>
+            <div class="card-meta">Sở hữu JWT, phân quyền, phòng, giá, booking, SSE notifications và gọi tool chỉ đọc cho AI qua <code>AssistantToolBroker</code>.</div>
+          </div>
+          <div class="card">
+            <div class="card-title">3. AI Service (ai-service/)</div>
+            <div class="card-meta">Đóng gói bằng <code>Dockerfile</code>, tự build và verify BM25 snapshot + catalog production ngay khi build image.</div>
+          </div>
+          <div class="card">
+            <div class="card-title">4. Web FE &amp; Mobile</div>
+            <div class="card-meta">Web deploy trên Vercel (<code>FE/vercel.json</code>). Mobile Expo trỏ trực tiếp sang domain HTTPS của Railway BE.</div>
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>Nguyên tắc bảo mật cốt lõi giữa BE và AI</strong>
+          <code>ai-service</code> tuyệt đối không kết nối MySQL và không bao giờ nhận JWT của khách hàng. Mọi lượt chat đi qua
+          <code>BE (/api/assistant/chat)</code> → xác thực <code>Origin</code> &amp; JWT tại Spring → gọi sang AI bằng
+          <code>AI_SERVICE_AUTH_TOKEN</code> nội bộ qua <strong>HTTPS</strong>.
+        </div>
+      </section>
+
+      <!-- SECTION 2 -->
+      <section class="doc-section" id="sec-preflight">
+        <div class="section-header">
+          <span class="section-badge">02</span>
+          <div>
+            <h2>Chuẩn bị trước khi Deploy (Pre-flight &amp; Bảo mật)</h2>
+            <p class="section-desc">Thực hiện đầy đủ 4 bước chuẩn bị dưới đây trước khi tạo dịch vụ trên Railway/Vercel.</p>
+          </div>
+        </div>
+
+        <div class="callout danger">
+          <strong>Cảnh báo bảo mật quan trọng về khóa Firebase &amp; file .env</strong>
+          File <code>BE/.env</code> đã được gỡ khỏi Git ở nhánh mới (<code>git rm --cached BE/.env</code>), nhưng khóa Service Account Firebase từng tồn tại trong lịch sử commit cũ. Trước khi đưa lên Production, hãy vào <strong>Google Cloud Console → IAM &amp; Admin → Service Accounts → Keys</strong> để vô hiệu hóa khóa cũ và tạo khóa JSON mới rồi mã hóa Base64.
+        </div>
+
+        <h3>2.1. Sinh các khóa bí mật mới cho môi trường Production</h3>
+        <p>Chạy 2 lệnh sau trên máy (Node.js) để tạo <code>JWT_SECRET</code> và <code>AI_SERVICE_AUTH_TOKEN</code> riêng cho Production (không dùng lại giá trị dev):</p>
+        <div class="code-block">
+          <button class="copy-btn" type="button">Sao chép</button>
+          <pre><code># 1. Tạo JWT_SECRET (64 ký tự hex)
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+
+# 2. Tạo AI_SERVICE_AUTH_TOKEN (dùng chung giữa Railway BE và Railway AI Service)
+node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"</code></pre>
+        </div>
+
+        <h3>2.2. Mã hóa Base64 file Firebase Service Account (nếu bật Push Notification)</h3>
+        <div class="code-block">
+          <button class="copy-btn" type="button">Sao chép</button>
+          <pre><code># PowerShell — xuất chuỗi 1 dòng để dán vào FIREBASE_CREDENTIALS_BASE64 trên Railway
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("path\to\firebase-adminsdk.json"))</code></pre>
+        </div>
+
+        <h3>2.3. Kiểm tra nhánh nguồn sẵn sàng</h3>
+        <ul>
+          <li>Merge nhánh <code>fix/env-fe-credentials-mobile-ts</code> vào <code>main</code> để có đủ: <code>ai-service/Dockerfile</code>, <code>ai-service/docker-entrypoint.py</code>, cookie <code>SameSite=None; Secure</code> tại BE và <code>credentials: 'include'</code> tại FE.</li>
+          <li>Xác nhận <code>GEMINI_API_KEY</code> còn hạn mức (quota) cho model <code>gemini-3.6-flash</code>.</li>
+        </ul>
+      </section>
+
+      <!-- SECTION 3 -->
+      <section class="doc-section" id="sec-mysql">
+        <div class="section-header">
+          <span class="section-badge">03</span>
+          <div>
+            <h2>Bước 1 — Khởi tạo Railway MySQL (Private Network)</h2>
+            <p class="section-desc">Tạo cơ sở dữ liệu MySQL nội bộ làm nền cho Spring Boot Backend.</p>
+          </div>
+        </div>
+
+        <ol>
+          <li>Tạo một Project mới trên <strong>Railway</strong> (ví dụ: <code>azure-bay-production</code>).</li>
+          <li>Chọn <strong>+ New → Database → Add MySQL</strong>. Đặt tên service là <code>MySQL</code> để khớp biến tham chiếu.</li>
+          <li><strong>Không bật Public TCP Proxy</strong> nếu không thật sự cần truy cập từ bên ngoài; giữ database trên <strong>Railway Private Network</strong>.</li>
+          <li>Khi Spring Boot kết nối lần đầu với <code>JPA_DDL_AUTO=update</code>, Hibernate tự tạo schema bảng còn thiếu và <code>DataInitializer</code> tự nạp các tài khoản/hạng phòng mẫu khi bảng tài khoản trống.</li>
+        </ol>
+
+        <div class="callout warn">
+          <strong>Lưu ý khi nạp dữ liệu mẫu (<code>dummy_data.sql</code>)</strong>
+          Nếu muốn nạp trọn bộ dữ liệu demo của môn học (3 hạng phòng, 15 dịch vụ, tài khoản mẫu mật khẩu <code>123456</code>), chỉ mở tạm Public Networking để chạy <code>schema_v4_clean.sql</code> + <code>dummy_data.sql</code> rồi tắt lại ngay sau khi import xong.
+        </div>
+      </section>
+
+      <!-- SECTION 4 -->
+      <section class="doc-section" id="sec-ai">
+        <div class="section-header">
+          <span class="section-badge">04</span>
+          <div>
+            <h2>Bước 2 — Deploy AI Service lên Railway (<code>/ai-service</code>)</h2>
+            <p class="section-desc">Deploy dịch vụ FastAPI bằng Dockerfile có sẵn, chế độ Production + BM25 không cần Qdrant.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Cấu hình Service trên Railway</div>
+            <div class="card-meta">
+              • <strong>Source</strong>: Import cùng GitHub repo (nhánh <code>main</code>)<br />
+              • <strong>Root Directory</strong>: <code>/ai-service</code><br />
+              • <strong>Builder</strong>: Tự động nhận <code>ai-service/Dockerfile</code><br />
+              • <strong>Public Networking</strong>: Bật <strong>Generate Domain</strong> (HTTPS)<br />
+              • <strong>Healthcheck Path</strong>: <code>/health</code> (hoặc <code>/ready</code> sau khi đã nhập đủ biến)
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Cơ chế đóng gói trong Dockerfile</div>
+            <div class="card-meta">
+              • Dùng <code>python:3.13-slim</code>, chạy dưới user non-root <code>appuser</code>.<br />
+              • Ngay lúc build image, tự chạy <code>docker-entrypoint.py --build-release</code> để build + kiểm tra SHA-256 cho 14 tài liệu đã duyệt (59 chunks, 49 facts).<br />
+              • Lúc container chạy, tự nạp <code>AI_INDEX_PATH</code> &amp; <code>AI_GROUNDING</code> đã verify và lắng nghe <code>0.0.0.0:$PORT</code> qua <code>app.main:create_app --factory</code>.
+            </div>
+          </div>
+        </div>
+
+        <h3>4.1. Bảng biến môi trường cho Railway AI Service</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Biến môi trường</th>
+                <th>Mức độ</th>
+                <th>Giá trị khuyến nghị</th>
+                <th>Giải thích</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>AI_CORPUS_MODE</code></td>
+                <td><span class="req-badge req-yes">Bắt buộc</span></td>
+                <td><code>production</code></td>
+                <td>Chế độ tri thức production đã duyệt (14 tài liệu Azure Bay).</td>
+              </tr>
+              <tr>
+                <td><code>AI_RETRIEVAL_MODE</code></td>
+                <td><span class="req-badge req-yes">Bắt buộc</span></td>
+                <td><code>bm25</code></td>
+                <td>Chạy SQLite FTS5 có sẵn trong image — không cần dựng thêm container Qdrant.</td>
+              </tr>
+              <tr>
+                <td><code>AI_SERVICE_AUTH_TOKEN</code></td>
+                <td><span class="req-badge req-sec">Bí mật</span></td>
+                <td><code>&lt;token-ngẫu-nhiên-32B&gt;</code></td>
+                <td>Phải khớp 100% với <code>AI_SERVICE_AUTH_TOKEN</code> của Railway Spring BE.</td>
+              </tr>
+              <tr>
+                <td><code>GEMINI_API_KEY</code></td>
+                <td><span class="req-badge req-sec">Bí mật</span></td>
+                <td><code>&lt;khóa-Gemini-API&gt;</code></td>
+                <td>API key gọi Gemini REST cho probe, proposal và tổng hợp câu trả lời.</td>
+              </tr>
+              <tr>
+                <td><code>GEMINI_MODEL</code></td>
+                <td><span class="req-badge req-yes">Bắt buộc</span></td>
+                <td><code>gemini-3.6-flash</code></td>
+                <td>Model đã được smoke test live pass probe và chat đa lượt.</td>
+              </tr>
+              <tr>
+                <td><code>GEMINI_THINKING_LEVEL</code></td>
+                <td><span class="req-badge req-opt">Khuyên dùng</span></td>
+                <td><code>MINIMAL</code></td>
+                <td>Giữ độ trễ thấp (ổn định dưới ngân sách phản hồi của Spring).</td>
+              </tr>
+              <tr>
+                <td><code>GEMINI_TRANSIENT_RETRIES</code></td>
+                <td><span class="req-badge req-opt">Khuyên dùng</span></td>
+                <td><code>1</code></td>
+                <td>Tự thử lại tối đa 1 lần khi Gemini trả HTTP 429/503 tạm thời.</td>
+              </tr>
+              <tr>
+                <td><code>GEMINI_RETRY_BACKOFF_MS</code></td>
+                <td><span class="req-badge req-opt">Khuyên dùng</span></td>
+                <td><code>400</code></td>
+                <td>Thời gian chờ cơ sở (ms) giữa các lần retry.</td>
+              </tr>
+              <tr>
+                <td><code>AI_DEPENDENCY_LATCH_COOLDOWN_S</code></td>
+                <td><span class="req-badge req-opt">Khuyên dùng</span></td>
+                <td><code>5.0</code></td>
+                <td>Tự hồi phục sau 5 giây nếu Gemini có lỗi kết nối thoáng qua (tránh kẹt 503 mãi tới khi restart).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>4.2. Xác nhận AI Service đã sẵn sàng trước khi nối vào BE</h3>
+        <div class="code-block">
+          <button class="copy-btn" type="button">Sao chép</button>
+          <pre><code>curl -i https://&lt;your-ai-service&gt;.up.railway.app/ready
+# Kỳ vọng: HTTP/2 200
+# {"status":"ready","profile":"faq","corpusMode":"production","checks":{"configuration":true,"llm":true,"retrieval":true}}</code></pre>
+        </div>
+      </section>
+
+      <!-- SECTION 5 -->
+      <section class="doc-section" id="sec-be">
+        <div class="section-header">
+          <span class="section-badge">05</span>
+          <div>
+            <h2>Bước 3 — Deploy Spring Boot Backend lên Railway (<code>/BE</code>)</h2>
+            <p class="section-desc">Kết nối MySQL nội bộ, bật HTTPS public, cấu hình CORS/Origin và gắn kết AI Service.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">Lệnh Build &amp; Start (Root Directory: <code>/BE</code>)</div>
+            <div class="card-meta">
+              • <strong>Build Command</strong>: <code>bash mvnw -DskipTests package</code><br />
+              • <strong>Start Command</strong>: <code>java -jar target/pbl6-0.0.1-SNAPSHOT.jar</code><br />
+              • <strong>Port</strong>: Railway tự cấp biến <code>PORT</code>; Spring đọc tự động qua <code>server.port=${PORT:${SERVER_PORT:9090}}</code> (không cần set cứng <code>SERVER_PORT</code>).
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Lưu ý bắt buộc về kết nối AI trên Railway</div>
+            <div class="card-meta">
+              • <code>AI_SERVICE_URL</code> <strong>phải dùng HTTPS</strong> (<code>https://&lt;ai-service&gt;.up.railway.app</code>).<br />
+              • <strong>Không dùng</strong> <code>http://ai-service.railway.internal:8006</code> vì <code>AssistantConfig.java</code> từ chối mọi URL <code>http://</code> ngoài profile <code>local</code>.<br />
+              • Cookie <code>assistant_session</code> tự động đặt <code>HttpOnly; Secure; SameSite=None</code> để chạy xuyên domain với Vercel.
+            </div>
+          </div>
+        </div>
+
+        <h3>5.1. Bảng biến môi trường cho Railway Spring Backend</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nhóm</th>
+                <th>Biến môi trường</th>
+                <th>Giá trị mẫu trên Railway</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td rowspan="6"><strong>Database (MySQL)</strong></td>
+                <td><code>DB_HOST</code></td>
+                <td><code>${{MySQL.MYSQLHOST}}</code></td>
+              </tr>
+              <tr>
+                <td><code>DB_PORT</code></td>
+                <td><code>${{MySQL.MYSQLPORT}}</code></td>
+              </tr>
+              <tr>
+                <td><code>DB_NAME</code></td>
+                <td><code>${{MySQL.MYSQLDATABASE}}</code></td>
+              </tr>
+              <tr>
+                <td><code>DB_USERNAME</code></td>
+                <td><code>${{MySQL.MYSQLUSER}}</code></td>
+              </tr>
+              <tr>
+                <td><code>DB_PASSWORD</code></td>
+                <td><code>${{MySQL.MYSQLPASSWORD}}</code></td>
+              </tr>
+              <tr>
+                <td><code>DB_USE_SSL</code> / <code>JPA_DDL_AUTO</code> / <code>JPA_SHOW_SQL</code></td>
+                <td><code>false</code> / <code>update</code> / <code>false</code></td>
+              </tr>
+              <tr>
+                <td rowspan="3"><strong>Auth &amp; CORS</strong></td>
+                <td><code>JWT_SECRET</code></td>
+                <td><code>&lt;chuỗi-64-hex-sinh-ở-mục-2&gt;</code></td>
+              </tr>
+              <tr>
+                <td><code>CORS_ALLOWED_ORIGINS</code></td>
+                <td><code>https://your-vercel-app.vercel.app</code> (cập nhật sau Bước 4; nhiều domain ngăn bằng dấu phẩy, không có <code>/</code> cuối)</td>
+              </tr>
+              <tr>
+                <td><code>ASSISTANT_ORIGINS</code></td>
+                <td><code>https://your-vercel-app.vercel.app</code> (giống chính xác origin Vercel đang mở chat)</td>
+              </tr>
+              <tr>
+                <td rowspan="6"><strong>Trợ lý AI (D1–D4)</strong></td>
+                <td><code>AI_ASSISTANT_ENABLED</code></td>
+                <td><code>true</code> (đặt <code>false</code> nếu muốn tắt AI tạm thời)</td>
+              </tr>
+              <tr>
+                <td><code>AI_BUSINESS_TOOLS_ENABLED</code></td>
+                <td><code>true</code> (bật tra cứu phòng trống, giá phòng, dịch vụ)</td>
+              </tr>
+              <tr>
+                <td><code>AI_BOOKING_TOOLS_ENABLED</code></td>
+                <td><code>true</code> (bật xem đơn đặt phòng cá nhân khi khách đăng nhập)</td>
+              </tr>
+              <tr>
+                <td><code>AI_CORPUS_MODE</code></td>
+                <td><code>production</code></td>
+              </tr>
+              <tr>
+                <td><code>AI_SERVICE_URL</code></td>
+                <td><code>https://&lt;your-ai-service&gt;.up.railway.app</code> (không có dấu <code>/</code> cuối)</td>
+              </tr>
+              <tr>
+                <td><code>AI_SERVICE_AUTH_TOKEN</code></td>
+                <td><code>&lt;khớp-100%-với-Railway-AI-Service&gt;</code></td>
+              </tr>
+              <tr>
+                <td rowspan="2"><strong>Thanh toán &amp; FCM</strong></td>
+                <td><code>BANK_ID</code>, <code>BANK_ACCOUNT_NO</code>, <code>BANK_ACCOUNT_NAME</code>, <code>SEPAY_API_KEY</code></td>
+                <td>Thông tin tài khoản VietQR và khóa webhook SePay của bạn</td>
+              </tr>
+              <tr>
+                <td><code>FIREBASE_ENABLED</code>, <code>FIREBASE_CREDENTIALS_BASE64</code></td>
+                <td><code>true</code> và chuỗi Base64 của khóa Firebase mới xoay (hoặc <code>false</code> nếu chưa dùng push mobile)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 6 -->
+      <section class="doc-section" id="sec-fe">
+        <div class="section-header">
+          <span class="section-badge">06</span>
+          <div>
+            <h2>Bước 4 — Deploy Frontend Web lên Vercel (<code>/FE</code>)</h2>
+            <p class="section-desc">Import repository lên Vercel, trỏ API sang Railway BE và khóa chặt danh sách Origin.</p>
+          </div>
+        </div>
+
+        <ol>
+          <li>Vào <strong>Vercel → Add New Project</strong>, chọn repository GitHub (nhánh <code>main</code>).</li>
+          <li>Đặt <strong>Root Directory</strong> là <code>FE</code>. File <code>FE/vercel.json</code> đã tự cấu hình <code>npm run build</code> → <code>dist</code> và SPA rewrite mọi route về <code>index.html</code>.</li>
+          <li>Thêm 2 biến môi trường trong <strong>Project Settings → Environment Variables</strong> (cho Production và Preview nếu cần):</li>
+        </ol>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Biến Vercel</th>
+                <th>Giá trị</th>
+                <th>Lưu ý</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>VITE_API_BASE_URL</code></td>
+                <td><code>https://&lt;your-backend&gt;.up.railway.app</code></td>
+                <td><strong>Bắt buộc là URL đầy đủ (HTTPS), không có <code>/</code> ở cuối.</strong> Cần thiết cho cả REST API lẫn luồng thông báo real-time SSE.</td>
+              </tr>
+              <tr>
+                <td><code>VITE_ASSISTANT_ENABLED</code></td>
+                <td><code>true</code></td>
+                <td>Hiển thị widget trợ lý AI ở góc dưới bên phải trang khách hàng. Đặt <code>false</code> nếu tạm ẩn widget.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout warn">
+          <strong>Bước hoàn thiện bắt buộc ngay sau lần Deploy Vercel đầu tiên</strong>
+          Copy chính xác domain Vercel vừa tạo (ví dụ <code>https://azure-bay.vercel.app</code>) và cập nhật vào <strong>cả 2 biến</strong>
+          <code>CORS_ALLOWED_ORIGINS</code> và <code>ASSISTANT_ORIGINS</code> trên dịch vụ Railway Spring Backend, sau đó redeploy nhẹ BE.
+          <br />Tuyệt đối không đưa <code>JWT_SECRET</code>, <code>DB_PASSWORD</code>, <code>GEMINI_API_KEY</code> hay <code>AI_SERVICE_AUTH_TOKEN</code> vào bất kỳ biến <code>VITE_*</code> nào (vì chúng được nhúng công khai vào bundle trình duyệt).
+        </div>
+      </section>
+
+      <!-- SECTION 7 -->
+      <section class="doc-section" id="sec-mobile-local">
+        <div class="section-header">
+          <span class="section-badge">07</span>
+          <div>
+            <h2>Bước 5 — Kết nối Mobile App (Expo) &amp; Lệnh chạy Local</h2>
+            <p class="section-desc">Trỏ Expo sang Production hoặc chạy trọn bộ 3 dịch vụ trên máy cá nhân để kiểm thử.</p>
+          </div>
+        </div>
+
+        <h3>7.1. Kết nối Mobile App với Backend đã deploy trên Railway</h3>
+        <div class="code-block">
+          <button class="copy-btn" type="button">Sao chép</button>
+          <pre><code>Set-Location mobile-app
+$env:EXPO_PUBLIC_API_URL="https://&lt;your-backend&gt;.up.railway.app"
+$env:EXPO_PUBLIC_ASSISTANT_ORIGIN="https://your-vercel-app.vercel.app"
+npx expo start -c</code></pre>
+        </div>
+        <p><em>Lưu ý:</em> <code>EXPO_PUBLIC_ASSISTANT_ORIGIN</code> phải nằm trong <code>ASSISTANT_ORIGINS</code> của Backend để ứng dụng native gửi header <code>Origin</code> hợp lệ.</p>
+
+        <h3>7.2. Chạy cục bộ (Local Dev) — 3 cửa sổ PowerShell song song</h3>
+        <div class="code-block">
+          <button class="copy-btn" type="button">Sao chép</button>
+          <pre><code># Cửa sổ 1 — AI Service (cổng 8006, Production BM25, đọc ai-service/.env)
+Set-Location ai-service
+.\.venv\Scripts\python.exe -X utf8 docker-entrypoint.py
+
+# Cửa sổ 2 — Spring Boot BE (cổng 8080, H2 local + bật AI Assistant)
+Set-Location BE
+.\mvnw.cmd -Plocal-h2 "-Dassistant.build.directory=target-assistant-d1" -DskipTests package
+$env:AI_ASSISTANT_ENABLED="true"
+java -jar .\target-assistant-d1\pbl6-0.0.1-SNAPSHOT.jar --spring.profiles.active=local
+
+# Cửa sổ 3 — Frontend Web (cổng 3000, đọc FE/.env)
+Set-Location FE
+npm run dev</code></pre>
+        </div>
+      </section>
+
+      <!-- SECTION 8 -->
+      <section class="doc-section" id="sec-smoke">
+        <div class="section-header">
+          <span class="section-badge">08</span>
+          <div>
+            <h2>Checklist Kiểm thử Smoke Test sau Deploy</h2>
+            <p class="section-desc">Đánh dấu từng bước sau khi hoàn tất triển khai (trạng thái check được lưu tự động trên trình duyệt).</p>
+          </div>
+        </div>
+
+        <ul class="checklist" id="deployChecklist">
+          <li>
+            <input type="checkbox" id="chk-1" />
+            <label for="chk-1"><strong>AI Service <code>/ready</code> trả HTTP 200</strong> — Kiểm tra <code>GET https://&lt;ai&gt;.up.railway.app/ready</code> có <code>"status":"ready"</code>, <code>"corpusMode":"production"</code>, <code>llm:true</code>, <code>retrieval:true</code>.</label>
+          </li>
+          <li>
+            <input type="checkbox" id="chk-2" />
+            <label for="chk-2"><strong>Backend Public API trả HTTP 200</strong> — Kiểm tra <code>GET https://&lt;be&gt;.up.railway.app/api/public/rooms/room-types</code> trả đủ 3 hạng phòng (Standard, Deluxe, Suite).</label>
+          </li>
+          <li>
+            <input type="checkbox" id="chk-3" />
+            <label for="chk-3"><strong>FE tải sạch &amp; SSE Notifications hoạt động</strong> — Mở <code>https://&lt;fe&gt;.vercel.app</code>, đăng nhập <code>customer1</code>, kiểm tra DevTools Network không có lỗi CORS và luồng <code>/api/notifications/stream</code> mở ở trạng thái <code>200 text/event-stream</code>.</label>
+          </li>
+          <li>
+            <input type="checkbox" id="chk-4" />
+            <label for="chk-4"><strong>Chat AI Lượt 1 (FAQ Chính sách)</strong> — Hỏi <em>"Giờ nhận phòng và trả phòng tiêu chuẩn là mấy giờ?"</em> → nhận câu trả lời chuẩn (14:00 / 12:00) và response header có <code>Set-Cookie: assistant_session=...; Secure; HttpOnly; SameSite=None</code>.</label>
+          </li>
+          <li>
+            <input type="checkbox" id="chk-5" />
+            <label for="chk-5"><strong>Chat AI Lượt 2 (Đa lượt kèm Cookie)</strong> — Hỏi tiếp trong cùng khung chat <em>"Nếu hủy phòng trước 3 ngày có được hoàn cọc không?"</em> → trả <code>200</code> (không bị <code>404 CONVERSATION_NOT_FOUND</code>), chứng minh cookie cross-site hoạt động đúng.</label>
+          </li>
+          <li>
+            <input type="checkbox" id="chk-6" />
+            <label for="chk-6"><strong>Chat AI Lượt 3 (Business Tools D2)</strong> — Hỏi <em>"Tìm phòng trống từ 2026-12-20 đến 2026-12-22 cho 2 khách"</em> hoặc <em>"Khách sạn có những dịch vụ nào?"</em> → hiển thị thẻ phòng/dịch vụ kèm giá thực tế từ DB.</label>
+          </li>
+          <li>
+            <input type="checkbox" id="chk-7" />
+            <label for="chk-7"><strong>Chat AI D3 (Booking cá nhân theo quyền đăng nhập)</strong> — Khách chưa đăng nhập hỏi <em>"Đơn đặt phòng của tôi"</em> nhận nút đăng nhập (<code>requires_login</code>); sau khi đăng nhập <code>customer1</code> hỏi lại sẽ hiển thị đúng booking của riêng tài khoản đó.</label>
+          </li>
+          <li>
+            <input type="checkbox" id="chk-8" />
+            <label for="chk-8"><strong>Đăng xuất xóa phiên trợ lý</strong> — Đăng xuất tài khoản trên FE → kiểm tra <code>DELETE /api/assistant/session</code> trả <code>204</code> và khung chat xóa sạch lịch sử cũ.</label>
+          </li>
+        </ul>
+      </section>
+
+      <!-- SECTION 9 -->
+      <section class="doc-section" id="sec-troubleshoot">
+        <div class="section-header">
+          <span class="section-badge">09</span>
+          <div>
+            <h2>Bảng Xử lý Sự cố nhanh (Troubleshooting Matrix)</h2>
+            <p class="section-desc">Tra cứu nhanh nguyên nhân gốc và cách khắc phục khi có lỗi trong quá trình deploy.</p>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Hiện tượng / Mã lỗi</th>
+                <th>Nguyên nhân gốc</th>
+                <th>Cách khắc phục ngay</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>BE crash khi boot: <code>IllegalArgumentException: Invalid assistant server configuration</code></td>
+                <td>Bật <code>AI_ASSISTANT_ENABLED=true</code> nhưng <code>AI_SERVICE_URL</code> dùng <code>http://</code> ngoài profile <code>local</code>, hoặc thiếu <code>AI_SERVICE_AUTH_TOKEN</code>.</td>
+                <td>Đổi <code>AI_SERVICE_URL</code> sang domain <strong>HTTPS</strong> public của Railway AI Service và đảm bảo đã điền <code>AI_SERVICE_AUTH_TOKEN</code> không chứa khoảng trắng.</td>
+              </tr>
+              <tr>
+                <td>Lượt chat 1 thành công, lượt 2 báo <code>404 CONVERSATION_NOT_FOUND</code></td>
+                <td>Cookie <code>assistant_session</code> bị trình duyệt chặn khi gọi cross-site giữa Vercel và Railway.</td>
+                <td>Đảm bảo đã deploy bản code mới nhất có <code>SameSite=None; Secure</code> tại <code>AssistantController.java</code> và <code>credentials: 'include'</code> tại <code>AssistantWidget.jsx</code>.</td>
+              </tr>
+              <tr>
+                <td><code>403 FORBIDDEN</code> khi gọi <code>/api/assistant/chat</code></td>
+                <td>Domain của FE chưa khớp chính xác (hoặc dư dấu <code>/</code> cuối) trong <code>ASSISTANT_ORIGINS</code>.</td>
+                <td>Cập nhật chính xác <code>https://your-app.vercel.app</code> vào cả <code>CORS_ALLOWED_ORIGINS</code> và <code>ASSISTANT_ORIGINS</code> trên Railway BE.</td>
+              </tr>
+              <tr>
+                <td><code>503 AI_AUTH_FAILED</code></td>
+                <td><code>AI_SERVICE_AUTH_TOKEN</code> giữa Railway BE và Railway AI Service không giống nhau.</td>
+                <td>Copy lại chính xác cùng một token cho cả 2 service rồi redeploy.</td>
+              </tr>
+              <tr>
+                <td><code>GET /ready</code> trả <code>503 not_ready</code></td>
+                <td>Sai <code>GEMINI_API_KEY</code>, hết quota Gemini, sai tên <code>GEMINI_MODEL</code>, hoặc probe lúc khởi động bị timeout 5s.</td>
+                <td>Kiểm tra log deploy AI Service trên Railway; xác nhận key/model hợp lệ, đặt <code>AI_DEPENDENCY_LATCH_COOLDOWN_S=5.0</code> rồi restart container nếu lỗi xảy ra đúng lúc boot.</td>
+              </tr>
+              <tr>
+                <td>Toast lỗi trên FE sau khi đăng nhập: <code>VITE_API_BASE_URL must be an absolute backend URL</code></td>
+                <td>Thiếu biến <code>VITE_API_BASE_URL</code> hoặc đặt đường dẫn tương đối.</td>
+                <td>Đặt <code>VITE_API_BASE_URL=https://&lt;be&gt;.up.railway.app</code> trong Vercel (hoặc <code>http://localhost:8080</code> trong <code>FE/.env</code>) và rebuild.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer class="doc-footer">
+        Azure Bay Resort (PBL6) · Deployment Guide HTML · Tự chứa hoàn toàn (Offline-ready, không phụ thuộc CDN ngoài)
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const themeBtn = document.getElementById("themeToggle");
+      const savedTheme = localStorage.getItem("ab-deploy-theme");
+      if (savedTheme === "dark") {
+        root.setAttribute("data-theme", "dark");
+        themeBtn.textContent = "☀️ Giao diện sáng";
+      }
+      themeBtn.addEventListener("click", () => {
+        const isDark = root.getAttribute("data-theme") === "dark";
+        root.setAttribute("data-theme", isDark ? "light" : "dark");
+        localStorage.setItem("ab-deploy-theme", isDark ? "light" : "dark");
+        themeBtn.textContent = isDark ? "🌙 Giao diện tối" : "☀️ Giao diện sáng";
+      });
+
+      const sidebar = document.getElementById("sidebar");
+      const menuBtn = document.getElementById("menuToggle");
+      menuBtn.addEventListener("click", () => sidebar.classList.toggle("open"));
+      document.querySelectorAll(".toc-link").forEach((link) => {
+        link.addEventListener("click", () => sidebar.classList.remove("open"));
+      });
+
+      // Scrollspy for TOC
+      const sections = Array.from(document.querySelectorAll("section.doc-section"));
+      const links = Array.from(document.querySelectorAll(".toc-link"));
+      const updateActive = () => {
+        let currentId = sections[0]?.id;
+        for (const sec of sections) {
+          if (sec.getBoundingClientRect().top <= 120) currentId = sec.id;
+        }
+        links.forEach((l) => l.classList.toggle("active", l.getAttribute("href") === "#" + currentId));
+      };
+      window.addEventListener("scroll", updateActive, { passive: true });
+      updateActive();
+
+      // Copy buttons
+      document.querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const code = btn.parentElement.querySelector("pre")?.innerText || "";
+          try {
+            await navigator.clipboard.writeText(code);
+            const old = btn.textContent;
+            btn.textContent = "Đã sao chép ✓";
+            setTimeout(() => (btn.textContent = old), 1600);
+          } catch {
+            btn.textContent = "Không sao chép được";
+          }
+        });
+      });
+
+      // Persist checklist state
+      const storageKey = "ab-deploy-checklist-v1";
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(storageKey) || "{}"); } catch {}
+      document.querySelectorAll("#deployChecklist input[type='checkbox']").forEach((cb) => {
+        if (saved[cb.id]) {
+          cb.checked = true;
+          cb.closest("li")?.classList.add("checked");
+        }
+        cb.addEventListener("change", () => {
+          saved[cb.id] = cb.checked;
+          cb.closest("li")?.classList.toggle("checked", cb.checked);
+          localStorage.setItem(storageKey, JSON.stringify(saved));
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

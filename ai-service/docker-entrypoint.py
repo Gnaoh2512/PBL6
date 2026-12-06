@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -104,21 +105,28 @@ def build_release() -> int:
     return 0
 
 
-def run_server() -> None:
-    resolved = apply_release_defaults(dict(os.environ))
-    os.environ.update(resolved)
-    host = os.environ.get("HOST", "0.0.0.0")
-    port = os.environ.get("PORT", "8006")
-    args = [
+def build_uvicorn_args(env: dict[str, str]) -> list[str]:
+    host = env.get("HOST", "0.0.0.0")
+    port = env.get("PORT", "8006")
+    return [
         sys.executable,
         "-m",
         "uvicorn",
-        "app.main:app",
+        "app.main:create_app",
+        "--factory",
         "--host",
         host,
         "--port",
         port,
     ]
+
+
+def run_server() -> None:
+    resolved = apply_release_defaults(dict(os.environ))
+    os.environ.update(resolved)
+    args = build_uvicorn_args(os.environ)
+    if os.name == "nt":
+        raise SystemExit(subprocess.call(args))
     os.execvp(sys.executable, args)
 
 
