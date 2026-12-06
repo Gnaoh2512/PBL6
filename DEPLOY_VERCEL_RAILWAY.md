@@ -57,6 +57,54 @@ After the first deploy, copy the exact Vercel production origin (scheme and host
 
 The frontend Vite proxy remains available for local development when `VITE_API_BASE_URL` is empty. Local builds continue writing static assets into the backend resources directory; Vercel builds write to `FE/dist`.
 
-## 4. Optional AI service
+## 4. Optional AI service (Railway)
 
-The Spring assistant is disabled by default. Only set `AI_ASSISTANT_ENABLED=true` after a separately reviewed AI deployment is available. Configure `AI_SERVICE_URL` and a private `AI_SERVICE_AUTH_TOKEN` shared between Spring and the AI service. Do not pass customer JWTs as the service token. AI corpus, Gemini, retrieval index, Qdrant, and verification-artifact deployment are outside this FE/BE environment setup.
+The Spring assistant is disabled by default. To deploy the AI assistant alongside BE and FE, create a **second Railway service** from this same repository with **Root Directory** set to `/ai-service`.
+
+Railway automatically detects `ai-service/Dockerfile`, which:
+- installs runtime dependencies from `ai-service/requirements.txt`,
+- builds and verifies the immutable production BM25 snapshot and grounding catalog (`azure-bay-production-2026-12-02-v1`, 14 approved sources / 59 chunks / 49 facts) during image build,
+- starts FastAPI via `docker-entrypoint.py` on `0.0.0.0:$PORT` (using the build-time BM25 release unless `AI_INDEX_PATH`/`AI_GROUNDING` are explicitly overridden).
+
+### 4.1 Railway AI Service variables
+
+Generate a strong random shared token (never reuse a customer JWT or DB password):
+`node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`
+
+Set these variables on the **AI service** in Railway and enable **Public Networking** (HTTPS domain) with healthcheck path `/health` (or `/ready` once `GEMINI_API_KEY` and `AI_SERVICE_AUTH_TOKEN` are set):
+
+| Variable | Value |
+| --- | --- |
+| `AI_CORPUS_MODE` | `production` |
+| `AI_RETRIEVAL_MODE` | `bm25` (recommended on Railway; zero Qdrant dependency) |
+| `AI_SERVICE_AUTH_TOKEN` | `<random-shared-token>` (must exactly match BE `AI_SERVICE_AUTH_TOKEN`) |
+| `GEMINI_API_KEY` | Your Gemini API key |
+| `GEMINI_MODEL` | `gemini-3.6-flash` (or another verified Gemini Flash model) |
+| `GEMINI_THINKING_LEVEL` | `MINIMAL` |
+| `GEMINI_TRANSIENT_RETRIES` | `1` |
+| `GEMINI_RETRY_BACKOFF_MS` | `400` |
+| `AI_DEPENDENCY_LATCH_COOLDOWN_S` | `5.0` |
+
+Verify the deployed AI service returns HTTP `200` and `"status": "ready"` on `GET https://<your-ai-service>.up.railway.app/ready`.
+
+### 4.2 Enable AI in Railway Backend and Vercel Frontend
+
+On the **Railway Spring Backend** service, set:
+
+| Variable | Value |
+| --- | --- |
+| `AI_ASSISTANT_ENABLED` | `true` |
+| `AI_BUSINESS_TOOLS_ENABLED` | `true` |
+| `AI_BOOKING_TOOLS_ENABLED` | `true` |
+| `AI_CORPUS_MODE` | `production` |
+| `AI_SERVICE_URL` | `https://<your-ai-service>.up.railway.app` (must be `https://`; Spring rejects plain `http://` outside profile `local`) |
+| `AI_SERVICE_AUTH_TOKEN` | `<same-random-shared-token-as-AI-service>` |
+| `ASSISTANT_ORIGINS` | `https://your-vercel-project.vercel.app` (exact Vercel origin(s), comma-separated) |
+
+On **Vercel Frontend**, set:
+
+| Variable | Value |
+| --- | --- |
+| `VITE_ASSISTANT_ENABLED` | `true` |
+
+> Note: In non-local HTTPS deployments, Spring sets the `assistant_session` cookie with `HttpOnly; Secure; SameSite=None` and enforces exact `Origin` allowlisting against `ASSISTANT_ORIGINS`, while FE sends `credentials: 'include'` so multi-turn conversations work reliably across `*.vercel.app` and `*.up.railway.app`.

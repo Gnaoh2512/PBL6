@@ -1,0 +1,17 @@
+# Exclude local secrets, virtualenvs, caches, and generated artifacts from Docker builds.
+.env
+.env.*
+.local/
+.venv/
+.pytest_cache/
+.ruff_cache/
+**/__pycache__/
+**/*.pyc
+docs/
+README.md
+README.html
+azure-bay.contract.json
+compose.qdrant.yaml
+requirements-dev.txt
+pytest.ini
+ruff.toml
