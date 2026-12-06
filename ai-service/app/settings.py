@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     gemini_retry_backoff_ms: int = Field(
         default=400, ge=0, le=5000, validation_alias="GEMINI_RETRY_BACKOFF_MS"
     )
+    gemini_local_token_estimate: bool = Field(
+        default=False, validation_alias="GEMINI_LOCAL_TOKEN_ESTIMATE"
+    )
+    faq_cache_ttl_s: float = Field(
+        default=0.0, ge=0.0, le=3600.0, validation_alias="AI_FAQ_CACHE_TTL_S"
+    )
     index_path: Path | None = Field(default=None, validation_alias="AI_INDEX_PATH")
     retrieval_mode: Literal["bm25", "hybrid"] = Field(
         default="hybrid", validation_alias="AI_RETRIEVAL_MODE"

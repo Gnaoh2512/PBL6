@@ -23,15 +23,22 @@ public class AssistantController {
     private final AssistantConfig config;
     private final AssistantSessions sessions;
     private final AssistantOrchestrator orchestrator;
+    private final AssistantRateLimiter rateLimiter;
     private final ObjectMapper mapper = new ObjectMapper();
 
     @Autowired
-    public AssistantController(AssistantConfig config, AssistantSessions sessions, AssistantOrchestrator orchestrator) {
+    public AssistantController(AssistantConfig config, AssistantSessions sessions,
+            AssistantOrchestrator orchestrator, AssistantRateLimiter rateLimiter) {
         this.config = config; this.sessions = sessions; this.orchestrator = orchestrator;
+        this.rateLimiter = rateLimiter;
+    }
+
+    public AssistantController(AssistantConfig config, AssistantSessions sessions, AssistantOrchestrator orchestrator) {
+        this(config, sessions, orchestrator, new AssistantRateLimiter(12));
     }
 
     public AssistantController(AssistantConfig config, AssistantSessions sessions, AssistantClient client) {
-        this(config, sessions, new AssistantOrchestrator(config, client, null));
+        this(config, sessions, new AssistantOrchestrator(config, client, null), new AssistantRateLimiter(12));
     }
     private void origin(HttpServletRequest request) {
         String origin = request.getHeader("Origin");
@@ -59,6 +66,7 @@ public class AssistantController {
         try {
             origin(request);
             if (!config.enabled) throw new AssistantFault(503, "AI_NOT_CONFIGURED");
+            rateLimiter.checkAllowed(rateLimitKey(request, authentication));
             if (request.getContentType() == null || !request.getContentType().toLowerCase(Locale.ROOT).startsWith("application/json"))
                 throw new AssistantFault(422, "VALIDATION_ERROR");
             byte[] bytes = request.getInputStream().readNBytes(16385);
@@ -120,9 +128,22 @@ public class AssistantController {
             return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, setCookie("", 0)).build();
         } catch (AssistantFault e) { return error(UUID.randomUUID().toString(), e); }
     }
+    private static String rateLimitKey(HttpServletRequest request, Authentication authentication) {
+        if (authentication != null && authentication.isAuthenticated()
+                && !"anonymousUser".equals(authentication.getName())) {
+            return "user:" + authentication.getName();
+        }
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            String first = forwarded.split(",")[0].trim();
+            if (!first.isEmpty()) return "ip:" + first;
+        }
+        return "ip:" + Objects.toString(request.getRemoteAddr(), "unknown");
+    }
     private ResponseEntity<?> error(String id, AssistantFault fault) {
+        boolean retryable = fault.status >= 500 || fault.status == 429;
         return ResponseEntity.status(fault.status).header("X-Request-ID", id).body(
             ApiResponse.builder().success(false).message("Không thể xử lý yêu cầu trợ lý lúc này.")
-                .data(Map.of("requestId", id, "code", fault.code, "retryable", fault.status >= 500)).build());
+                .data(Map.of("requestId", id, "code", fault.code, "retryable", retryable)).build());
     }
 }

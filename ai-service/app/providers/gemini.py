@@ -78,6 +78,7 @@ class Gemini:
         thinking_level: str | None = None,
         transient_retries: int = 0,
         retry_backoff_ms: int = 400,
+        local_token_estimate: bool = False,
         sleep=asyncio.sleep,
     ):
         if not key or not re.fullmatch(r"gemini-[a-z0-9.-]+", model) or "latest" in model:
@@ -99,6 +100,7 @@ class Gemini:
         self.thinking_level = normalized_level
         self.transient_retries = transient_retries
         self.retry_backoff_ms = retry_backoff_ms
+        self.local_token_estimate = bool(local_token_estimate)
         self._sleep = sleep
         self.model_version = None
         self.client = httpx.AsyncClient(
@@ -223,17 +225,21 @@ class Gemini:
             ],
             "generationConfig": generation_config,
         }
-        count = await self._post(
-            "countTokens",
-            {"generateContentRequest": {"model": f"models/{self.model}", **body}},
-            budget,
-        )
-        with step(Phase.VALIDATE, http_status=200, provider_method=Phase.COUNT):
-            tokens = count.get("totalTokens")
-            if type(tokens) is not int:
-                raise DependencyError(
-                    "AI_PROTOCOL_ERROR", diagnostic_category=Category.RESPONSE_SCHEMA
-                )
+        if self.local_token_estimate:
+            serialized = json.dumps(body, ensure_ascii=False, separators=(",", ":"))
+            tokens = max(1, (len(serialized.encode("utf-8")) + 2) // 3)
+        else:
+            count = await self._post(
+                "countTokens",
+                {"generateContentRequest": {"model": f"models/{self.model}", **body}},
+                budget,
+            )
+            with step(Phase.VALIDATE, http_status=200, provider_method=Phase.COUNT):
+                tokens = count.get("totalTokens")
+                if type(tokens) is not int:
+                    raise DependencyError(
+                        "AI_PROTOCOL_ERROR", diagnostic_category=Category.RESPONSE_SCHEMA
+                    )
         budget.reserve(tokens)
         result = await self._post("generateContent", body, budget)
         with step(Phase.VALIDATE, http_status=200, provider_method=Phase.GENERATE):

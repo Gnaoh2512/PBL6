@@ -1,7 +1,10 @@
 """Turn orchestration: D1 verified FAQ + D2/D3 business/booking tools + D4 combined policy."""
 
 import asyncio
+import copy
 import re
+from collections import OrderedDict
+from time import monotonic
 from types import SimpleNamespace
 
 from app.diagnostics import Category, Operation, Phase, bind_budget, context, deadline, step
@@ -52,6 +55,54 @@ def _merge_retrieval_query(rewritten: str, original_redacted: str) -> str:
     return f"{rewritten} {' '.join(missing)}"
 
 
+_CONTEXTUAL_CACHE_SKIP_RE = re.compile(
+    r"(?i)(?:\b(?:booking|bk-[a-z0-9-]+)\b|đơn\s+đặt|đơn\s+của\s+tôi|đơn\s+này|đơn\s+đó|"
+    r"của\s+tôi|của\s+mình|phòng\s+đó|phòng\s+này|vừa\s+rồi|ở\s+trên|phía\s+trên|"
+    r"tìm\s+phòng|phòng\s+trống|còn\s+phòng|dịch\s+vụ\s+nào|giá\s+phòng\s+hiện\s+tại)"
+)
+
+
+def _normalize_cache_query(text: str) -> str:
+    cleaned = re.sub(r"\s+", " ", text.strip()).casefold()
+    return cleaned.rstrip(" ?!.,;:")
+
+
+class FaqResponseCache:
+    """Bounded LRU/TTL cache for verified, public, zero-PII FAQ answers only."""
+
+    def __init__(self, ttl_s: float = 0.0, max_entries: int = 256, *, clock=monotonic):
+        self.ttl_s = max(0.0, float(ttl_s))
+        self.max_entries = max(1, int(max_entries))
+        self._clock = clock
+        self._entries: OrderedDict[tuple[str, ...], tuple[float, dict]] = OrderedDict()
+
+    @property
+    def enabled(self) -> bool:
+        return self.ttl_s > 0.0
+
+    def get(self, key: tuple[str, ...]) -> dict | None:
+        if not self.enabled:
+            return None
+        entry = self._entries.get(key)
+        if entry is None:
+            return None
+        expires_at, template = entry
+        if self._clock() >= expires_at:
+            self._entries.pop(key, None)
+            return None
+        self._entries.move_to_end(key)
+        return copy.deepcopy(template)
+
+    def put(self, key: tuple[str, ...], response: dict) -> None:
+        if not self.enabled:
+            return
+        now = self._clock()
+        self._entries[key] = (now + self.ttl_s, copy.deepcopy(response))
+        self._entries.move_to_end(key)
+        while len(self._entries) > self.max_entries:
+            self._entries.popitem(last=False)
+
+
 class Faq:
     def __init__(
         self,
@@ -62,11 +113,45 @@ class Faq:
         verification_gate=None,
         grounding_config=None,
         continuations: ContinuationStore | None = None,
+        faq_cache_ttl_s: float = 0.0,
+        faq_cache: FaqResponseCache | None = None,
     ):
         self.provider, self.index, self.mode = provider, index, mode
         self.verification_gate = verification_gate
         self.grounding_config = grounding_config or GroundingConfig()
         self.continuations = continuations or ContinuationStore()
+        self.faq_cache = (
+            faq_cache if faq_cache is not None else FaqResponseCache(ttl_s=faq_cache_ttl_s)
+        )
+
+    def _faq_cache_key(self, payload) -> tuple[str, ...] | None:
+        if not self.faq_cache.enabled:
+            return None
+        if "search_knowledge" not in payload.allowedTools or payload.budget.remainingToolCalls < 1:
+            return None
+        redacted = public_text(payload.message)
+        norm = _normalize_cache_query(redacted)
+        if not norm or len(norm) > 240 or _CONTEXTUAL_CACHE_SKIP_RE.search(norm):
+            return None
+        snapshot_id = str(getattr(self.index, "snapshot_id", "") or "")
+        catalog_hash = str(
+            getattr(getattr(self.verification_gate, "catalog", None), "expected_hash", "")
+            or getattr(self.grounding_config, "catalog_sha256", "")
+            or ""
+        )
+        return (norm, str(self.mode), snapshot_id, catalog_hash, payload.context.today.isoformat())
+
+    @staticmethod
+    def _is_cacheable_public_faq(result: dict) -> bool:
+        if result.get("kind") != "final" or result.get("toolCalls"):
+            return False
+        final = result.get("final") or {}
+        return (
+            final.get("status") == "answered"
+            and bool(final.get("citations"))
+            and not final.get("cards")
+            and not final.get("actions")
+        )
 
     async def run(self, payload):
         with context(operation=Operation.TURN, new=True), step(Phase.APPLICATION):
@@ -151,6 +236,20 @@ class Faq:
         if self.verification_gate is None:
             raise DependencyError()
         await asyncio.to_thread(self.index.validate, payload.context.today)
+        cache_key = self._faq_cache_key(payload)
+        if cache_key is not None:
+            cached = self.faq_cache.get(cache_key)
+            if cached is not None:
+                cached["requestId"] = payload.requestId
+                cached["conversationId"] = str(payload.conversationId)
+                cached["turnId"] = str(payload.turnId)
+                cached["usage"] = {
+                    "toolCallsUsed": 0,
+                    "brokerBatchesUsed": 0,
+                    "inputTokensUsed": 0,
+                    "outputTokensUsed": 0,
+                }
+                return cached
         budget = TurnBudget(
             remaining_ms=payload.budget.remainingMs,
             input_limit=payload.budget.remainingInputTokens,
@@ -217,7 +316,7 @@ class Faq:
                     )
                 from app.orchestration.verification.runtime import verified_faq_answer
 
-                return await verified_faq_answer(
+                faq_result = await verified_faq_answer(
                     self.verification_gate,
                     self.provider,
                     payload,
@@ -228,6 +327,9 @@ class Faq:
                     self.mode,
                     self.grounding_config,
                 )
+                if cache_key is not None and self._is_cacheable_public_faq(faq_result):
+                    self.faq_cache.put(cache_key, faq_result)
+                return faq_result
 
             if plan is not None and plan.intent == "policy_and_rooms":
                 from app.tools.schemas import validate_room_search_plan

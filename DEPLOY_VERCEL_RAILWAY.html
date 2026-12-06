@@ -765,6 +765,18 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"</
                 <td><code>5.0</code></td>
                 <td>Tự hồi phục sau 5 giây nếu Gemini có lỗi kết nối thoáng qua (tránh kẹt 503 mãi tới khi restart).</td>
               </tr>
+              <tr>
+                <td><code>GEMINI_LOCAL_TOKEN_ESTIMATE</code></td>
+                <td><span class="req-badge req-opt">Mức 2</span></td>
+                <td><code>true</code></td>
+                <td>Ước lượng token cục bộ thay vì gọi thêm <code>countTokens</code> — giảm 50% số RPM lên Gemini Free và hạ độ trễ ~0.7–1.4s/lượt.</td>
+              </tr>
+              <tr>
+                <td><code>AI_FAQ_CACHE_TTL_S</code></td>
+                <td><span class="req-badge req-opt">Mức 2</span></td>
+                <td><code>300</code></td>
+                <td>Cache LRU (tối đa 256 mục, TTL 5 phút) riêng cho câu trả lời FAQ công khai đã qua Verification Gate — 0 gọi Gemini khi nhiều khách hỏi cùng câu.</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -857,7 +869,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"</
                 <td><code>https://your-vercel-app.vercel.app</code> (giống chính xác origin Vercel đang mở chat)</td>
               </tr>
               <tr>
-                <td rowspan="6"><strong>Trợ lý AI (D1–D4)</strong></td>
+                <td rowspan="7"><strong>Trợ lý AI (D1–D4)</strong></td>
                 <td><code>AI_ASSISTANT_ENABLED</code></td>
                 <td><code>true</code> (đặt <code>false</code> nếu muốn tắt AI tạm thời)</td>
               </tr>
@@ -880,6 +892,10 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"</
               <tr>
                 <td><code>AI_SERVICE_AUTH_TOKEN</code></td>
                 <td><code>&lt;khớp-100%-với-Railway-AI-Service&gt;</code></td>
+              </tr>
+              <tr>
+                <td><code>AI_RATE_LIMIT_PER_MINUTE</code></td>
+                <td><code>12</code> (giới hạn 12 lượt chat/phút mỗi user/IP để bảo vệ hạn mức Gemini Free; đặt <code>0</code> để tắt)</td>
               </tr>
               <tr>
                 <td rowspan="2"><strong>Thanh toán &amp; FCM</strong></td>
