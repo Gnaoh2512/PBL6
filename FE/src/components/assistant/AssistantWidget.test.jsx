@@ -298,4 +298,27 @@ describe('FAQ widget', () => {
     expect(screen.getByText(/450\.000 VND/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Xem trang dịch vụ' })).toHaveAttribute('href', '/guest/services');
   });
+
+  it('safely formats allowlisted markdown lists and bold text, and resets conversation on demand', async () => {
+    apiCall.mockResolvedValueOnce({
+      ...answer,
+      data: {
+        ...answer.data,
+        answer: 'Quy định **nhận phòng**:\n- Giờ nhận phòng: **14:00**\n- Mã Wi-Fi: `AzureBayGuest`\n- Không chèn <script>alert(1)</script>',
+      },
+    });
+    const user = userEvent.setup();
+    render(<AssistantChat />);
+    await open(user);
+    await user.type(screen.getByLabelText('Câu hỏi'), 'Giờ nhận phòng?');
+    await user.click(screen.getByRole('button', { name: 'Gửi', exact: true }));
+    expect(await screen.findByText('14:00')).toBeInTheDocument();
+    expect(screen.getByText('AzureBayGuest').tagName).toBe('CODE');
+    expect(screen.getByText(/<script>alert\(1\)<\/script>/)).toBeInTheDocument();
+    expect(document.querySelector('script')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Cuộc trò chuyện mới', exact: true }));
+    expect(screen.queryByText('14:00')).not.toBeInTheDocument();
+    expect(screen.getByText('Xin chào quý khách')).toBeInTheDocument();
+  });
 });
