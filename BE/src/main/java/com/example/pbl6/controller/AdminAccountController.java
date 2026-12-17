@@ -25,7 +25,7 @@ public class AdminAccountController {
     private final AccountAdminService accountAdminService;
 
     @GetMapping("/accounts")
-    @PreAuthorize(Roles.ADMIN_MANAGER)
+    @PreAuthorize(Roles.ADMIN_ONLY)
     public ApiResponse<List<AccountAdminResponse>> getAllAccounts() {
         return ApiResponse.ok(accountAdminService.getAllAccounts().stream().map(AccountAdminResponse::fromEntity).toList());
     }
@@ -53,13 +53,13 @@ public class AdminAccountController {
     }
 
     @GetMapping("/accounts/{accountId}/service-history")
-    @PreAuthorize(Roles.ADMIN_MANAGER)
+    @PreAuthorize(Roles.ADMIN_ONLY)
     public ApiResponse<List<CustomerServiceHistoryItemResponse>> getCustomerServiceHistory(@PathVariable Integer accountId) {
         return ApiResponse.ok(accountAdminService.getCustomerServiceHistory(accountId));
     }
 
     @GetMapping("/audit-logs")
-    @PreAuthorize(Roles.ADMIN_MANAGER)
+    @PreAuthorize(Roles.ADMIN_ONLY)
     public ApiResponse<List<AuditLog>> getAuditLogs() {
         return ApiResponse.ok(accountAdminService.getAuditLogs());
     }

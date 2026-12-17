@@ -37,7 +37,7 @@ public class AdminEquipmentController {
 
     // Creating equipment: asset register is owned by manager / admin
     @PostMapping
-    @PreAuthorize(Roles.ADMIN_MANAGER)
+    @PreAuthorize(Roles.MANAGER_ONLY)
     public ResponseEntity<ApiResponse<EquipmentResponse>> createEquipment(@Valid @RequestBody EquipmentRequest request) {
         EquipmentResponse response = equipmentService.createEquipment(request);
         return ResponseEntity.ok(ApiResponse.ok("Thêm thiết bị mới thành công", response));
@@ -89,6 +89,6 @@ public class AdminEquipmentController {
     }
 
     private static boolean canRetire(Authentication authentication) {
-        return StaffScope.hasRole(authentication, "ADMIN") || StaffScope.hasRole(authentication, "MANAGER");
+        return StaffScope.hasRole(authentication, "MANAGER");
     }
 }

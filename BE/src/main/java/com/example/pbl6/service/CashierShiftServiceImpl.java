@@ -47,7 +47,7 @@ public class CashierShiftServiceImpl implements CashierShiftService {
     private final BookingRoomRepository bookingRoomRepository;
     private final NotificationService notificationService;
 
-    private static final java.util.Set<String> HANDOVER_ROLES = java.util.Set.of("ROLE_RECEPTIONIST", "ROLE_MANAGER", "ROLE_ADMIN");
+    private static final java.util.Set<String> HANDOVER_ROLES = java.util.Set.of("ROLE_RECEPTIONIST", "ROLE_MANAGER");
 
     @Override
     @Transactional(readOnly = true)

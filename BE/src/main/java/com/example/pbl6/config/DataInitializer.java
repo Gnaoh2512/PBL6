@@ -60,8 +60,8 @@ public class DataInitializer implements CommandLineRunner {
 
     private void initRoles() {
         List<Role> roles = List.of(
-                Role.builder().roleCode("ROLE_ADMIN").roleName("Quản trị viên hệ thống").description("Toàn quyền hệ thống").build(),
-                Role.builder().roleCode("ROLE_MANAGER").roleName("Quản lý khách sạn").description("Quản lý vận hành").build(),
+                Role.builder().roleCode("ROLE_ADMIN").roleName("Quản trị viên hệ thống").description("Quản trị hệ thống: tài khoản & vai trò, nhật ký hoạt động, truy cập hệ thống, cấu hình kỹ thuật").build(),
+                Role.builder().roleCode("ROLE_MANAGER").roleName("Quản lý khách sạn").description("Quản lý vận hành: lịch làm việc, báo cáo công suất & doanh thu, giám sát đặt phòng/trạng thái phòng, phân công dọn phòng & bảo trì, yêu cầu dịch vụ, ưu đãi & chính sách loyalty").build(),
                 Role.builder().roleCode("ROLE_RECEPTIONIST").roleName("Nhân viên lễ tân").description("Tiếp tân và đặt phòng").build(),
                 Role.builder().roleCode("ROLE_HOUSEKEEPING").roleName("Nhân viên buồng phòng").description("Dọn phòng và kiểm tra phòng").build(),
                 Role.builder().roleCode("ROLE_MAINTENANCE").roleName("Nhân viên bảo trì").description("Sửa chữa cơ sở vật chất").build(),

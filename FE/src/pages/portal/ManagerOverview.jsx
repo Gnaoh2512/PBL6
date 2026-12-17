@@ -114,7 +114,7 @@ export default function ManagerOverview() {
       get(`/api/admin/schedules?workDate=${today}`),
       get("/api/admin/loyalty/customers"),
       get("/api/admin/vouchers"),
-      get("/api/admin/accounts"),
+      get("/api/admin/schedules/staff"),
     ]).then((r) => {
       if (!active) return;
       setRaw({
@@ -290,7 +290,7 @@ function derive(raw, today) {
   ).sort((a, b) => String(hhmm(a.start)).localeCompare(String(hhmm(b.start))));
   const activeAccounts = accounts.filter((a) => String(a.status || "ACTIVE").toUpperCase() === "ACTIVE");
   const coverage = STAFF_ROLES.map((role) => {
-    const total = activeAccounts.filter((a) => normRole(a.role?.roleCode) === role).length;
+    const total = activeAccounts.filter((a) => normRole(a.role?.roleCode ?? a.roleCode) === role).length;
     const names = new Set(scheduled.filter((s) => normRole(s.roleCode || s.role) === role).map((s) => s.accountId));
     return { role, total, today: names.size };
   });
