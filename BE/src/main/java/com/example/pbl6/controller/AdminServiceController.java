@@ -16,7 +16,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/admin/services")
 @RequiredArgsConstructor
-@PreAuthorize(Roles.ADMIN_MANAGER)
+@PreAuthorize(Roles.MANAGER_ONLY)
 public class AdminServiceController {
 
     private final ServiceAdminService serviceAdminService;

@@ -56,7 +56,7 @@ public class StaffMaintenanceController {
     }
 
     @PostMapping("/requests/{id}/assign")
-    @PreAuthorize(Roles.ADMIN_MANAGER)
+    @PreAuthorize(Roles.MANAGER_ONLY)
     public ResponseEntity<ApiResponse<MaintenanceRequestResponse>> assignTechnician(
             @PathVariable Integer id,
             @RequestParam Integer technicianId,

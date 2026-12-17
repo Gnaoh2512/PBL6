@@ -201,7 +201,7 @@ public class WorkScheduleServiceImpl implements WorkScheduleService {
         requireSchedulable(account);
         ScheduleStatus status = ScheduleStatus.parse(request.getStatus());
         if (status != ScheduleStatus.SCHEDULED) {
-            requireAdminOrManagerForStatusChange();
+            requireManagerForStatusChange();
         }
 
         if (hasScheduleOnDate(account.getAccountId(), request.getWorkDate(), null)) {
@@ -249,9 +249,9 @@ public class WorkScheduleServiceImpl implements WorkScheduleService {
                 ? ScheduleStatus.parse(request.getStatus())
                 : currentStatus;
 
-        // Kiểm tra nghiêm ngặt: Chỉ ADMIN và MANAGER mới được chỉnh sửa status của shift
+        // Kiểm tra nghiêm ngặt: Chỉ MANAGER mới được chỉnh sửa status của shift
         if (request.getStatus() != null || newStatus != currentStatus) {
-            requireAdminOrManagerForStatusChange();
+            requireManagerForStatusChange();
         }
 
         boolean accountChanged = !Objects.equals(idOf(newAccount), idOf(ws.getAccount()));
@@ -314,7 +314,7 @@ public class WorkScheduleServiceImpl implements WorkScheduleService {
 
         ScheduleStatus initialStatus = ScheduleStatus.parse(request.getStatus());
         if (initialStatus != ScheduleStatus.SCHEDULED) {
-            requireAdminOrManagerForStatusChange();
+            requireManagerForStatusChange();
         }
 
         List<LocalDate> dates = expandRecurringDates(startDate, resolvedEndDate, request);
@@ -363,21 +363,19 @@ public class WorkScheduleServiceImpl implements WorkScheduleService {
     // ---------------------------------------------------------------- helpers
 
     /**
-     * Enforces that only ADMIN or MANAGER can modify the status of a shift assignment.
+     * Enforces that only MANAGER can modify the status of a shift assignment.
      */
-    private void requireAdminOrManagerForStatusChange() {
+    private void requireManagerForStatusChange() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !auth.isAuthenticated()) {
-            throw new AccessDeniedException("Only ADMIN or MANAGER can modify shift status");
+            throw new AccessDeniedException("Only MANAGER can modify shift status");
         }
         boolean allowed = auth.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
-                .anyMatch(a -> "ROLE_ADMIN".equalsIgnoreCase(a)
-                        || "ADMIN".equalsIgnoreCase(a)
-                        || "ROLE_MANAGER".equalsIgnoreCase(a)
+                .anyMatch(a -> "ROLE_MANAGER".equalsIgnoreCase(a)
                         || "MANAGER".equalsIgnoreCase(a));
         if (!allowed) {
-            throw new AccessDeniedException("Chỉ Admin và Manager mới được phép chỉnh sửa trạng thái (status) của ca làm việc");
+            throw new AccessDeniedException("Chỉ Quản lý (Manager) mới được phép chỉnh sửa trạng thái (status) của ca làm việc");
         }
     }
 

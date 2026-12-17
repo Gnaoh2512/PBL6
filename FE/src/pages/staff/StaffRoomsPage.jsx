@@ -77,11 +77,11 @@ export default function StaffRoomsPage({ embedded = false }) {
   const { addToast } = useToast();
   const [confirm, confirmModal] = useConfirm();
   const { hasRole } = useAuth();
-  const canEditRoom = hasRole(["ADMIN", "MANAGER"]);
+  const canEditRoom = hasRole(["MANAGER"]);
   // Housekeeping only sees (and completes) the cleaning tasks assigned to them — no room map, no assigning, no deleting
-  const isFieldStaff = !hasRole(["RECEPTIONIST", "MANAGER", "ADMIN"]);
+  const isFieldStaff = !hasRole(["RECEPTIONIST", "MANAGER"]);
 
-  const [activeTab, setActiveTab] = useState(hasRole(["RECEPTIONIST", "MANAGER", "ADMIN"]) ? "ROOMS" : "CLEANING");
+  const [activeTab, setActiveTab] = useState(hasRole(["RECEPTIONIST", "MANAGER"]) ? "ROOMS" : "CLEANING");
   const [rooms, setRooms] = useState([]);
   const [roomTypes, setRoomTypes] = useState([]);
   const [cleaningRequests, setCleaningRequests] = useState([]);
