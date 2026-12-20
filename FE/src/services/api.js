@@ -57,8 +57,9 @@ export function hasRole(roles = [], candidateUser = getAuthUser()) {
 
 export async function apiCall(endpoint, options = {}) {
   const url = endpoint.startsWith("http") ? endpoint : `${API_BASE}${endpoint}`;
+  const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
   const headers = {
-    "Content-Type": "application/json",
+    ...(isFormData ? {} : { "Content-Type": "application/json" }),
     ...(options.headers || {}),
   };
 
@@ -75,7 +76,9 @@ export async function apiCall(endpoint, options = {}) {
   };
 
   if (options.body) {
-    fetchOptions.body = typeof options.body === "string" ? options.body : JSON.stringify(options.body);
+    fetchOptions.body = isFormData || typeof options.body === "string"
+      ? options.body
+      : JSON.stringify(options.body);
   }
 
   let response;
@@ -119,6 +122,26 @@ export async function apiCall(endpoint, options = {}) {
   }
 
   return result;
+}
+
+export async function apiDownloadFile(endpoint, fallbackName = "document.docx") {
+  const url = endpoint.startsWith("http") ? endpoint : `${API_BASE}${endpoint}`;
+  const headers = {};
+  const token = getAuthToken();
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  const response = await fetch(url, { method: "GET", headers });
+  if (!response.ok) {
+    throw new Error(`Không thể tải tệp (${response.status})`);
+  }
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = fallbackName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(objectUrl);
 }
 
 // Serialized resets prevent an older logout request from invalidating a newer chat.

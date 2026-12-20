@@ -41,6 +41,7 @@ import AdminVouchersPage from "./pages/admin/AdminVouchersPage";
 import AdminEquipmentPage from "./pages/admin/AdminEquipmentPage";
 import AdminLoyaltyPage from "./pages/admin/AdminLoyaltyPage";
 import AdminReportsPage from "./pages/admin/AdminReportsPage";
+import AdminKnowledgePage from "./pages/admin/AdminKnowledgePage";
 
 const STAFF_ROLES = ["RECEPTIONIST", "HOUSEKEEPING", "SERVICE_STAFF", "MAINTENANCE", "MANAGER", "ADMIN"];
 
@@ -249,6 +250,7 @@ export default function App() {
               <Route path="vouchers" element={<AdminVouchersPage />} />
               <Route path="equipment" element={<AdminEquipmentPage />} />
               <Route path="loyalty" element={<AdminLoyaltyPage />} />
+              <Route path="knowledge" element={<AdminKnowledgePage />} />
             </Route>
 
             {/* Fallback */}

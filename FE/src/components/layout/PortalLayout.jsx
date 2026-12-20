@@ -38,6 +38,7 @@ const portalLinks = {
     { to: "/admin/vouchers", label: "Ưu đãi", icon: "bi-ticket-perforated" },
     { to: "/admin/equipment", label: "Thiết bị & tài sản", short: "Thiết bị", icon: "bi-cpu" },
     { to: "/admin/loyalty", label: "Hội viên & Loyalty", short: "Hội viên", icon: "bi-gem" },
+    { to: "/admin/knowledge", label: "Tài liệu AI (DOCX)", short: "Tài liệu AI", icon: "bi-file-earmark-word" },
     { to: "/admin/profile", label: "Hồ sơ", icon: "bi-person-circle", roles: ["MANAGER"] },
   ],
 };

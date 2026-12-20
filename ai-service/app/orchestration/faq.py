@@ -16,10 +16,10 @@ from app.orchestration.tools import (
     render_resume,
 )
 from app.orchestration.verification.settings import GroundingConfig
-from app.prompts.faq import CLASSIFY
+from app.prompts.faq import CLASSIFY, DYNAMIC_DOCX_ANSWER
 from app.prompts.tools import PLAN_TURN
 from app.providers.contracts import DependencyError, TurnBudget
-from app.schemas.faq import Intent
+from app.schemas.faq import GroundedAnswer, Intent
 from app.schemas.turn import BookingList, ResumeTurn
 from app.tools.schemas import TurnPlan
 
@@ -102,6 +102,9 @@ class FaqResponseCache:
         while len(self._entries) > self.max_entries:
             self._entries.popitem(last=False)
 
+    def clear(self) -> None:
+        self._entries.clear()
+
 
 class Faq:
     def __init__(
@@ -115,11 +118,13 @@ class Faq:
         continuations: ContinuationStore | None = None,
         faq_cache_ttl_s: float = 0.0,
         faq_cache: FaqResponseCache | None = None,
+        dynamic_store=None,
     ):
         self.provider, self.index, self.mode = provider, index, mode
         self.verification_gate = verification_gate
         self.grounding_config = grounding_config or GroundingConfig()
         self.continuations = continuations or ContinuationStore()
+        self.dynamic_store = dynamic_store
         self.faq_cache = (
             faq_cache if faq_cache is not None else FaqResponseCache(ttl_s=faq_cache_ttl_s)
         )
@@ -139,7 +144,118 @@ class Faq:
             or getattr(self.grounding_config, "catalog_sha256", "")
             or ""
         )
-        return (norm, str(self.mode), snapshot_id, catalog_hash, payload.context.today.isoformat())
+        dynamic_rev = str(getattr(self.dynamic_store, "revision", "0") or "0")
+        return (
+            norm,
+            str(self.mode),
+            snapshot_id,
+            catalog_hash,
+            dynamic_rev,
+            payload.context.today.isoformat(),
+        )
+
+    async def _answer_from_dynamic_store(self, payload, query: str, budget: TurnBudget, today):
+        """Tier 2 grounded RAG for admin-published DOCX documents outside the closed core catalog."""
+        if self.dynamic_store is None:
+            return None
+        if budget.calls >= 2:
+            return None
+        has_docs = await asyncio.to_thread(self.dynamic_store.has_guest_documents, today)
+        if not has_docs:
+            return None
+
+        redacted_msg = public_text(payload.message)
+        clean_query = public_text(query).strip()
+        search_text = (
+            f"{clean_query} {redacted_msg}".strip()
+            if clean_query and clean_query.casefold() != redacted_msg.casefold()
+            else redacted_msg
+        )
+        dynamic_evidence = await asyncio.to_thread(
+            self.dynamic_store.search,
+            search_text[:2000],
+            today,
+            top_k=min(3, self.grounding_config.max_evidence),
+        )
+        if not dynamic_evidence:
+            return None
+
+        registry = {e.citationId: e for e in dynamic_evidence}
+        with context(operation=Operation.ANSWER):
+            previous = budget.per_call_input_limit
+            budget.per_call_input_limit = min(
+                self.grounding_config.context_input_tokens,
+                budget.input_limit - budget.input_used,
+            )
+            try:
+                draft = await self.provider.generate(
+                    DYNAMIC_DOCX_ANSWER,
+                    {
+                        "message": redacted_msg,
+                        "query": clean_query or redacted_msg,
+                        "evidence": [e.model_dump(mode="json") for e in dynamic_evidence],
+                    },
+                    GroundedAnswer,
+                    budget,
+                )
+            finally:
+                budget.per_call_input_limit = previous
+
+        if not draft.supported:
+            return None
+
+        if (
+            not draft.citationIds
+            or len(draft.citationIds) > 3
+            or len(set(draft.citationIds)) != len(draft.citationIds)
+            or any(cid not in registry for cid in draft.citationIds)
+        ):
+            raise DependencyError("AI_PROTOCOL_ERROR", diagnostic_category=Category.RESPONSE_SCHEMA)
+
+        answer_text = draft.answer.strip()
+        if (
+            not answer_text
+            or len(answer_text) > 4000
+            or len(answer_text.encode("utf-16-le")) // 2 > 4000
+        ):
+            return None
+
+        citations = [
+            {
+                "citationId": registry[cid].citationId,
+                "documentId": registry[cid].documentId,
+                "version": registry[cid].version,
+                "chunkId": registry[cid].chunkId,
+                "sectionId": registry[cid].sectionId,
+                "title": registry[cid].title,
+                "sourceRef": registry[cid].sourceRef,
+            }
+            for cid in draft.citationIds
+        ]
+        return {
+            "requestId": payload.requestId,
+            "conversationId": str(payload.conversationId),
+            "turnId": str(payload.turnId),
+            "kind": "final",
+            "continuationId": None,
+            "toolCalls": [],
+            "final": {
+                "status": "answered",
+                "answer": answer_text,
+                "missingFields": [],
+                "citations": citations,
+                "cards": [],
+                "actions": [],
+                "corpusMode": self.mode,
+            },
+            "evidence": [e.model_dump(mode="json") for e in dynamic_evidence],
+            "usage": {
+                "toolCallsUsed": 1,
+                "brokerBatchesUsed": 0,
+                "inputTokensUsed": budget.input_used,
+                "outputTokensUsed": budget.output_used,
+            },
+        }
 
     @staticmethod
     def _is_cacheable_public_faq(result: dict) -> bool:
@@ -228,6 +344,12 @@ class Faq:
                     self.mode,
                     self.grounding_config,
                 )
+                if (policy_result.get("final") or {}).get("status") != "answered":
+                    dynamic_policy = await self._answer_from_dynamic_store(
+                        host_policy_payload, policy_ctx.policy_query, budget, policy_ctx.today
+                    )
+                    if dynamic_policy is not None:
+                        policy_result = dynamic_policy
             if primary.name == "search_rooms":
                 return compose_combined_room_policy(primary, policy_result, payload, self.mode)
             return compose_combined_booking_policy(primary, policy_result, payload, self.mode)
@@ -327,6 +449,12 @@ class Faq:
                     self.mode,
                     self.grounding_config,
                 )
+                if (faq_result.get("final") or {}).get("status") != "answered":
+                    dynamic_result = await self._answer_from_dynamic_store(
+                        payload, query, budget, payload.context.today
+                    )
+                    if dynamic_result is not None:
+                        faq_result = dynamic_result
                 if cache_key is not None and self._is_cacheable_public_faq(faq_result):
                     self.faq_cache.put(cache_key, faq_result)
                 return faq_result
@@ -387,6 +515,12 @@ class Faq:
                         self.mode,
                         self.grounding_config,
                     )
+                    if (policy_res.get("final") or {}).get("status") != "answered":
+                        dynamic_policy = await self._answer_from_dynamic_store(
+                            policy_payload, policy_q, budget, payload.context.today
+                        )
+                        if dynamic_policy is not None:
+                            policy_res = dynamic_policy
                     p_final = policy_res.get("final") or {}
                     if p_final.get("status") == "answered" and p_final.get("citations"):
                         policy_answer_text = str(p_final.get("answer") or "").strip()

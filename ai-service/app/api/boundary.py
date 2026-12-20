@@ -11,6 +11,7 @@ from app.settings import Settings
 
 REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 MAX_BODY = 128 * 1024
+MAX_KNOWLEDGE_BODY = 16 * 1024 * 1024
 
 
 def error_response(request_id: str, status: int, code: str, *, retryable=False):
@@ -51,7 +52,9 @@ class FoundationBoundary:
             return
         request_id = request_id or str(uuid4())
         scope.setdefault("state", {})["request_id"] = request_id
-        if scope["path"] == "/internal/assistant/turn":
+        is_turn = scope["path"] == "/internal/assistant/turn"
+        is_knowledge = scope["path"].startswith("/internal/knowledge/")
+        if is_turn or is_knowledge:
             token = self.settings.service_token
             if token is None:
                 await error_response(request_id, 503, "AI_NOT_CONFIGURED")(scope, receive, send)
@@ -61,13 +64,14 @@ class FoundationBoundary:
             if not secrets.compare_digest(supplied.encode("utf-8"), expected.encode("utf-8")):
                 await error_response(request_id, 401, "UNAUTHORIZED")(scope, receive, send)
                 return
+            body_limit = MAX_BODY if is_turn else MAX_KNOWLEDGE_BODY
             body = bytearray()
             while True:
                 message = await receive()
                 if message["type"] == "http.disconnect":
                     return
                 body.extend(message.get("body", b""))
-                if len(body) > MAX_BODY:
+                if len(body) > body_limit:
                     await error_response(request_id, 413, "PAYLOAD_TOO_LARGE")(scope, receive, send)
                     return
                 if not message.get("more_body", False):
