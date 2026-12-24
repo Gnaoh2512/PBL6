@@ -12,7 +12,7 @@ const portalLinks = {
     { to: "/guest", label: "Tổng quan", icon: "bi-grid" },
     { to: "/guest/bookings", label: "Lịch sử đặt phòng", short: "Đặt phòng", icon: "bi-calendar-check" },
     { to: "/guest/services", label: "Dịch vụ & hóa đơn", short: "Dịch vụ", icon: "bi-stars" },
-    { to: "/guest/loyalty", label: "Đặc quyền hội viên", short: "Hội viên", icon: "bi-gem", roles: ["MANAGER"] },
+    { to: "/guest/loyalty", label: "Đặc quyền hội viên", short: "Hội viên", icon: "bi-gem" },
     { to: "/guest/profile", label: "Hồ sơ", icon: "bi-person-circle" },
   ],
   staff: [
@@ -30,8 +30,8 @@ const portalLinks = {
   admin: [
     { to: "/admin/overview", label: "Tổng quan", icon: "bi-grid" },
     { to: "/admin/reports", label: "Báo cáo", icon: "bi-bar-chart-line", roles: ["MANAGER"] },
-    { to: "/admin/history", label: "Lịch sử hoạt động", short: "Lịch sử", icon: "bi-clock-history", roles: ["ADMIN"] },
     { to: "/admin/accounts", label: "Tài khoản", short: "Tài khoản", icon: "bi-people", roles: ["ADMIN"] },
+    { to: "/admin/history", label: "Lịch sử hoạt động", short: "Lịch sử", icon: "bi-clock-history", roles: ["ADMIN"] },
     { to: "/admin/rooms", label: "Phòng & hạng phòng", short: "Phòng", icon: "bi-door-closed", roles: ["MANAGER"] },
     { to: "/admin/services", label: "Dịch vụ", icon: "bi-cup-hot", roles: ["MANAGER"] },
     { to: "/admin/schedules", label: "Ca & lịch làm việc", short: "Ca & lịch", icon: "bi-calendar-week", roles: ["MANAGER"] },
@@ -61,7 +61,7 @@ export default function PortalLayout({ type }) {
     type === "admin" && hasRole(["MANAGER"])
       ? { to: "/staff/overview", label: "Mở cổng nhân viên", icon: "bi-grid-3x3-gap" }
       : type === "staff" && hasRole(["MANAGER"])
-        ? { to: "/admin/overview", label: "Mở cổng quản trị", icon: "bi-shield-check" }
+        ? { to: "/admin/overview", label: "Mở cổng quản lý", icon: "bi-shield-check" }
         : null;
 
   useEffect(() => {
@@ -118,7 +118,7 @@ export default function PortalLayout({ type }) {
             <span>QUẢN LÝ</span>
             <NavLink to="/admin/overview">
               <i className="bi bi-shield-check" />
-              Mở cổng quản trị
+              Mở cổng quản lý
             </NavLink>
           </div>
         )}

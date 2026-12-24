@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { apiCall, getPrimaryRole } from "../../services/api";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
@@ -15,6 +15,9 @@ export default function LoginPage() {
   const { login } = useAuth();
   const { addToast } = useToast();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const rawRedirect = searchParams.get("redirect") || "";
+  const safeRedirect = rawRedirect.startsWith("/") && !rawRedirect.startsWith("//") ? rawRedirect : null;
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
@@ -43,12 +46,14 @@ export default function LoginPage() {
         addToast("Đăng nhập thành công! Đang chuyển hướng...", "success");
 
         const role = getPrimaryRole(user);
-        if (role === "ROLE_ADMIN" || role === "ROLE_MANAGER") {
+        if (role === "ROLE_ADMIN") {
+          navigate("/admin/accounts", { replace: true });
+        } else if (role === "ROLE_MANAGER") {
           navigate("/admin/overview", { replace: true });
         } else if (["ROLE_RECEPTIONIST", "ROLE_HOUSEKEEPING", "ROLE_SERVICE_STAFF", "ROLE_MAINTENANCE"].includes(role)) {
           navigate("/staff", { replace: true });
         } else if (role === "ROLE_CUSTOMER") {
-          navigate("/guest", { replace: true });
+          navigate(safeRedirect || "/guest", { replace: true });
         } else {
           navigate("/", { replace: true });
         }
@@ -154,7 +159,7 @@ export default function LoginPage() {
           </form>
 
           <div className="auth-foot">
-            Chưa có tài khoản? <Link to="/register">Đăng ký ngay</Link>
+            Chưa có tài khoản? <Link to={safeRedirect ? `/register?redirect=${encodeURIComponent(safeRedirect)}` : "/register"}>Đăng ký ngay</Link>
           </div>
         </div>
       </div>

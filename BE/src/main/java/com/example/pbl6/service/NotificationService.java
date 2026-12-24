@@ -34,8 +34,8 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class NotificationService {
 
-    /** Supervisors who always receive every notification. */
-    private static final List<String> SUPERVISOR_ROLES = List.of("ROLE_ADMIN", "ROLE_MANAGER");
+    /** Hotel operations supervisor who receives operational notifications. */
+    private static final List<String> SUPERVISOR_ROLES = List.of("ROLE_MANAGER");
 
     private final NotificationRepository notificationRepository;
     private final AccountRepository accountRepository;

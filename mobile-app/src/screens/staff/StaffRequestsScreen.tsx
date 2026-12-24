@@ -38,7 +38,7 @@ const sortNewest = (items: any[]) => [...items].sort((a, b) => (Date.parse(getRe
 
 export default function StaffRequestsScreen() {
   const user = useAuthStore((st) => st.user);
-  const canManage = hasRole(user?.role, ['RECEPTIONIST', 'MANAGER', 'ADMIN']);
+  const canManage = hasRole(user?.role, ['RECEPTIONIST', 'MANAGER']);
   const isServiceStaff = hasRole(user?.role, ['SERVICE_STAFF']);
   const [requests, setRequests] = useState<any[]>([]);
   const [search, setSearch] = useState('');

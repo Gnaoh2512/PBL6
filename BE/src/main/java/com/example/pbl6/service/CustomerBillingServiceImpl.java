@@ -664,11 +664,10 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
         // Kiểm tra phân quyền: Nếu là Khách hàng thì chỉ được hủy đơn của chính mình
         if (userAccount != null) {
             String roleCode = userAccount.getRole() != null ? userAccount.getRole().getRoleCode() : "";
-            boolean isStaffOrAdmin = roleCode.toUpperCase().contains("ADMIN")
-                    || roleCode.toUpperCase().contains("STAFF")
+            boolean isOperationalStaff = roleCode.toUpperCase().contains("STAFF")
                     || roleCode.toUpperCase().contains("RECEPTIONIST")
                     || roleCode.toUpperCase().contains("MANAGER");
-            if (!isStaffOrAdmin) {
+            if (!isOperationalStaff) {
                 Customer bookingCustomer = booking.getCustomer();
                 boolean isOwner = false;
                 if (bookingCustomer != null) {

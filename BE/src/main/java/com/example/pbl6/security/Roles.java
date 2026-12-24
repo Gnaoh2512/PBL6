@@ -23,30 +23,30 @@ public final class Roles {
      */
     public static final String MANAGER_ONLY = "hasRole('MANAGER')";
 
-    /** Any hotel staff account (admin is a system role, not hotel staff) */
+    /** Any operational staff account (excludes system ADMIN) */
     public static final String ALL_STAFF = "hasAnyRole('HOUSEKEEPING', 'MAINTENANCE', 'MANAGER', 'RECEPTIONIST', 'SERVICE_STAFF')";
 
-    /** Guest-facing endpoints (customer) plus admin */
-    public static final String CUSTOMER_OR_ADMIN = "hasAnyRole('ADMIN', 'CUSTOMER')";
+    /** Guest-facing endpoints (customer only) */
+    public static final String CUSTOMER_ONLY = "hasRole('CUSTOMER')";
 
-    /** Equipment register: supervisors + maintenance */
+    /** Equipment register: operational supervisors + maintenance */
     public static final String EQUIPMENT_VIEW = "hasAnyRole('MAINTENANCE', 'MANAGER', 'RECEPTIONIST')";
 
-    /** Room cleaning: housekeeping + supervisors */
+    /** Room cleaning: housekeeping + operational supervisors */
     public static final String HOUSEKEEPING_DESK = "hasAnyRole('HOUSEKEEPING', 'MANAGER', 'RECEPTIONIST')";
 
-    /** Completing / managing maintenance work: maintenance, manager */
+    /** Completing / managing maintenance work: maintenance + manager */
     public static final String MAINTENANCE_DESK = "hasAnyRole('MAINTENANCE', 'MANAGER')";
 
-    /** Everyone except service staff: supervisors, housekeeping, maintenance (room list, maintenance requests — results scoped by StaffScope) */
+    /** Operational staff excluding service staff: manager, receptionist, housekeeping, maintenance (scoped by StaffScope) */
     public static final String OPERATIONS_STAFF = "hasAnyRole('HOUSEKEEPING', 'MAINTENANCE', 'MANAGER', 'RECEPTIONIST')";
 
-    /** Service requests: service staff + supervisors */
+    /** Service requests: service staff + operational supervisors */
     public static final String SERVICE_DESK = "hasAnyRole('MANAGER', 'RECEPTIONIST', 'SERVICE_STAFF')";
 
     /** Service staff only */
     public static final String SERVICE_STAFF_ONLY = "hasRole('SERVICE_STAFF')";
 
-    /** Front-desk supervisors: manager, receptionist */
+    /** Front-desk operational supervisors: manager, receptionist */
     public static final String SUPERVISORS = "hasAnyRole('MANAGER', 'RECEPTIONIST')";
 }

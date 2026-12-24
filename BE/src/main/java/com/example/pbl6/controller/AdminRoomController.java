@@ -79,7 +79,7 @@ public class AdminRoomController {
         // Collect the full outstanding balance
         settlement.setAmount(null);
 
-        String username = authentication != null ? authentication.getName() : "admin";
+        String username = authentication != null ? authentication.getName() : "manager";
         LiveFolioResponse folio = billingService.settleCheckout(stay.getBooking().getBookingCode(), settlement, username);
         return ApiResponse.ok("Đã quyết toán và trả phòng cho khách. Phòng chuyển sang trạng thái dọn dẹp.", folio);
     }

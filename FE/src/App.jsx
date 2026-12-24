@@ -208,7 +208,7 @@ export default function App() {
               <Route path="history" element={<StaffHistoryRedirect />} />
             </Route>
 
-            {/* Admin Management Routes */}
+            {/* Admin / Manager Portal Routes */}
             <Route
               path="/admin"
               element={

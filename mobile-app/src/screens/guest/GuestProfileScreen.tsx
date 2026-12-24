@@ -9,7 +9,7 @@ import { Badge } from '../../components/ui/Badge';
 import { CardBody, EmptyState, LoadingCard, PageTitle, PortalPage, StackGap, StatIcon, ToolbarTitle, TitleAction } from '../../components/ui/PortalUI';
 import { useAuthStore } from '../../store/useAuthStore';
 import { apiCall } from '../../services/portalApi';
-import { PORTAL_HOME } from '../../navigation/portalConfig';
+import { portalHomeForRole } from '../../navigation/portalConfig';
 import { normalizeRole, portalTypeForRole } from '../../utils/roles';
 import { COLORS, FONTS, RADIUS } from '../../utils/constants';
 
@@ -62,7 +62,7 @@ export default function GuestProfileScreen() {
   return (
     <PortalPage>
       <PageTitle title="Hồ Sơ Của Tôi" subtitle="Quản lý thông tin cá nhân, chi tiết liên hệ và trạng thái bảo mật tài khoản tại Azure Bay.">
-        <TitleAction variant="outline" icon="arrow-back" title="Quay lại Tổng quan" onPress={() => nav.navigate(PORTAL_HOME[portalTypeForRole(user?.role)])} style={{ flexBasis: '100%' }} />
+        <TitleAction variant="outline" icon="arrow-back" title="Quay lại Tổng quan" onPress={() => nav.navigate(portalHomeForRole(user?.role))} style={{ flexBasis: '100%' }} />
       </PageTitle>
       {!!error && <View style={s.alert}><AppText style={{ color: '#842029', fontSize: 14 }}>{error}</AppText></View>}
       {loading && !user ? <LoadingCard /> : (

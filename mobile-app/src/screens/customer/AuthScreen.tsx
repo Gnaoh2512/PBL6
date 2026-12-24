@@ -9,7 +9,7 @@ import { AppText } from '../../components/common/AppText';
 import { addToast } from '../../components/common/Toast';
 import { useAuthStore } from '../../store/useAuthStore';
 import { authService } from '../../services/authService';
-import { PORTAL_HOME } from '../../navigation/portalConfig';
+import { portalHomeForRole } from '../../navigation/portalConfig';
 import { portalTypeForRole } from '../../utils/roles';
 import { COLORS, FONTS, RADIUS } from '../../utils/constants';
 
@@ -54,7 +54,7 @@ export default function AuthScreen() {
       const user = await authService.login(username.trim(), password);
       setUser(user);
       addToast('Đăng nhập thành công! Đang chuyển hướng...', 'success');
-      nav.navigate('CustomerTabs', { screen: PORTAL_HOME[portalTypeForRole(user?.role)] });
+      nav.navigate('CustomerTabs', { screen: portalHomeForRole(user?.role) });
     } catch (e: any) { addToast(e?.response?.data?.message || e.message || 'Đăng nhập không thành công', 'error'); }
     finally { setLoading(false); }
   };

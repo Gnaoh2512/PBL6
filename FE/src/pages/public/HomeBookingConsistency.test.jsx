@@ -120,4 +120,28 @@ describe('HomePage and BookingPage room catalog consistency', () => {
     expect(screen.getByText('Phòng Deluxe có ban công ngắm trọn bình minh trên biển.')).toBeInTheDocument();
     expect(screen.getByText('1.500.000 đ / đêm')).toBeInTheDocument();
   });
+
+  it('redirects unauthenticated visitors to login with booking return URL when attempting to book', async () => {
+    const user = userEvent.setup();
+    const fetchSpy = vi.spyOn(global, 'fetch');
+
+    render(
+      <AuthProvider>
+        <ToastProvider>
+          <MemoryRouter initialEntries={['/booking?roomId=201&roomTypeId=2']}>
+            <Routes>
+              <Route path="/booking" element={<BookingPage />} />
+              <Route path="/login" element={<div data-testid="login-page">Login Page</div>} />
+            </Routes>
+          </MemoryRouter>
+        </ToastProvider>
+      </AuthProvider>,
+    );
+
+    const loginToBookBtn = await screen.findByRole('button', { name: /Đăng nhập để Đặt phòng/i });
+    await user.click(loginToBookBtn);
+
+    expect(await screen.findByTestId('login-page')).toBeInTheDocument();
+    expect(fetchSpy).not.toHaveBeenCalledWith(expect.stringContaining('/api/public/bookings'), expect.anything());
+  });
 });

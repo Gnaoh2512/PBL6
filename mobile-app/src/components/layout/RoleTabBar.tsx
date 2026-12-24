@@ -75,8 +75,8 @@ export default function RoleTabBar({ state, navigation }: any) {
   const showInbox = () => { setSheetOpen(false); setTimeout(openInbox, 300); };
 
   const switchTarget =
-    type === 'admin' ? { label: 'Mở cổng nhân viên', route: PORTAL_HOME.staff, icon: 'people-outline' }
-      : type === 'staff' && (role === 'ADMIN' || role === 'MANAGER') ? { label: 'Mở cổng quản trị', route: PORTAL_HOME.admin, icon: 'shield-checkmark-outline' }
+    type === 'admin' && role === 'MANAGER' ? { label: 'Mở cổng nhân viên', route: PORTAL_HOME.staff, icon: 'people-outline' }
+      : type === 'staff' && role === 'MANAGER' ? { label: 'Mở cổng quản lý', route: PORTAL_HOME.admin, icon: 'shield-checkmark-outline' }
         : null;
 
   const logout = async () => {
