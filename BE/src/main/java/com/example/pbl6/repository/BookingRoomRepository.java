@@ -19,7 +19,7 @@ public interface BookingRoomRepository extends JpaRepository<BookingRoom, Intege
             "FROM BookingRoom br JOIN br.booking b " +
             "WHERE br.room.roomId = :roomId " +
             "AND (b.status IS NULL OR (" +
-            "    UPPER(b.status) NOT IN ('CANCELED', 'EXPIRED', 'NO_SHOW') " +
+            "    UPPER(b.status) NOT IN ('CANCELED', 'EXPIRED', 'NO_SHOW', 'CHECKED_OUT') " +
             "    AND NOT (UPPER(b.status) = 'PENDING_DEPOSIT' AND b.createdAt < :pendingExpiryThreshold)" +
             ")) " +
             "AND br.plannedCheckin < :checkOutDate " +
