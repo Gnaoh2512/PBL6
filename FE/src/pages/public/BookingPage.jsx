@@ -40,6 +40,8 @@ export default function BookingPage() {
   const [availableRooms, setAvailableRooms] = useState([]);
   const [roomsLoading, setRoomsLoading] = useState(true);
   const [selectedRoomId, setSelectedRoomId] = useState(queryRoomId);
+  const [groupRoomIds, setGroupRoomIds] = useState([]);
+  const [groupCheckoutMode, setGroupCheckoutMode] = useState(false);
   const [selectedRoomTypeId, setSelectedRoomTypeId] = useState(queryRoomTypeId);
   const [prevQueryRoomTypeId, setPrevQueryRoomTypeId] = useState(queryRoomTypeId);
   if (queryRoomTypeId !== prevQueryRoomTypeId) {
@@ -137,7 +139,9 @@ export default function BookingPage() {
   }, []);
 
   const nights = Math.max(1, Math.round((new Date(checkOutDate) - new Date(checkInDate)) / (1000 * 60 * 60 * 24)) || 1);
-  const roomsForGuests = availableRooms.filter((room) => Number(room.roomType?.capacity || room.capacity || 10) >= Number(guestCount));
+  const singleFitRooms = availableRooms.filter((room) => Number(room.roomType?.capacity || room.capacity || 10) >= Number(guestCount));
+  const needsMultiRoomForGuests = availableRooms.length > 0 && singleFitRooms.length === 0;
+  const roomsForGuests = needsMultiRoomForGuests ? availableRooms : singleFitRooms;
   const filteredRooms = selectedRoomTypeId
     ? roomsForGuests.filter((room) => String(room.roomType?.roomTypeId || room.roomTypeId || "") === String(selectedRoomTypeId))
     : roomsForGuests;
@@ -145,12 +149,36 @@ export default function BookingPage() {
     filteredRooms[0]?.roomType?.typeName ||
     availableRooms.find((room) => String(room.roomType?.roomTypeId || room.roomTypeId || "") === String(selectedRoomTypeId))?.roomType?.typeName ||
     "";
-  const currentRoom = roomsForGuests.find((r) => String(r.roomId) === String(selectedRoomId));
-  const pricePerNight = currentRoom ? Number(currentRoom.pricePerNight ?? currentRoom.roomType?.basePrice ?? currentRoom.basePrice ?? 0) : 0;
+
+  const selectedGroupRooms = groupRoomIds
+    .map((id) => availableRooms.find((r) => String(r.roomId) === String(id)))
+    .filter(Boolean);
+  const singleCurrentRoom = roomsForGuests.find((r) => String(r.roomId) === String(selectedRoomId));
+  const selectedRooms = groupCheckoutMode && selectedGroupRooms.length > 0
+    ? selectedGroupRooms
+    : singleCurrentRoom
+      ? [singleCurrentRoom]
+      : [];
+  const currentRoom = selectedRooms[0] || null;
+  const isMultiRoomSelection = selectedRooms.length > 1;
+  const pricePerNight = selectedRooms.reduce(
+    (sum, r) => sum + Number(r.pricePerNight ?? r.roomType?.basePrice ?? r.basePrice ?? 0),
+    0,
+  );
   const subtotal = pricePerNight * nights;
   const discountAmount = appliedVoucher ? appliedVoucher.discountAmount || 0 : 0;
   const finalTotal = Math.max(0, subtotal - discountAmount);
   const depositRequired = Math.round(finalTotal * 0.3);
+
+  const toggleGroupRoom = (roomId) => {
+    const idStr = String(roomId);
+    setGroupRoomIds((prev) => (prev.includes(idStr) ? prev.filter((id) => id !== idStr) : [...prev, idStr]));
+  };
+
+  const clearRoomSelection = () => {
+    setSelectedRoomId("");
+    setGroupCheckoutMode(false);
+  };
 
   const handleApplyVoucher = async () => {
     const cleanCode = voucherCodeInput.trim().toUpperCase();
@@ -226,7 +254,7 @@ export default function BookingPage() {
       addToast("Chỉ tài khoản khách hàng mới đặt phòng trực tuyến. Nhân viên/Quản lý vui lòng dùng mục Khách vãng lai.", "warning");
       return;
     }
-    if (!selectedRoomId) {
+    if (selectedRooms.length === 0) {
       addToast("Vui lòng chọn phòng lưu trú!", "warning");
       return;
     }
@@ -241,7 +269,8 @@ export default function BookingPage() {
 
     setSubmitting(true);
     const payload = {
-      roomId: parseInt(selectedRoomId),
+      roomId: parseInt(selectedRooms[0].roomId),
+      ...(selectedRooms.length > 1 ? { roomIds: selectedRooms.map((r) => parseInt(r.roomId)) } : {}),
       checkInDate,
       checkOutDate,
       guestCount: parseInt(guestCount),
@@ -285,6 +314,8 @@ export default function BookingPage() {
 
   const handleCheckInChange = (value) => {
     setSelectedRoomId("");
+    setGroupRoomIds([]);
+    setGroupCheckoutMode(false);
     setCheckInDate(value);
     if (!checkOutDate || checkOutDate <= value) setCheckOutDate(addDaysISO(value, 1));
   };
@@ -302,7 +333,7 @@ export default function BookingPage() {
             </div>
             <div className="hc-title-actions">
               {currentRoom && (
-                <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={() => setSelectedRoomId("")}>
+                <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={clearRoomSelection}>
                   <i className="bi bi-arrow-left"></i> Chọn phòng khác
                 </button>
               )}
@@ -345,7 +376,10 @@ export default function BookingPage() {
               <div className="booking-results-heading">
                 <div>
                   <h2>{activeRoomTypeName ? `Hạng phòng: ${activeRoomTypeName}` : "Chọn không gian lưu trú"}</h2>
-                  <p>{filteredRooms.length} phòng phù hợp với ngày ở và số khách đã chọn.</p>
+                  <p>
+                    {filteredRooms.length} phòng phù hợp với ngày ở và số khách đã chọn.
+                    {needsMultiRoomForGuests && " (Đoàn đông khách — hãy chọn ghép nhiều phòng cùng lúc trong 1 đơn)"}
+                  </p>
                 </div>
                 {selectedRoomTypeId && (
                   <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={() => setSelectedRoomTypeId("")}>
@@ -353,6 +387,51 @@ export default function BookingPage() {
                   </button>
                 )}
               </div>
+              {selectedGroupRooms.length > 0 && (
+                <div
+                  className="hc-card"
+                  style={{
+                    marginBottom: "16px",
+                    padding: "12px 16px",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: "12px",
+                    borderLeft: "4px solid var(--hc-primary, #0f766e)",
+                  }}
+                >
+                  <div>
+                    <strong>Đã chọn ghép {selectedGroupRooms.length} phòng:</strong>{" "}
+                    {selectedGroupRooms.map((r) => `P.${r.roomNumber}`).join(", ")} · Tổng sức chứa{" "}
+                    <strong>{selectedGroupRooms.reduce((s, r) => s + Number(r.roomType?.capacity || r.capacity || 0), 0)} khách</strong> ·{" "}
+                    <strong>
+                      {formatVND(
+                        selectedGroupRooms.reduce(
+                          (s, r) => s + Number(r.pricePerNight ?? r.roomType?.basePrice ?? r.basePrice ?? 0),
+                          0,
+                        ),
+                      )}
+                      /đêm
+                    </strong>
+                  </div>
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={() => setGroupRoomIds([])}>
+                      Bỏ chọn
+                    </button>
+                    <button
+                      type="button"
+                      className="hc-btn hc-btn-primary hc-btn-sm"
+                      onClick={() => {
+                        setSelectedRoomId(String(selectedGroupRooms[0].roomId));
+                        setGroupCheckoutMode(true);
+                      }}
+                    >
+                      Đặt {selectedGroupRooms.length} phòng cùng lúc <i className="bi bi-arrow-right" />
+                    </button>
+                  </div>
+                </div>
+              )}
               {roomsLoading ? (
                 <div className="hc-card hc-empty-state">Đang kiểm tra phòng trống…</div>
               ) : filteredRooms.length === 0 ? (
@@ -400,9 +479,26 @@ export default function BookingPage() {
                             <strong>
                               {formatVND(roomPrice)} <small>/ đêm</small>
                             </strong>
-                            <button className="hc-btn hc-btn-primary" onClick={() => setSelectedRoomId(String(room.roomId))}>
-                              Chọn phòng <i className="bi bi-arrow-right" />
-                            </button>
+                            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                              <button
+                                type="button"
+                                className={`hc-btn hc-btn-sm ${groupRoomIds.includes(String(room.roomId)) ? "hc-btn-primary" : "hc-btn-outline"}`}
+                                onClick={() => toggleGroupRoom(room.roomId)}
+                                title="Thêm vào đơn đặt nhiều phòng"
+                              >
+                                {groupRoomIds.includes(String(room.roomId)) ? "✓ Đã ghép" : "+ Ghép phòng"}
+                              </button>
+                              <button
+                                type="button"
+                                className="hc-btn hc-btn-primary"
+                                onClick={() => {
+                                  setGroupCheckoutMode(false);
+                                  setSelectedRoomId(String(room.roomId));
+                                }}
+                              >
+                                Chọn phòng <i className="bi bi-arrow-right" />
+                              </button>
+                            </div>
                           </div>
                         </div>
                       </article>
@@ -519,14 +615,18 @@ export default function BookingPage() {
                   />
                   <div className="booking-selected-room-copy">
                     <div className="bk-selected-tags">
-                      <span className="hc-hero-badge">LỰA CHỌN CỦA BẠN</span>
-                      {currentRoom.roomNumber && (
+                      <span className="hc-hero-badge">{isMultiRoomSelection ? `ĐƠN NHÓM ${selectedRooms.length} PHÒNG` : "LỰA CHỌN CỦA BẠN"}</span>
+                      {(isMultiRoomSelection || currentRoom.roomNumber) && (
                         <span className="bk-room-number">
-                          Phòng <b>{currentRoom.roomNumber}</b>
+                          Phòng <b>{selectedRooms.map((r) => r.roomNumber).filter(Boolean).join(", ")}</b>
                         </span>
                       )}
                     </div>
-                    <h2>{currentRoom.roomType?.typeName || currentRoom.roomTypeName || `Phòng ${currentRoom.roomNumber}`}</h2>
+                    <h2>
+                      {isMultiRoomSelection
+                        ? `${selectedRooms.length} phòng đã chọn (${selectedRooms.map((r) => `P.${r.roomNumber}`).join(", ")})`
+                        : currentRoom.roomType?.typeName || currentRoom.roomTypeName || `Phòng ${currentRoom.roomNumber}`}
+                    </h2>
                     <p>{currentRoom.roomType?.description || currentRoom.description || currentRoom.roomType?.amenities || "Không gian nghỉ dưỡng được chuẩn bị cho kỳ lưu trú thoải mái."}</p>
                     <div className="booking-room-facts">
                       <span>

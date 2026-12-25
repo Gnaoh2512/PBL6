@@ -4,6 +4,8 @@ import Modal from "../../components/common/Modal";
 import useConfirm from "../../components/common/useConfirm";
 import CheckoutModal from "../../components/common/CheckoutModal";
 import SelectMenu from "../../components/common/SelectMenu";
+import DatePicker from "../../components/common/DatePicker";
+import { addDaysISO, todayISO } from "../../utils/dateUtils";
 import { apiCall, formatDate, formatVND } from "../../services/api";
 import { useToast } from "../../contexts/ToastContext";
 import TableCardHeader from "../../components/common/TableCardHeader";
@@ -109,11 +111,19 @@ export default function StaffBookingsPage() {
     setCheckoutFolio(null);
   };
 
-  const handleConfirmCheckout = async () => {
+  const handleConfirmCheckout = async (options = {}) => {
     if (!checkoutModal) return;
     setCheckoutWorking(true);
     try {
-      const response = await apiCall(`/api/staff/billing/bookings/${encodeURIComponent(checkoutModal.bookingCode)}/check-out`, { method: "POST" });
+      const response = await apiCall(`/api/staff/billing/bookings/${encodeURIComponent(checkoutModal.bookingCode)}/check-out`, {
+        method: "POST",
+        body: {
+          paymentMethod: "CASH",
+          earlyCheckoutPolicy: options.earlyCheckoutPolicy || "FULL_STAY",
+          cancelOpenServiceRequests: Boolean(options.cancelOpenServiceRequests),
+          chargeOverstayNights: Boolean(options.chargeOverstayNights),
+        },
+      });
       if (response?.success) {
         addToast(response.message || "Check-out thành công.", "success");
         setCheckoutModal(null);
@@ -124,6 +134,144 @@ export default function StaffBookingsPage() {
       addToast(error.message || "Không thể check-out đơn đặt phòng này.", "error");
     } finally {
       setCheckoutWorking(false);
+    }
+  };
+
+  // ---- Extend stay (Gia hạn ngày trả phòng) ----
+  const [extendModal, setExtendModal] = useState(null);
+  const [extendDate, setExtendDate] = useState("");
+  const [extendNote, setExtendNote] = useState("");
+  const [extendWorking, setExtendWorking] = useState(false);
+
+  const openExtendModal = (booking) => {
+    setExtendModal(booking);
+    setExtendDate(addDaysISO(booking.checkOutDate || todayISO(), 1));
+    setExtendNote("");
+  };
+
+  const handleConfirmExtend = async () => {
+    if (!extendModal || !extendDate) return;
+    setExtendWorking(true);
+    try {
+      const res = await apiCall(`/api/staff/billing/bookings/${encodeURIComponent(extendModal.bookingCode)}/extend`, {
+        method: "POST",
+        body: { newCheckOutDate: extendDate, note: extendNote.trim() || null },
+      });
+      if (res?.success) {
+        addToast(res.message || "Gia hạn ngày trả phòng thành công.", "success");
+        setExtendModal(null);
+        await loadBookings();
+      }
+    } catch (error) {
+      addToast(error.message || "Không thể gia hạn đặt phòng.", "error");
+    } finally {
+      setExtendWorking(false);
+    }
+  };
+
+  // ---- Room transfer (Đổi phòng giữa kỳ) ----
+  const [transferModal, setTransferModal] = useState(null);
+  const [transferRooms, setTransferRooms] = useState([]);
+  const [transferLoading, setTransferLoading] = useState(false);
+  const [transferTargetId, setTransferTargetId] = useState("");
+  const [transferReason, setTransferReason] = useState("");
+  const [transferWorking, setTransferWorking] = useState(false);
+
+  const openTransferModal = async (booking) => {
+    setTransferModal(booking);
+    setTransferTargetId("");
+    setTransferReason("");
+    setTransferRooms([]);
+    setTransferLoading(true);
+    try {
+      const today = todayISO();
+      const checkOut = booking.checkOutDate && booking.checkOutDate > today ? booking.checkOutDate : addDaysISO(today, 1);
+      const res = await apiCall("/api/public/rooms/available", {
+        method: "POST",
+        body: { checkInDate: today, checkOutDate: checkOut },
+        silentError: true,
+      });
+      const list = (res?.success ? res.data || [] : []).filter(
+        (r) => String(r.status || "").toUpperCase() === "AVAILABLE" && String(r.roomId) !== String(booking.roomId),
+      );
+      setTransferRooms(list);
+      if (list.length > 0) setTransferTargetId(String(list[0].roomId));
+    } catch {
+      addToast("Không tải được danh sách phòng trống để đổi.", "error");
+    } finally {
+      setTransferLoading(false);
+    }
+  };
+
+  const handleConfirmTransfer = async () => {
+    if (!transferModal || !transferTargetId) return;
+    setTransferWorking(true);
+    try {
+      const res = await apiCall(`/api/staff/billing/bookings/${encodeURIComponent(transferModal.bookingCode)}/transfer-room`, {
+        method: "POST",
+        body: {
+          fromRoomId: transferModal.roomId || null,
+          targetRoomId: Number(transferTargetId),
+          reason: transferReason.trim() || "Khách yêu cầu đổi phòng",
+        },
+      });
+      if (res?.success) {
+        addToast(res.message || "Đổi phòng thành công.", "success");
+        setTransferModal(null);
+        await loadBookings();
+      }
+    } catch (error) {
+      addToast(error.message || "Không thể đổi phòng.", "error");
+    } finally {
+      setTransferWorking(false);
+    }
+  };
+
+  // ---- Unmatched SePay Reconciliation (Đối soát chuyển khoản sai mã đơn) ----
+  const [reconcileOpen, setReconcileOpen] = useState(false);
+  const [unmatchedList, setUnmatchedList] = useState([]);
+  const [reconcileLoading, setReconcileLoading] = useState(false);
+  const [reconcileInputs, setReconcileInputs] = useState({});
+  const [reconcileWorkingId, setReconcileWorkingId] = useState(null);
+
+  const loadUnmatchedPayments = useCallback(async () => {
+    setReconcileLoading(true);
+    try {
+      const res = await apiCall("/api/staff/billing/unmatched-payments", { silentError: true });
+      setUnmatchedList(res?.success ? res.data || [] : []);
+    } catch {
+      setUnmatchedList([]);
+    } finally {
+      setReconcileLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadUnmatchedPayments();
+  }, [loadUnmatchedPayments]);
+
+  const openUnmatchedCount = unmatchedList.filter((item) => item.status === "OPEN").length;
+
+  const handleReconcile = async (entry) => {
+    const targetCode = (reconcileInputs[entry.auditLogId] || "").trim().toUpperCase();
+    if (!targetCode) {
+      addToast("Vui lòng nhập mã đơn đặt phòng cần gán.", "warning");
+      return;
+    }
+    setReconcileWorkingId(entry.auditLogId);
+    try {
+      const res = await apiCall(`/api/staff/billing/unmatched-payments/${entry.auditLogId}/reconcile`, {
+        method: "POST",
+        body: { bookingCode: targetCode },
+      });
+      if (res?.success) {
+        addToast(res.message || `Đã gán giao dịch vào đơn ${targetCode}.`, "success");
+        await Promise.all([loadUnmatchedPayments(), loadBookings()]);
+      }
+    } catch (error) {
+      addToast(error.message || "Không thể đối soát giao dịch này.", "error");
+    } finally {
+      setReconcileWorkingId(null);
     }
   };
 
@@ -165,9 +313,26 @@ export default function StaffBookingsPage() {
           <h2>Đặt phòng</h2>
           <p>Tìm kiếm, xác nhận cọc, check-in và xử lý các đặt phòng theo trạng thái.</p>
         </div>
-        <Link className="hc-btn hc-btn-primary" to="/staff/walkin">
-          <i className="bi bi-plus-lg"></i> Khách vãng lai
-        </Link>
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
+          <button
+            type="button"
+            className="hc-btn hc-btn-outline"
+            onClick={() => {
+              setReconcileOpen(true);
+              loadUnmatchedPayments();
+            }}
+          >
+            <i className="bi bi-arrow-left-right"></i> Đối soát SePay
+            {openUnmatchedCount > 0 && (
+              <span className="hc-badge hc-badge-warning" style={{ marginLeft: "6px" }}>
+                {openUnmatchedCount}
+              </span>
+            )}
+          </button>
+          <Link className="hc-btn hc-btn-primary" to="/staff/walkin">
+            <i className="bi bi-plus-lg"></i> Khách vãng lai
+          </Link>
+        </div>
       </div>
 
       <div className="hc-card">
@@ -258,6 +423,20 @@ export default function StaffBookingsPage() {
                                 {booking.status === "CHECKED_IN" && (
                                   <button type="button" className="hc-btn hc-btn-primary hc-btn-sm" disabled={!!working} onClick={() => openCheckout(booking)}>
                                     <i className="bi bi-box-arrow-right"></i> Trả phòng
+                                  </button>
+                                )}
+
+                                {/* Gia hạn ngày trả phòng (CONFIRMED / CHECKED_IN) */}
+                                {["CONFIRMED", "CHECKED_IN"].includes(booking.status) && (
+                                  <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" disabled={!!working} onClick={() => openExtendModal(booking)}>
+                                    <i className="bi bi-calendar-plus"></i> Gia hạn
+                                  </button>
+                                )}
+
+                                {/* Đổi phòng giữa kỳ (CHECKED_IN) */}
+                                {booking.status === "CHECKED_IN" && (
+                                  <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" disabled={!!working} onClick={() => openTransferModal(booking)}>
+                                    <i className="bi bi-arrow-left-right"></i> Đổi phòng
                                   </button>
                                 )}
 
@@ -356,6 +535,190 @@ export default function StaffBookingsPage() {
         working={checkoutWorking}
         folio={checkoutFolio}
       />
+
+      {/* Modal Gia hạn ngày trả phòng */}
+      <Modal
+        isOpen={!!extendModal}
+        onClose={() => !extendWorking && setExtendModal(null)}
+        title="Gia hạn ngày trả phòng"
+        subtitle={extendModal ? `Đơn ${extendModal.bookingCode} · Phòng ${extendModal.roomNumber || "—"}` : undefined}
+        icon="bi-calendar-plus"
+        maxWidth="480px"
+        footer={
+          <>
+            <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={() => setExtendModal(null)} disabled={extendWorking}>
+              Hủy
+            </button>
+            <button type="button" className="hc-btn hc-btn-primary hc-btn-sm" onClick={handleConfirmExtend} disabled={extendWorking || !extendDate}>
+              {extendWorking ? "Đang gia hạn…" : "Xác nhận gia hạn"}
+            </button>
+          </>
+        }
+      >
+        {extendModal && (
+          <div className="u-col-16">
+            <p style={{ margin: 0 }}>
+              Ngày trả phòng hiện tại: <strong>{formatDate(extendModal.checkOutDate)}</strong>. Hệ thống sẽ kiểm tra phòng không trùng lịch khách kế tiếp trước khi gia hạn.
+            </p>
+            <div className="hc-form-group" style={{ marginBottom: 0 }}>
+              <label className="hc-label">Ngày trả phòng mới</label>
+              <DatePicker
+                ariaLabel="Ngày trả phòng mới"
+                min={addDaysISO(extendModal.checkOutDate || todayISO(), 1)}
+                value={extendDate}
+                onChange={setExtendDate}
+              />
+            </div>
+            <div className="hc-form-group" style={{ marginBottom: 0 }}>
+              <label className="hc-label">Ghi chú gia hạn</label>
+              <input
+                type="text"
+                className="hc-input"
+                value={extendNote}
+                onChange={(e) => setExtendNote(e.target.value)}
+                placeholder="VD: Khách gia hạn thêm 2 đêm công tác"
+              />
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Modal Đổi phòng giữa kỳ */}
+      <Modal
+        isOpen={!!transferModal}
+        onClose={() => !transferWorking && setTransferModal(null)}
+        title="Đổi phòng cho khách đang lưu trú"
+        subtitle={transferModal ? `Đơn ${transferModal.bookingCode} · Đang ở Phòng ${transferModal.roomNumber || "—"}` : undefined}
+        icon="bi-arrow-left-right"
+        maxWidth="500px"
+        footer={
+          <>
+            <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={() => setTransferModal(null)} disabled={transferWorking}>
+              Hủy
+            </button>
+            <button
+              type="button"
+              className="hc-btn hc-btn-primary hc-btn-sm"
+              onClick={handleConfirmTransfer}
+              disabled={transferWorking || transferLoading || !transferTargetId}
+            >
+              {transferWorking ? "Đang chuyển phòng…" : "Xác nhận đổi phòng"}
+            </button>
+          </>
+        }
+      >
+        {transferModal && (
+          <div className="u-col-16">
+            <p style={{ margin: 0 }}>
+              Phòng cũ sẽ tự động chuyển sang <strong>CLEANING</strong> (tạo phiếu dọn buồng), hóa đơn tự cộng dồn tiền phòng theo từng chặng giá phòng cũ & mới.
+            </p>
+            {transferLoading ? (
+              <div className="hc-loading-spinner" style={{ padding: "16px 0" }}>
+                <div className="hc-spinner"></div>
+              </div>
+            ) : transferRooms.length === 0 ? (
+              <div className="hc-alert hc-alert-warning" role="alert">
+                Hiện không có phòng trống sẵn sàng (AVAILABLE) nào khác cho phần thời gian lưu trú còn lại.
+              </div>
+            ) : (
+              <div className="hc-form-group" style={{ marginBottom: 0 }}>
+                <label className="hc-label">Chọn phòng đích</label>
+                <SelectMenu
+                  ariaLabel="Chọn phòng đích"
+                  value={transferTargetId}
+                  onChange={setTransferTargetId}
+                  options={transferRooms.map((r) => ({
+                    value: String(r.roomId),
+                    label: `Phòng ${r.roomNumber} — ${r.roomType?.typeName || "Phòng nghỉ"} (${formatVND(r.pricePerNight ?? r.roomType?.basePrice ?? 0)}/đêm)`,
+                  }))}
+                />
+              </div>
+            )}
+            <div className="hc-form-group" style={{ marginBottom: 0 }}>
+              <label className="hc-label">Lý do đổi phòng</label>
+              <input
+                type="text"
+                className="hc-input"
+                value={transferReason}
+                onChange={(e) => setTransferReason(e.target.value)}
+                placeholder="VD: Nâng hạng phòng / Sự cố thiết bị phòng cũ"
+              />
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Modal Đối soát chuyển khoản SePay sai mã đơn */}
+      <Modal
+        isOpen={reconcileOpen}
+        onClose={() => setReconcileOpen(false)}
+        title="Đối soát chuyển khoản SePay sai mã đơn"
+        subtitle="Danh sách các giao dịch tiền vào không tự khớp mã booking — lễ tân gán thủ công theo biên lai khách hàng"
+        icon="bi-bank"
+        maxWidth="720px"
+        footer={
+          <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={() => setReconcileOpen(false)}>
+            Đóng
+          </button>
+        }
+      >
+        {reconcileLoading ? (
+          <div className="hc-loading-spinner" style={{ padding: "24px 0" }}>
+            <div className="hc-spinner"></div>
+          </div>
+        ) : unmatchedList.length === 0 ? (
+          <div className="hc-empty-state" style={{ padding: "24px 0" }}>
+            <i className="bi bi-check-circle"></i>
+            <p>Không có giao dịch SePay sai nội dung nào cần đối soát.</p>
+          </div>
+        ) : (
+          <div className="u-col-12">
+            {unmatchedList.map((entry) => (
+              <div
+                key={entry.auditLogId}
+                style={{
+                  border: "1px solid var(--hc-border-light, #e2e8f0)",
+                  borderRadius: "var(--hc-radius-sm)",
+                  padding: "12px 14px",
+                  background: entry.status === "OPEN" ? "#fffbeb" : "#f8fafc",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                  <div>
+                    <strong>{formatVND(entry.amount)}</strong> · Mã GD: <code>{entry.referenceCode}</code>
+                  </div>
+                  <span className={`hc-badge ${entry.status === "OPEN" ? "hc-badge-warning" : "hc-badge-success"}`}>
+                    {entry.status === "OPEN" ? "Chờ đối soát" : `Đã gán: ${entry.reconciledBookingCode || "OK"}`}
+                  </span>
+                </div>
+                <div className="u-hint" style={{ marginTop: "4px" }}>
+                  Nội dung CK: {entry.content}
+                </div>
+                {entry.status === "OPEN" && (
+                  <div style={{ display: "flex", gap: "8px", marginTop: "10px", alignItems: "center" }}>
+                    <input
+                      type="text"
+                      className="hc-input"
+                      style={{ flex: 1 }}
+                      placeholder="Nhập mã đơn cần gán (VD: BK-20261225-XXXX)"
+                      value={reconcileInputs[entry.auditLogId] || ""}
+                      onChange={(e) => setReconcileInputs((prev) => ({ ...prev, [entry.auditLogId]: e.target.value.toUpperCase() }))}
+                    />
+                    <button
+                      type="button"
+                      className="hc-btn hc-btn-primary hc-btn-sm"
+                      disabled={reconcileWorkingId === entry.auditLogId}
+                      onClick={() => handleReconcile(entry)}
+                    >
+                      {reconcileWorkingId === entry.auditLogId ? "Đang gán…" : "Gán vào đơn"}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </Modal>
 
       {confirmModal}
     </div>

@@ -98,6 +98,10 @@ public class StaffBookingServiceImpl implements StaffBookingService {
             }
         }
 
+        if ("MAINTENANCE".equalsIgnoreCase(room.getStatus())) {
+            throw new IllegalArgumentException("Phòng " + room.getRoomNumber() + " hiện đang bảo trì (MAINTENANCE), không thể đặt phòng.");
+        }
+
         if (checkInImmediately && !"AVAILABLE".equalsIgnoreCase(room.getStatus())) {
             throw new IllegalArgumentException("Phòng " + room.getRoomNumber() + " hiện đang có trạng thái [" 
                     + room.getStatus() + "], không thể nhận phòng ngay lúc này.");

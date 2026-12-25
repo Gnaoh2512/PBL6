@@ -18,6 +18,7 @@ public interface BookingRoomRepository extends JpaRepository<BookingRoom, Intege
     @Query("SELECT CASE WHEN COUNT(br) > 0 THEN true ELSE false END " +
             "FROM BookingRoom br JOIN br.booking b " +
             "WHERE br.room.roomId = :roomId " +
+            "AND (br.status IS NULL OR UPPER(br.status) NOT IN ('CHECKED_OUT', 'TRANSFERRED', 'CANCELED')) " +
             "AND (b.status IS NULL OR (" +
             "    UPPER(b.status) NOT IN ('CANCELED', 'EXPIRED', 'NO_SHOW', 'CHECKED_OUT') " +
             "    AND NOT (UPPER(b.status) = 'PENDING_DEPOSIT' AND b.createdAt < :pendingExpiryThreshold)" +
@@ -26,6 +27,25 @@ public interface BookingRoomRepository extends JpaRepository<BookingRoom, Intege
             "AND br.plannedCheckout > :checkInDate")
     boolean existsOverlappingActiveBooking(
             @Param("roomId") Integer roomId,
+            @Param("checkInDate") LocalDate checkInDate,
+            @Param("checkOutDate") LocalDate checkOutDate,
+            @Param("pendingExpiryThreshold") LocalDateTime pendingExpiryThreshold
+    );
+
+    @Query("SELECT CASE WHEN COUNT(br) > 0 THEN true ELSE false END " +
+            "FROM BookingRoom br JOIN br.booking b " +
+            "WHERE br.room.roomId = :roomId " +
+            "AND b.bookingId <> :excludeBookingId " +
+            "AND (br.status IS NULL OR UPPER(br.status) NOT IN ('CHECKED_OUT', 'TRANSFERRED', 'CANCELED')) " +
+            "AND (b.status IS NULL OR (" +
+            "    UPPER(b.status) NOT IN ('CANCELED', 'EXPIRED', 'NO_SHOW', 'CHECKED_OUT') " +
+            "    AND NOT (UPPER(b.status) = 'PENDING_DEPOSIT' AND b.createdAt < :pendingExpiryThreshold)" +
+            ")) " +
+            "AND br.plannedCheckin < :checkOutDate " +
+            "AND br.plannedCheckout > :checkInDate")
+    boolean existsOverlappingActiveBookingExcludingBooking(
+            @Param("roomId") Integer roomId,
+            @Param("excludeBookingId") Integer excludeBookingId,
             @Param("checkInDate") LocalDate checkInDate,
             @Param("checkOutDate") LocalDate checkOutDate,
             @Param("pendingExpiryThreshold") LocalDateTime pendingExpiryThreshold

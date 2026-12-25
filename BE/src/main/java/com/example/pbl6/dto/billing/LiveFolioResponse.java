@@ -40,6 +40,16 @@ public class LiveFolioResponse {
 
     private BigDecimal depositPaid;
     private BigDecimal remainingBalance;
+    private BigDecimal overpaidAmount;
+
+    private long overdueNights;
+    private boolean earlyCheckoutEligible;
+    private BigDecimal earlyCheckoutFeeEstimate;
+    private BigDecimal earlyCheckoutRoomChargeEstimate;
+
+    private int openServiceRequestsCount;
+    @Builder.Default
+    private List<String> openServiceRequestSummaries = new ArrayList<>();
 
     @JsonProperty("depositApplied")
     public BigDecimal getDepositApplied() {

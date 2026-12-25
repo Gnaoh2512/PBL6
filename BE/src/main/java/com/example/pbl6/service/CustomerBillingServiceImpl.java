@@ -1,10 +1,15 @@
 package com.example.pbl6.service;
 
 import com.example.pbl6.common.enums.*;
+import com.example.pbl6.config.BankConfig;
 import com.example.pbl6.dto.billing.CancelBookingRequest;
 import com.example.pbl6.dto.billing.CancellationRefundResponse;
+import com.example.pbl6.dto.billing.ExtendBookingRequest;
 import com.example.pbl6.dto.billing.LiveFolioResponse;
+import com.example.pbl6.dto.billing.ReconcilePaymentRequest;
 import com.example.pbl6.dto.billing.SettlementRequest;
+import com.example.pbl6.dto.billing.TransferRoomRequest;
+import com.example.pbl6.dto.billing.UnmatchedPaymentResponse;
 import com.example.pbl6.dto.booking.BankTransferQrResponse;
 import com.example.pbl6.dto.service.ServiceOrderRequest;
 import com.example.pbl6.dto.service.ServiceResponse;
@@ -56,6 +61,8 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
     private final CashierShiftService cashierShiftService;
     private final RoomCleaningRequestRepository roomCleaningRequestRepository;
     private final AuditLogService auditLogService;
+    private final AuditLogRepository auditLogRepository;
+    private final BankConfig bankConfig;
     private final NotificationService notificationService;
     private final LoyaltyBenefitSupport loyaltyBenefitSupport;
     @org.springframework.context.annotation.Lazy
@@ -224,20 +231,49 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn đặt phòng: " + bookingCode));
 
         List<BookingRoom> bookingRooms = bookingRoomRepository.findByBooking_BookingId(booking.getBookingId());
-        BookingRoom firstBookingRoom = bookingRooms.isEmpty() ? null : bookingRooms.get(0);
-        Room room = (firstBookingRoom != null && firstBookingRoom.getRoom() != null) ? firstBookingRoom.getRoom() : null;
+        List<BookingRoom> activeBookingRooms = bookingRooms.stream()
+                .filter(br -> !"TRANSFERRED".equalsIgnoreCase(br.getStatus()) && !"CANCELED".equalsIgnoreCase(br.getStatus()))
+                .toList();
+        List<BookingRoom> displayBookingRooms = activeBookingRooms.isEmpty() ? bookingRooms : activeBookingRooms;
 
-        String roomNumber = room != null ? room.getRoomNumber() : "N/A";
-        String roomTypeName = (room != null && room.getRoomType() != null) ? room.getRoomType().getTypeName() : "N/A";
-        // Ưu tiên giá đã chốt lúc đặt phòng (priceApplied) để không bị nhảy giá khi Admin thay đổi bảng giá sau đó
-        BigDecimal pricePerNight = (firstBookingRoom != null && firstBookingRoom.getPriceApplied() != null)
-                ? firstBookingRoom.getPriceApplied()
-                : ((room != null && room.getRoomType() != null && room.getRoomType().getBasePrice() != null)
-                    ? room.getRoomType().getBasePrice()
-                    : BigDecimal.ZERO);
+        BookingRoom firstBookingRoom = displayBookingRooms.isEmpty() ? null : displayBookingRooms.get(0);
+        Room primaryRoom = (firstBookingRoom != null && firstBookingRoom.getRoom() != null) ? firstBookingRoom.getRoom() : null;
+
+        String roomNumber = displayBookingRooms.stream()
+                .map(BookingRoom::getRoom)
+                .filter(java.util.Objects::nonNull)
+                .map(Room::getRoomNumber)
+                .filter(StringUtils::hasText)
+                .collect(Collectors.joining(", "));
+        if (!StringUtils.hasText(roomNumber)) {
+            roomNumber = primaryRoom != null ? primaryRoom.getRoomNumber() : "N/A";
+        }
+        String roomTypeName = displayBookingRooms.stream()
+                .map(BookingRoom::getRoom)
+                .filter(java.util.Objects::nonNull)
+                .map(Room::getRoomType)
+                .filter(java.util.Objects::nonNull)
+                .map(RoomType::getTypeName)
+                .filter(StringUtils::hasText)
+                .distinct()
+                .collect(Collectors.joining(", "));
+        if (!StringUtils.hasText(roomTypeName)) {
+            roomTypeName = "N/A";
+        }
 
         long nights = financialCalculator.calculateNights(booking.getCheckInDate(), booking.getCheckOutDate());
-        BigDecimal roomCharge = financialCalculator.calculateTotalRoomCharge(pricePerNight, nights);
+        // Cộng dồn tiền phòng theo từng chặng BookingRoom (hỗ trợ cả đơn nhiều phòng và đổi phòng giữa kỳ)
+        BigDecimal pricePerNight = BigDecimal.ZERO;
+        BigDecimal roomCharge = BigDecimal.ZERO;
+        for (BookingRoom br : bookingRooms) {
+            if ("CANCELED".equalsIgnoreCase(br.getStatus())) continue;
+            BigDecimal segPrice = resolveBookingRoomPrice(br);
+            long segNights = resolveSegmentNights(br, nights);
+            roomCharge = roomCharge.add(financialCalculator.calculateTotalRoomCharge(segPrice, segNights));
+            if (!"TRANSFERRED".equalsIgnoreCase(br.getStatus())) {
+                pricePerNight = pricePerNight.add(segPrice);
+            }
+        }
 
         // Lấy danh sách dịch vụ đã dùng
         List<ServiceUsage> usages = serviceUsageRepository.findByBooking_BookingId(booking.getBookingId());
@@ -317,12 +353,41 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
                 .map(p -> p.getAmount() != null ? p.getAmount() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal remainingBalance = totalAmount.subtract(depositPaid).subtract(settlementPaid);
+        BigDecimal totalPaidAll = depositPaid.add(settlementPaid);
+        BigDecimal rawBalance = totalAmount.subtract(totalPaidAll);
+        BigDecimal overpaidAmount = rawBalance.compareTo(BigDecimal.ZERO) < 0
+                ? rawBalance.abs().setScale(2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO;
+
+        BigDecimal remainingBalance = rawBalance;
         if (remainingBalance.compareTo(BigDecimal.ZERO) < 0 || BookingStatus.CHECKED_OUT.name().equalsIgnoreCase(booking.getStatus())) {
             remainingBalance = BigDecimal.ZERO;
         }
 
         boolean isFullySettled = remainingBalance.compareTo(BigDecimal.ZERO) <= 0;
+
+        // Thống kê quá hạn trả phòng, trả phòng sớm (ước tính phí 50%) & yêu cầu dịch vụ đang mở
+        LocalDate today = LocalDate.now();
+        boolean isCheckedIn = BookingStatus.CHECKED_IN.name().equalsIgnoreCase(booking.getStatus());
+        long overdueNights = (isCheckedIn && booking.getCheckOutDate() != null && today.isAfter(booking.getCheckOutDate()))
+                ? java.time.temporal.ChronoUnit.DAYS.between(booking.getCheckOutDate(), today)
+                : 0L;
+        boolean earlyCheckoutEligible = isCheckedIn && booking.getCheckOutDate() != null && today.isBefore(booking.getCheckOutDate());
+        BigDecimal earlyCheckoutFeeEstimate = BigDecimal.ZERO;
+        BigDecimal earlyCheckoutRoomChargeEstimate = roomCharge;
+        if (earlyCheckoutEligible) {
+            EarlyCheckoutCalculation earlyCalc = calculateEarlyCheckoutRoomCharge(booking, bookingRooms, today);
+            earlyCheckoutFeeEstimate = earlyCalc.fee();
+            earlyCheckoutRoomChargeEstimate = earlyCalc.totalRoomCharge();
+        }
+
+        List<ServiceRequest> openRequests = serviceRequestRepository.findByBooking_BookingIdAndStatusIn(
+                booking.getBookingId(), List.of("PENDING", "IN_PROGRESS"));
+        List<String> openRequestSummaries = openRequests.stream()
+                .map(sr -> "#" + sr.getServiceRequestId() + " (" + sr.getStatus() + "): "
+                        + (sr.getService() != null ? sr.getService().getServiceName() : "Dịch vụ")
+                        + " x" + (sr.getQuantity() != null ? sr.getQuantity() : 1))
+                .toList();
 
         BankTransferQrResponse settlementQr = null;
         if (!isFullySettled && !BookingStatus.CANCELED.name().equalsIgnoreCase(booking.getStatus())) {
@@ -351,6 +416,13 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
                 .totalAmount(totalAmount)
                 .depositPaid(depositPaid)
                 .remainingBalance(remainingBalance)
+                .overpaidAmount(overpaidAmount)
+                .overdueNights(overdueNights)
+                .earlyCheckoutEligible(earlyCheckoutEligible)
+                .earlyCheckoutFeeEstimate(earlyCheckoutFeeEstimate)
+                .earlyCheckoutRoomChargeEstimate(earlyCheckoutRoomChargeEstimate)
+                .openServiceRequestsCount(openRequests.size())
+                .openServiceRequestSummaries(openRequestSummaries)
                 .isFullySettled(isFullySettled)
                 .services(loyaltyBenefitSupport.withBillLines(usageResponses, booking.getBookingId()))
                 .settlementQr(settlementQr)
@@ -368,7 +440,10 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
             throw new IllegalStateException("Đơn đặt phòng chỉ có thể Check-in khi đã được xác nhận cọc (CONFIRMED). Hiện tại: " + booking.getStatus());
         }
 
-        List<BookingRoom> bookingRooms = bookingRoomRepository.findByBooking_BookingId(booking.getBookingId());
+        List<BookingRoom> bookingRooms = bookingRoomRepository.findByBooking_BookingId(booking.getBookingId()).stream()
+                .filter(br -> !"TRANSFERRED".equalsIgnoreCase(br.getStatus()) && !"CANCELED".equalsIgnoreCase(br.getStatus()))
+                .sorted(java.util.Comparator.comparing(br -> br.getRoom() != null ? br.getRoom().getRoomId() : Integer.MAX_VALUE))
+                .toList();
         for (BookingRoom br : bookingRooms) {
             if (br.getRoom() != null) {
                 Room lockedRoom = roomRepository.findByIdForUpdate(br.getRoom().getRoomId())
@@ -420,16 +495,70 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
             throw new IllegalStateException("Chỉ có thể Check-out và tất toán cho đơn đang ở trạng thái CHECKED_IN. Hiện tại: " + booking.getStatus());
         }
 
-        LiveFolioResponse folio = getLiveFolio(bookingCode);
-        BigDecimal remaining = folio.getRemainingBalance();
-
-        BigDecimal paymentAmount = (request != null && request.getAmount() != null && request.getAmount().compareTo(BigDecimal.ZERO) > 0)
-                ? request.getAmount()
-                : remaining;
-
         Account cashierAccount = null;
         if (StringUtils.hasText(cashierUsername)) {
             cashierAccount = accountRepository.findByUsername(cashierUsername).orElse(null);
+        }
+
+        // Kiểm tra các yêu cầu dịch vụ đang mở (PENDING / IN_PROGRESS) trước khi chốt hóa đơn Check-out
+        List<ServiceRequest> openServiceRequests = serviceRequestRepository.findByBooking_BookingIdAndStatusIn(
+                booking.getBookingId(), List.of("PENDING", "IN_PROGRESS"));
+        boolean isWebhookCall = "SYSTEM_WEBHOOK".equalsIgnoreCase(cashierUsername);
+        boolean autoCancelOpen = request != null && Boolean.TRUE.equals(request.getCancelOpenServiceRequests());
+        if (!openServiceRequests.isEmpty() && !autoCancelOpen && !isWebhookCall) {
+            String listStr = openServiceRequests.stream()
+                    .map(sr -> "#" + sr.getServiceRequestId() + " (" + sr.getStatus() + " - "
+                            + (sr.getService() != null ? sr.getService().getServiceName() : "Dịch vụ") + ")")
+                    .collect(Collectors.joining(", "));
+            throw new ConflictException("Không thể Check-out vì vẫn còn " + openServiceRequests.size()
+                    + " yêu cầu dịch vụ chưa hoàn tất: " + listStr
+                    + ". Vui lòng hoàn tất hoặc xác nhận hủy các phiếu đang mở trước khi quyết toán.");
+        }
+        if (!openServiceRequests.isEmpty() && autoCancelOpen) {
+            for (ServiceRequest sr : openServiceRequests) {
+                sr.setStatus("CANCELED");
+                sr.setNote((StringUtils.hasText(sr.getNote()) ? sr.getNote() + " | " : "")
+                        + "Tự động hủy khi Check-out đơn " + booking.getBookingCode());
+                serviceRequestRepository.save(sr);
+                if (sr.getServiceUsage() != null
+                        && !"BILLED".equalsIgnoreCase(sr.getServiceUsage().getStatus())
+                        && !"CANCELED".equalsIgnoreCase(sr.getServiceUsage().getStatus())) {
+                    sr.getServiceUsage().setStatus("CANCELED");
+                    serviceUsageRepository.save(sr.getServiceUsage());
+                }
+            }
+            auditLogService.log(cashierAccount, "DỊCH VỤ", "AUTO_CANCEL_ON_CHECKOUT", "booking", Long.valueOf(booking.getBookingId()),
+                    "Tự động hủy " + openServiceRequests.size() + " yêu cầu dịch vụ đang mở khi Check-out đơn " + booking.getBookingCode());
+            notificationService.notifyCircle("Service requests canceled on checkout",
+                    openServiceRequests.size() + " open service request(s) for " + booking.getBookingCode() + " were canceled at check-out",
+                    "SERVICE", Long.valueOf(booking.getBookingId()));
+        }
+
+        List<BookingRoom> allBookingRooms = bookingRoomRepository.findByBooking_BookingId(booking.getBookingId());
+        LiveFolioResponse folio = getLiveFolio(bookingCode);
+
+        // Áp dụng chính sách trả phòng sớm (ACTUAL_PLUS_FEE: đêm thực tế + 50% phí các đêm còn lại) hoặc quá hạn trả phòng
+        LocalDate today = LocalDate.now();
+        String earlyPolicy = (request != null && StringUtils.hasText(request.getEarlyCheckoutPolicy()))
+                ? request.getEarlyCheckoutPolicy().trim().toUpperCase()
+                : "FULL_STAY";
+        BigDecimal finalRoomCharge = folio.getRoomCharge();
+        String policyAuditSuffix = "";
+
+        if ("ACTUAL_PLUS_FEE".equals(earlyPolicy) && booking.getCheckOutDate() != null && today.isBefore(booking.getCheckOutDate())) {
+            EarlyCheckoutCalculation earlyCalc = calculateEarlyCheckoutRoomCharge(booking, allBookingRooms, today);
+            finalRoomCharge = earlyCalc.totalRoomCharge();
+            policyAuditSuffix = " [Trả sớm - Phí 50% đêm còn lại: " + earlyCalc.fee() + " VNĐ]";
+        } else if (request != null && Boolean.TRUE.equals(request.getChargeOverstayNights())
+                && booking.getCheckOutDate() != null && today.isAfter(booking.getCheckOutDate())) {
+            long overdueNights = java.time.temporal.ChronoUnit.DAYS.between(booking.getCheckOutDate(), today);
+            BigDecimal activeNightlyRate = allBookingRooms.stream()
+                    .filter(br -> !"TRANSFERRED".equalsIgnoreCase(br.getStatus()) && !"CANCELED".equalsIgnoreCase(br.getStatus()))
+                    .map(this::resolveBookingRoomPrice)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal overstayCharge = financialCalculator.calculateTotalRoomCharge(activeNightlyRate, overdueNights);
+            finalRoomCharge = finalRoomCharge.add(overstayCharge);
+            policyAuditSuffix = " [Quá hạn " + overdueNights + " đêm: +" + overstayCharge + " VNĐ]";
         }
 
         // Tìm hoặc tạo Invoice
@@ -446,6 +575,27 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
                     .build();
         }
 
+        BigDecimal finalServiceCharge = folio.getServiceCharge() != null ? folio.getServiceCharge() : BigDecimal.ZERO;
+        BigDecimal finalSubtotal = finalRoomCharge.add(finalServiceCharge);
+        BigDecimal finalTaxAmount = financialCalculator.calculateTax(finalSubtotal);
+        BigDecimal storedManualDiscount = invoice.getDiscountAmount() != null ? invoice.getDiscountAmount() : BigDecimal.ZERO;
+        BigDecimal storedLoyaltyDiscount = calculateLoyaltyRoomDiscount(booking, finalRoomCharge);
+        BigDecimal finalDiscountAmount = storedManualDiscount.add(storedLoyaltyDiscount);
+        BigDecimal finalTotalAmount = finalSubtotal.add(finalTaxAmount).subtract(finalDiscountAmount).max(BigDecimal.ZERO);
+
+        List<Payment> existingPayments = paymentRepository.findByBooking_BookingId(booking.getBookingId());
+        BigDecimal existingSettlementPaid = existingPayments.stream()
+                .filter(p -> PaymentType.SETTLEMENT.name().equalsIgnoreCase(p.getType()) || "PAYMENT".equalsIgnoreCase(p.getType()))
+                .map(p -> p.getAmount() != null ? p.getAmount() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal totalAlreadyPaid = (folio.getDepositPaid() != null ? folio.getDepositPaid() : BigDecimal.ZERO)
+                .add(existingSettlementPaid);
+        BigDecimal remaining = finalTotalAmount.subtract(totalAlreadyPaid).max(BigDecimal.ZERO);
+
+        BigDecimal paymentAmount = (request != null && request.getAmount() != null && request.getAmount().compareTo(BigDecimal.ZERO) > 0)
+                ? request.getAmount()
+                : remaining;
+
         // Cash can only be collected while a shared cashier shift is open (checked before anything is changed)
         if (paymentAmount.compareTo(BigDecimal.ZERO) > 0) {
             String settleMethod = (request != null && StringUtils.hasText(request.getPaymentMethod()))
@@ -457,19 +607,29 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
         }
 
         // Cập nhật Invoice sang PAID
-        invoice.setRoomCharge(folio.getRoomCharge());
-        invoice.setServiceCharge(folio.getServiceCharge());
-        invoice.setTaxAmount(folio.getTaxAmount());
-        BigDecimal storedManualDiscount = invoice.getDiscountAmount() != null ? invoice.getDiscountAmount() : BigDecimal.ZERO;
-        BigDecimal storedLoyaltyDiscount = calculateLoyaltyRoomDiscount(booking, folio.getRoomCharge());
+        invoice.setRoomCharge(finalRoomCharge);
+        invoice.setServiceCharge(finalServiceCharge);
+        invoice.setTaxAmount(finalTaxAmount);
         invoice.setDiscountAmount(storedManualDiscount);
         invoice.setLoyaltyDiscountAmount(storedLoyaltyDiscount);
         invoice.setDepositApplied(folio.getDepositPaid());
-        invoice.setTotalAmount(folio.getTotalAmount());
+        invoice.setTotalAmount(finalTotalAmount);
         invoice.setStatus(InvoiceStatus.PAID.name());
         invoice.setIssuedBy(cashierAccount);
         invoice.setIssuedAt(LocalDateTime.now());
         invoice = invoiceRepository.save(invoice);
+
+        // Kiểm tra chuyển khoản/thanh toán dư (Overpayment) -> ghi cảnh báo hoàn tiền thừa
+        BigDecimal totalPaidIncludingNow = totalAlreadyPaid.add(paymentAmount);
+        if (totalPaidIncludingNow.compareTo(finalTotalAmount) > 0) {
+            BigDecimal overpaid = totalPaidIncludingNow.subtract(finalTotalAmount).setScale(2, RoundingMode.HALF_UP);
+            auditLogService.log(cashierAccount, "CẢNH BÁO HOÀN TIỀN", "OVERPAYMENT_NEEDS_REFUND", "booking", Long.valueOf(booking.getBookingId()),
+                    "Đơn " + booking.getBookingCode() + " thanh toán DƯ " + overpaid + " VNĐ (Đã thu: "
+                            + totalPaidIncludingNow + " VNĐ / Tổng hóa đơn: " + finalTotalAmount + " VNĐ). Cần hoàn tiền thừa cho khách.");
+            notificationService.notifyCircle("Overpayment refund needed",
+                    "Booking " + booking.getBookingCode() + " overpaid by " + overpaid + " VND — refund due",
+                    "PAYMENT", Long.valueOf(booking.getBookingId()));
+        }
 
         // Payment must be saved after the Invoice is persisted (Invoice may be newly created above)
         // Tạo bản ghi Payment SETTLEMENT nếu có số tiền thanh toán
@@ -511,9 +671,12 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
         booking.setStatus(BookingStatus.CHECKED_OUT.name());
         bookingRepository.save(booking);
 
-        // Cập nhật BookingRoom sang CHECKED_OUT, Room sang CLEANING và tự động tạo RoomCleaningRequest cho bộ phận Housekeeping
+        // Cập nhật các BookingRoom đang ở sang CHECKED_OUT, Room sang CLEANING và tạo RoomCleaningRequest (bỏ qua phòng đã TRANSFERRED/CANCELED)
         List<BookingRoom> bookingRooms = bookingRoomRepository.findByBooking_BookingId(booking.getBookingId());
         for (BookingRoom br : bookingRooms) {
+            if ("TRANSFERRED".equalsIgnoreCase(br.getStatus()) || "CANCELED".equalsIgnoreCase(br.getStatus())) {
+                continue;
+            }
             br.setStatus(BookingStatus.CHECKED_OUT.name());
             br.setActualCheckout(LocalDateTime.now());
             bookingRoomRepository.save(br);
@@ -538,7 +701,7 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
         log.info("Đã tất toán hóa đơn và Check-out thành công cho đơn {}. Phòng chuyển sang CLEANING để dọn dẹp.", bookingCode);
         auditLogService.log(cashierAccount, "ĐẶT PHÒNG", "CHECK_OUT", "booking", Long.valueOf(booking.getBookingId()),
                 "Tất toán hóa đơn & Check-out phòng cho đơn " + bookingCode + " (Thu ngân: " + (cashierAccount != null ? cashierAccount.getUsername() : cashierUsername) +
-                        ", Phương thức: " + (request != null ? request.getPaymentMethod() : "CASH") + ", Tổng thanh toán: " + folio.getTotalAmount() + " VNĐ)");
+                        ", Phương thức: " + (request != null ? request.getPaymentMethod() : "CASH") + ", Tổng hóa đơn: " + finalTotalAmount + " VNĐ)" + policyAuditSuffix);
 
         Customer checkedOutGuest = booking.getCustomer();
         notificationService.notifyCircle("Guest checked out", "Booking " + bookingCode + " settled and checked out",
@@ -956,5 +1119,387 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
                 .status(u.getStatus())
                 .usedAt(u.getUsedAt())
                 .build();
+    }
+
+    @Override
+    @Transactional
+    public LiveFolioResponse extendBooking(String bookingCode, ExtendBookingRequest request, String staffUsername) {
+        if (request == null || request.getNewCheckOutDate() == null) {
+            throw new IllegalArgumentException("Ngày trả phòng mới không được để trống");
+        }
+
+        Booking booking = bookingRepository.findByBookingCodeForUpdate(bookingCode)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn đặt phòng: " + bookingCode));
+
+        if (!BookingStatus.CONFIRMED.name().equalsIgnoreCase(booking.getStatus())
+                && !BookingStatus.CHECKED_IN.name().equalsIgnoreCase(booking.getStatus())) {
+            throw new IllegalStateException("Chỉ có thể gia hạn cho đơn CONFIRMED hoặc CHECKED_IN. Hiện tại: " + booking.getStatus());
+        }
+
+        LocalDate oldCheckOut = booking.getCheckOutDate();
+        LocalDate newCheckOut = request.getNewCheckOutDate();
+        if (oldCheckOut == null || !newCheckOut.isAfter(oldCheckOut)) {
+            throw new IllegalArgumentException("Ngày trả phòng mới (" + newCheckOut + ") phải sau ngày trả phòng hiện tại (" + oldCheckOut + ")");
+        }
+
+        List<BookingRoom> activeRooms = bookingRoomRepository.findByBooking_BookingId(booking.getBookingId()).stream()
+                .filter(br -> !"TRANSFERRED".equalsIgnoreCase(br.getStatus()) && !"CANCELED".equalsIgnoreCase(br.getStatus()))
+                .sorted(java.util.Comparator.comparing(br -> br.getRoom() != null ? br.getRoom().getRoomId() : Integer.MAX_VALUE))
+                .toList();
+
+        LocalDateTime pendingExpiryThreshold = LocalDateTime.now().minusMinutes(bankConfig.getPaymentTimeoutMinutes());
+        for (BookingRoom br : activeRooms) {
+            if (br.getRoom() == null) continue;
+            Room lockedRoom = roomRepository.findByIdForUpdate(br.getRoom().getRoomId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phòng với ID: " + br.getRoom().getRoomId()));
+            if ("MAINTENANCE".equalsIgnoreCase(lockedRoom.getStatus())) {
+                throw new ConflictException("Phòng " + lockedRoom.getRoomNumber() + " đang bảo trì, không thể gia hạn.");
+            }
+            boolean conflict = bookingRoomRepository.existsOverlappingActiveBookingExcludingBooking(
+                    lockedRoom.getRoomId(), booking.getBookingId(), oldCheckOut, newCheckOut, pendingExpiryThreshold);
+            if (conflict) {
+                throw new ConflictException("Không thể gia hạn: Phòng " + lockedRoom.getRoomNumber()
+                        + " đã có khách khác đặt trong khoảng " + oldCheckOut + " ➔ " + newCheckOut + ".");
+            }
+        }
+
+        booking.setCheckOutDate(newCheckOut);
+        if (StringUtils.hasText(request.getNote())) {
+            booking.setNote((StringUtils.hasText(booking.getNote()) ? booking.getNote() + " | " : "")
+                    + "Gia hạn đến " + newCheckOut + ": " + request.getNote().trim());
+        }
+        bookingRepository.save(booking);
+
+        for (BookingRoom br : activeRooms) {
+            br.setPlannedCheckout(newCheckOut);
+            bookingRoomRepository.save(br);
+        }
+
+        Account staffAccount = StringUtils.hasText(staffUsername)
+                ? accountRepository.findByUsername(staffUsername).orElse(null) : null;
+        auditLogService.log(staffAccount, "ĐẶT PHÒNG", "EXTEND_STAY", "booking", Long.valueOf(booking.getBookingId()),
+                "Gia hạn đơn " + booking.getBookingCode() + " từ " + oldCheckOut + " ➔ " + newCheckOut
+                        + (StringUtils.hasText(request.getNote()) ? " (" + request.getNote().trim() + ")" : ""));
+
+        Customer guest = booking.getCustomer();
+        notificationService.notifyCircle("Stay extended",
+                "Booking " + booking.getBookingCode() + " extended to " + newCheckOut,
+                "BOOKING", Long.valueOf(booking.getBookingId()),
+                guest != null ? guest.getAccount() : null);
+
+        return getLiveFolio(bookingCode);
+    }
+
+    @Override
+    @Transactional
+    public LiveFolioResponse transferRoom(String bookingCode, TransferRoomRequest request, String staffUsername) {
+        if (request == null || request.getTargetRoomId() == null) {
+            throw new IllegalArgumentException("Vui lòng chọn phòng đích để chuyển");
+        }
+
+        Booking booking = bookingRepository.findByBookingCodeForUpdate(bookingCode)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn đặt phòng: " + bookingCode));
+
+        if (!BookingStatus.CHECKED_IN.name().equalsIgnoreCase(booking.getStatus())) {
+            throw new IllegalStateException("Chỉ có thể đổi phòng khi khách đang lưu trú (CHECKED_IN). Hiện tại: " + booking.getStatus());
+        }
+
+        List<BookingRoom> activeBookingRooms = bookingRoomRepository.findByBooking_BookingId(booking.getBookingId()).stream()
+                .filter(br -> !"TRANSFERRED".equalsIgnoreCase(br.getStatus())
+                        && !"CANCELED".equalsIgnoreCase(br.getStatus())
+                        && !"CHECKED_OUT".equalsIgnoreCase(br.getStatus()))
+                .toList();
+
+        BookingRoom oldBr;
+        if (request.getFromRoomId() != null) {
+            oldBr = activeBookingRooms.stream()
+                    .filter(br -> br.getRoom() != null && request.getFromRoomId().equals(br.getRoom().getRoomId()))
+                    .findFirst()
+                    .orElseThrow(() -> new ResourceNotFoundException("Đơn không có phòng đang ở với ID: " + request.getFromRoomId()));
+        } else {
+            if (activeBookingRooms.isEmpty()) {
+                throw new IllegalStateException("Không tìm thấy phòng đang hoạt động trong đơn " + bookingCode);
+            }
+            oldBr = activeBookingRooms.get(0);
+        }
+
+        Integer oldRoomId = oldBr.getRoom().getRoomId();
+        Integer targetRoomId = request.getTargetRoomId();
+        if (oldRoomId.equals(targetRoomId)) {
+            throw new IllegalArgumentException("Phòng đích phải khác phòng hiện tại");
+        }
+
+        // Khóa 2 phòng theo thứ tự roomId tăng dần để chống deadlock
+        Integer firstLockId = Math.min(oldRoomId, targetRoomId);
+        Integer secondLockId = Math.max(oldRoomId, targetRoomId);
+        Room firstLocked = roomRepository.findByIdForUpdate(firstLockId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phòng với ID: " + firstLockId));
+        Room secondLocked = roomRepository.findByIdForUpdate(secondLockId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy phòng với ID: " + secondLockId));
+
+        Room oldRoom = oldRoomId.equals(firstLockId) ? firstLocked : secondLocked;
+        Room targetRoom = targetRoomId.equals(firstLockId) ? firstLocked : secondLocked;
+
+        if (!RoomStatus.AVAILABLE.name().equalsIgnoreCase(targetRoom.getStatus())) {
+            throw new ConflictException("Phòng đích " + targetRoom.getRoomNumber()
+                    + " đang ở trạng thái [" + targetRoom.getStatus() + "], chưa sẵn sàng để chuyển khách vào.");
+        }
+
+        LocalDate today = LocalDate.now();
+        LocalDate plannedCheckout = oldBr.getPlannedCheckout() != null ? oldBr.getPlannedCheckout() : booking.getCheckOutDate();
+        LocalDate overlapEnd = (plannedCheckout != null && plannedCheckout.isAfter(today)) ? plannedCheckout : today.plusDays(1);
+        LocalDateTime pendingExpiryThreshold = LocalDateTime.now().minusMinutes(bankConfig.getPaymentTimeoutMinutes());
+        boolean busy = bookingRoomRepository.existsOverlappingActiveBookingExcludingBooking(
+                targetRoomId, booking.getBookingId(), today, overlapEnd, pendingExpiryThreshold);
+        if (busy) {
+            throw new ConflictException("Phòng đích " + targetRoom.getRoomNumber()
+                    + " đã có khách đặt trong khoảng thời gian lưu trú còn lại (" + today + " ➔ " + overlapEnd + ").");
+        }
+
+        Account staffAccount = StringUtils.hasText(staffUsername)
+                ? accountRepository.findByUsername(staffUsername).orElse(null) : null;
+
+        // Đóng chặng phòng cũ & tạo phiếu dọn phòng
+        LocalDate oldSegmentEnd = (oldBr.getPlannedCheckin() != null && today.isBefore(oldBr.getPlannedCheckin()))
+                ? oldBr.getPlannedCheckin()
+                : today;
+        oldBr.setStatus("TRANSFERRED");
+        oldBr.setPlannedCheckout(oldSegmentEnd);
+        oldBr.setActualCheckout(LocalDateTime.now());
+        bookingRoomRepository.save(oldBr);
+
+        oldRoom.setStatus(RoomStatus.CLEANING.name());
+        roomRepository.save(oldRoom);
+        roomCleaningRequestRepository.save(RoomCleaningRequest.builder()
+                .room(oldRoom)
+                .booking(booking)
+                .requestedBy(staffAccount)
+                .priority("HIGH")
+                .status("PENDING")
+                .note("Khách đổi từ phòng " + oldRoom.getRoomNumber() + " sang phòng " + targetRoom.getRoomNumber()
+                        + " (Đơn " + booking.getBookingCode() + ") - Cần dọn phòng")
+                .build());
+
+        // Mở chặng phòng mới
+        BigDecimal targetPrice = (targetRoom.getRoomType() != null && targetRoom.getRoomType().getBasePrice() != null)
+                ? targetRoom.getRoomType().getBasePrice()
+                : BigDecimal.ZERO;
+        BookingRoom newBr = BookingRoom.builder()
+                .booking(booking)
+                .room(targetRoom)
+                .plannedCheckin(today)
+                .plannedCheckout(plannedCheckout)
+                .actualCheckin(LocalDateTime.now())
+                .status(BookingStatus.CHECKED_IN.name())
+                .priceApplied(targetPrice)
+                .build();
+        bookingRoomRepository.save(newBr);
+
+        targetRoom.setStatus(RoomStatus.OCCUPIED.name());
+        roomRepository.save(targetRoom);
+
+        String reasonStr = StringUtils.hasText(request.getReason()) ? request.getReason().trim() : "Khách yêu cầu đổi phòng";
+        auditLogService.log(staffAccount, "ĐẶT PHÒNG", "TRANSFER_ROOM", "booking", Long.valueOf(booking.getBookingId()),
+                "Đổi phòng đơn " + booking.getBookingCode() + ": Phòng " + oldRoom.getRoomNumber()
+                        + " ➔ Phòng " + targetRoom.getRoomNumber() + " (Lý do: " + reasonStr + ")");
+
+        Customer guest = booking.getCustomer();
+        notificationService.notifyCircle("Room transferred",
+                "Booking " + booking.getBookingCode() + " moved from Room " + oldRoom.getRoomNumber()
+                        + " to Room " + targetRoom.getRoomNumber(),
+                "BOOKING", Long.valueOf(booking.getBookingId()),
+                guest != null ? guest.getAccount() : null);
+
+        return getLiveFolio(bookingCode);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UnmatchedPaymentResponse> getUnmatchedSePayPayments() {
+        List<AuditLog> openLogs = auditLogRepository.findByModuleNameAndActionTypeOrderByLoggedAtDesc("ĐỐI SOÁT SEPAY", "UNMATCHED_PAYMENT");
+        List<AuditLog> reconciledLogs = auditLogRepository.findByModuleNameAndActionTypeOrderByLoggedAtDesc("ĐỐI SOÁT SEPAY", "RECONCILED_PAYMENT");
+
+        List<AuditLog> combined = new java.util.ArrayList<>();
+        combined.addAll(openLogs);
+        combined.addAll(reconciledLogs);
+        combined.sort((a, b) -> {
+            if (a.getLoggedAt() == null && b.getLoggedAt() == null) return 0;
+            if (a.getLoggedAt() == null) return 1;
+            if (b.getLoggedAt() == null) return -1;
+            return b.getLoggedAt().compareTo(a.getLoggedAt());
+        });
+
+        return combined.stream().map(logEntry -> {
+            java.util.Map<String, String> kv = parseAuditKv(logEntry.getNewValue());
+            BigDecimal amt = BigDecimal.ZERO;
+            try {
+                if (kv.containsKey("amount")) amt = new BigDecimal(kv.get("amount"));
+            } catch (Exception ignored) {}
+            boolean isReconciled = "RECONCILED_PAYMENT".equalsIgnoreCase(logEntry.getActionType());
+            return UnmatchedPaymentResponse.builder()
+                    .auditLogId(logEntry.getLogId())
+                    .referenceCode(kv.getOrDefault("ref", "N/A"))
+                    .amount(amt)
+                    .content(kv.getOrDefault("content", logEntry.getNewValue()))
+                    .status(isReconciled ? "RECONCILED" : "OPEN")
+                    .reconciledBookingCode(kv.get("reconciledBooking"))
+                    .loggedAt(logEntry.getLoggedAt())
+                    .build();
+        }).toList();
+    }
+
+    @Override
+    @Transactional
+    public LiveFolioResponse reconcileUnmatchedPayment(Long auditLogId, ReconcilePaymentRequest request, String staffUsername) {
+        if (request == null || !StringUtils.hasText(request.getBookingCode())) {
+            throw new IllegalArgumentException("Mã đơn đặt phòng cần gán không được để trống");
+        }
+
+        AuditLog logEntry = auditLogRepository.findById(auditLogId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bản ghi giao dịch cần đối soát #" + auditLogId));
+
+        if (!"ĐỐI SOÁT SEPAY".equals(logEntry.getModuleName()) || !"UNMATCHED_PAYMENT".equals(logEntry.getActionType())) {
+            throw new IllegalStateException("Giao dịch #" + auditLogId + " đã được đối soát trước đó hoặc không hợp lệ.");
+        }
+
+        java.util.Map<String, String> kv = parseAuditKv(logEntry.getNewValue());
+        String txRef = kv.getOrDefault("ref", "SEPAY-RECON-" + auditLogId);
+        BigDecimal amount = new BigDecimal(kv.getOrDefault("amount", "0"));
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Số tiền giao dịch không hợp lệ để đối soát");
+        }
+
+        String bookingCode = request.getBookingCode().trim().toUpperCase();
+        Booking booking = bookingRepository.findByBookingCodeForUpdate(bookingCode)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn đặt phòng: " + bookingCode));
+
+        Account staffAccount = StringUtils.hasText(staffUsername)
+                ? accountRepository.findByUsername(staffUsername).orElse(null) : null;
+
+        String paymentType = StringUtils.hasText(request.getPaymentType())
+                ? request.getPaymentType().trim().toUpperCase()
+                : (BookingStatus.PENDING_DEPOSIT.name().equalsIgnoreCase(booking.getStatus()) ? "DEPOSIT" : "SETTLEMENT");
+
+        if ("SETTLEMENT".equals(paymentType) && BookingStatus.CHECKED_IN.name().equalsIgnoreCase(booking.getStatus())) {
+            processSettlementWebhook(booking.getBookingCode(), amount, txRef);
+        } else {
+            // Ghi nhận thanh toán DEPOSIT chuyển khoản vào đơn (tự chuyển CONFIRMED nếu đủ cọc)
+            List<Invoice> invoices = invoiceRepository.findByBooking_BookingId(booking.getBookingId());
+            Invoice activeInvoice = invoices.stream()
+                    .filter(inv -> !InvoiceStatus.CANCELED.name().equalsIgnoreCase(inv.getStatus()))
+                    .findFirst()
+                    .orElse(null);
+
+            Payment payment = Payment.builder()
+                    .booking(booking)
+                    .invoice(activeInvoice)
+                    .type(PaymentType.DEPOSIT.name())
+                    .method(PaymentMethod.BANK_TRANSFER.name())
+                    .amount(amount)
+                    .receivedBy(staffAccount)
+                    .approvedBy(staffAccount)
+                    .note("Đối soát thủ công SePay [" + txRef + "]"
+                            + (StringUtils.hasText(request.getNote()) ? " - " + request.getNote().trim() : ""))
+                    .paidAt(LocalDateTime.now())
+                    .build();
+            paymentRepository.save(payment);
+
+            BigDecimal totalDeposit = paymentRepository.findByBooking_BookingId(booking.getBookingId()).stream()
+                    .filter(p -> PaymentType.DEPOSIT.name().equalsIgnoreCase(p.getType()))
+                    .map(p -> p.getAmount() != null ? p.getAmount() : BigDecimal.ZERO)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            BigDecimal required = booking.getDepositRequired() != null ? booking.getDepositRequired() : BigDecimal.ZERO;
+            if (BookingStatus.PENDING_DEPOSIT.name().equalsIgnoreCase(booking.getStatus())
+                    && totalDeposit.compareTo(required) >= 0) {
+                booking.setStatus(BookingStatus.CONFIRMED.name());
+                booking.setCancelReason(null);
+                bookingRepository.save(booking);
+                for (BookingRoom br : bookingRoomRepository.findByBooking_BookingId(booking.getBookingId())) {
+                    if ("RESERVED".equalsIgnoreCase(br.getStatus())) {
+                        br.setStatus(BookingStatus.CONFIRMED.name());
+                        bookingRoomRepository.save(br);
+                    }
+                }
+            }
+        }
+
+        // Đánh dấu bản ghi đối soát đã xử lý (chống đối soát trùng 2 lần)
+        logEntry.setActionType("RECONCILED_PAYMENT");
+        logEntry.setTargetId(Long.valueOf(booking.getBookingId()));
+        logEntry.setNewValue(logEntry.getNewValue() + "|reconciledBooking=" + booking.getBookingCode()
+                + "|by=" + (staffUsername != null ? staffUsername : "staff"));
+        auditLogRepository.save(logEntry);
+
+        auditLogService.log(staffAccount, "ĐẶT PHÒNG", "RECONCILE_SEPAY", "booking", Long.valueOf(booking.getBookingId()),
+                "Đối soát giao dịch SePay sai nội dung [" + txRef + "] (" + amount + " VNĐ) vào đơn " + booking.getBookingCode());
+
+        return getLiveFolio(booking.getBookingCode());
+    }
+
+    private BigDecimal resolveBookingRoomPrice(BookingRoom br) {
+        if (br == null) return BigDecimal.ZERO;
+        if (br.getPriceApplied() != null) return br.getPriceApplied();
+        if (br.getRoom() != null && br.getRoom().getRoomType() != null && br.getRoom().getRoomType().getBasePrice() != null) {
+            return br.getRoom().getRoomType().getBasePrice();
+        }
+        return BigDecimal.ZERO;
+    }
+
+    private long resolveSegmentNights(BookingRoom br, long fallbackBookingNights) {
+        if (br != null && br.getPlannedCheckin() != null && br.getPlannedCheckout() != null) {
+            if (!br.getPlannedCheckout().isAfter(br.getPlannedCheckin())) {
+                return 0L;
+            }
+            return financialCalculator.calculateNights(br.getPlannedCheckin(), br.getPlannedCheckout());
+        }
+        return fallbackBookingNights;
+    }
+
+    private record EarlyCheckoutCalculation(BigDecimal totalRoomCharge, BigDecimal fee) {}
+
+    private EarlyCheckoutCalculation calculateEarlyCheckoutRoomCharge(Booking booking, List<BookingRoom> bookingRooms, LocalDate today) {
+        BigDecimal total = BigDecimal.ZERO;
+        BigDecimal totalFee = BigDecimal.ZERO;
+        long fallbackNights = financialCalculator.calculateNights(booking.getCheckInDate(), booking.getCheckOutDate());
+
+        for (BookingRoom br : bookingRooms) {
+            if ("CANCELED".equalsIgnoreCase(br.getStatus())) continue;
+            BigDecimal segPrice = resolveBookingRoomPrice(br);
+            if ("TRANSFERRED".equalsIgnoreCase(br.getStatus())) {
+                long segNights = resolveSegmentNights(br, fallbackNights);
+                total = total.add(financialCalculator.calculateTotalRoomCharge(segPrice, segNights));
+                continue;
+            }
+            LocalDate segStart = br.getPlannedCheckin() != null ? br.getPlannedCheckin() : booking.getCheckInDate();
+            LocalDate segEnd = br.getPlannedCheckout() != null ? br.getPlannedCheckout() : booking.getCheckOutDate();
+            long plannedNights = (segStart != null && segEnd != null && segEnd.isAfter(segStart))
+                    ? java.time.temporal.ChronoUnit.DAYS.between(segStart, segEnd)
+                    : fallbackNights;
+            long stayedNights = (segStart != null && today.isAfter(segStart))
+                    ? Math.min(plannedNights, java.time.temporal.ChronoUnit.DAYS.between(segStart, today))
+                    : Math.min(plannedNights, 1L);
+            long unusedNights = Math.max(0L, plannedNights - stayedNights);
+
+            BigDecimal stayedCharge = financialCalculator.calculateTotalRoomCharge(segPrice, stayedNights);
+            BigDecimal fee = financialCalculator.calculateTotalRoomCharge(segPrice, unusedNights)
+                    .multiply(BigDecimal.valueOf(50))
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+            total = total.add(stayedCharge).add(fee);
+            totalFee = totalFee.add(fee);
+        }
+        return new EarlyCheckoutCalculation(total.setScale(2, RoundingMode.HALF_UP), totalFee.setScale(2, RoundingMode.HALF_UP));
+    }
+
+    private java.util.Map<String, String> parseAuditKv(String raw) {
+        java.util.Map<String, String> map = new java.util.LinkedHashMap<>();
+        if (!StringUtils.hasText(raw)) return map;
+        for (String part : raw.split("\\|")) {
+            int eq = part.indexOf('=');
+            if (eq > 0) {
+                map.put(part.substring(0, eq).trim(), part.substring(eq + 1).trim());
+            }
+        }
+        return map;
     }
 }

@@ -27,7 +27,7 @@ public interface RoomRepository extends JpaRepository<Room, Integer> {
 
     @org.springframework.data.jpa.repository.Query("SELECT r FROM Room r " +
             "JOIN FETCH r.roomType rt " +
-            "WHERE r.status = 'AVAILABLE' " +
+            "WHERE UPPER(r.status) <> 'MAINTENANCE' " +
             "AND (:roomTypeId IS NULL OR rt.roomTypeId = :roomTypeId) " +
             "AND (:guestCount IS NULL OR rt.capacity >= :guestCount) " +
             "AND (:minPrice IS NULL OR rt.basePrice >= :minPrice) " +
@@ -35,7 +35,8 @@ public interface RoomRepository extends JpaRepository<Room, Integer> {
             "AND r.roomId NOT IN (" +
             "    SELECT br.room.roomId FROM BookingRoom br " +
             "    JOIN br.booking b " +
-            "    WHERE (b.status IS NULL OR (" +
+            "    WHERE (br.status IS NULL OR UPPER(br.status) NOT IN ('CHECKED_OUT', 'TRANSFERRED', 'CANCELED')) " +
+            "    AND (b.status IS NULL OR (" +
             "        UPPER(b.status) NOT IN ('CANCELED', 'EXPIRED', 'NO_SHOW', 'CHECKED_OUT') " +
             "        AND NOT (UPPER(b.status) = 'PENDING_DEPOSIT' AND b.createdAt < :pendingExpiryThreshold)" +
             "    )) " +
