@@ -102,6 +102,10 @@ public class StaffBookingServiceImpl implements StaffBookingService {
             throw new IllegalArgumentException("Phòng " + room.getRoomNumber() + " hiện đang bảo trì (MAINTENANCE), không thể đặt phòng.");
         }
 
+        if (checkInImmediately && checkInDate.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("Chỉ có thể nhận phòng ngay (Check-in ngay) khi ngày nhận phòng là hôm nay (" + LocalDate.now() + ")");
+        }
+
         if (checkInImmediately && !"AVAILABLE".equalsIgnoreCase(room.getStatus())) {
             throw new IllegalArgumentException("Phòng " + room.getRoomNumber() + " hiện đang có trạng thái [" 
                     + room.getStatus() + "], không thể nhận phòng ngay lúc này.");
@@ -123,6 +127,9 @@ public class StaffBookingServiceImpl implements StaffBookingService {
         }
 
         BigDecimal amountPaid = request.getAmountPaid() != null ? request.getAmountPaid() : BigDecimal.ZERO;
+        if (amountPaid.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Số tiền thanh toán tại quầy không được âm");
+        }
         String paymentMethod = StringUtils.hasText(request.getPaymentMethod()) ? request.getPaymentMethod().toUpperCase() : "CASH";
 
         // Kiểm tra ca thu ngân chung (OPEN) của ngày/ca hôm nay nếu thu tiền mặt tại quầy
@@ -222,7 +229,8 @@ public class StaffBookingServiceImpl implements StaffBookingService {
         // Tạo hóa đơn lưu trú ban đầu (DRAFT) — lưu roomCharge gốc và discountAmount riêng để tránh trừ trùng ở LiveFolio/ServiceOrder
         String invoiceNumber = "INV-" + bookingCode.replace("BK-", "");
         BigDecimal initialTax = financialCalculator.calculateTax(totalRoomCharge);
-        BigDecimal initialTotal = totalRoomCharge.add(initialTax).subtract(discountAmount).max(BigDecimal.ZERO);
+        BigDecimal estimatedGrandTotal = totalRoomCharge.add(initialTax).subtract(discountAmount).max(BigDecimal.ZERO);
+        BigDecimal initialBalance = estimatedGrandTotal.subtract(amountPaid).max(BigDecimal.ZERO);
         Invoice invoice = Invoice.builder()
                 .invoiceNumber(invoiceNumber)
                 .booking(savedBooking)
@@ -231,12 +239,25 @@ public class StaffBookingServiceImpl implements StaffBookingService {
                 .taxAmount(initialTax)
                 .discountAmount(discountAmount)
                 .depositApplied(amountPaid)
-                .totalAmount(initialTotal)
+                .totalAmount(initialBalance)
                 .status("DRAFT")
                 .issuedBy(staffAccount)
                 .build();
 
         Invoice savedInvoice = invoiceRepository.save(invoice);
+
+        if (amountPaid.compareTo(estimatedGrandTotal) > 0) {
+            BigDecimal overpaid = amountPaid.subtract(estimatedGrandTotal);
+            auditLogService.log(staffAccount, "CẢNH BÁO HOÀN TIỀN", "OVERPAYMENT_NEEDS_REFUND", "booking", Long.valueOf(savedBooking.getBookingId()),
+                    "Khách Walk-in thanh toán DƯ " + overpaid + " VNĐ cho đơn " + bookingCode
+                            + " (Đã thu: " + amountPaid + " VNĐ / Tổng dự kiến: " + estimatedGrandTotal + " VNĐ). Cần hoàn tiền thừa cho khách.");
+            notificationService.notifyCircle(
+                    "Overpayment detected",
+                    "Walk-in booking " + bookingCode + " overpaid by " + overpaid + " VND — refund required",
+                    "PAYMENT",
+                    Long.valueOf(savedBooking.getBookingId())
+            );
+        }
 
         // Ghi nhận phiếu thu tiền tại quầy nếu có thanh toán
         if (amountPaid.compareTo(BigDecimal.ZERO) > 0) {

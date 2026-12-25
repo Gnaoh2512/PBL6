@@ -15,9 +15,9 @@ import java.util.Optional;
 public interface VoucherRepository extends JpaRepository<Voucher, Integer> {
     Optional<Voucher> findByVoucherCodeIgnoreCase(String voucherCode);
 
-    /** Row lock: serialises concurrent voucher redemptions so usageLimit cannot be exceeded. */
+    /** Row lock: serialises concurrent voucher redemptions via the UNIQUE index on voucher_code (caller passes trimmed UPPERCASE code). */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT v FROM Voucher v WHERE UPPER(v.voucherCode) = UPPER(:voucherCode)")
+    @Query("SELECT v FROM Voucher v WHERE v.voucherCode = :voucherCode")
     Optional<Voucher> findByVoucherCodeForUpdate(@Param("voucherCode") String voucherCode);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

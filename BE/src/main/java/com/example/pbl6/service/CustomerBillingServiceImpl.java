@@ -381,7 +381,7 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
         }
 
         List<ServiceRequest> openRequests = serviceRequestRepository.findByBooking_BookingIdAndStatusIn(
-                booking.getBookingId(), List.of("PENDING", "IN_PROGRESS"));
+                booking.getBookingId(), List.of("PENDING", "IN_PROGRESS", "DELIVERING"));
         List<String> openRequestSummaries = openRequests.stream()
                 .map(sr -> "#" + sr.getServiceRequestId() + " (" + sr.getStatus() + "): "
                         + (sr.getService() != null ? sr.getService().getServiceName() : "Dịch vụ")
@@ -499,9 +499,9 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
             cashierAccount = accountRepository.findByUsername(cashierUsername).orElse(null);
         }
 
-        // Kiểm tra các yêu cầu dịch vụ đang mở (PENDING / IN_PROGRESS) trước khi chốt hóa đơn Check-out
+        // Kiểm tra các yêu cầu dịch vụ đang mở (PENDING / IN_PROGRESS / DELIVERING) trước khi chốt hóa đơn Check-out
         List<ServiceRequest> openServiceRequests = serviceRequestRepository.findByBooking_BookingIdAndStatusIn(
-                booking.getBookingId(), List.of("PENDING", "IN_PROGRESS"));
+                booking.getBookingId(), List.of("PENDING", "IN_PROGRESS", "DELIVERING"));
         boolean isWebhookCall = "SYSTEM_WEBHOOK".equalsIgnoreCase(cashierUsername);
         boolean autoCancelOpen = request != null && Boolean.TRUE.equals(request.getCancelOpenServiceRequests());
         if (!openServiceRequests.isEmpty() && !autoCancelOpen && !isWebhookCall) {
@@ -590,6 +590,17 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
         BigDecimal totalAlreadyPaid = (folio.getDepositPaid() != null ? folio.getDepositPaid() : BigDecimal.ZERO)
                 .add(existingSettlementPaid);
         BigDecimal remaining = finalTotalAmount.subtract(totalAlreadyPaid).max(BigDecimal.ZERO);
+
+        if (request != null && request.getAmount() != null) {
+            if (request.getAmount().compareTo(BigDecimal.ZERO) < 0) {
+                throw new IllegalArgumentException("Số tiền thanh toán không được âm");
+            }
+            if (request.getAmount().compareTo(BigDecimal.ZERO) > 0 && request.getAmount().compareTo(remaining) < 0) {
+                throw new IllegalArgumentException("Số tiền thanh toán (" + request.getAmount()
+                        + " VNĐ) nhỏ hơn số dư cần tất toán (" + remaining
+                        + " VNĐ). Không thể chốt Check-out khi chưa thanh toán đủ.");
+            }
+        }
 
         BigDecimal paymentAmount = (request != null && request.getAmount() != null && request.getAmount().compareTo(BigDecimal.ZERO) > 0)
                 ? request.getAmount()
@@ -734,10 +745,9 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
 
         // Chỉ chấp nhận tất toán cho đơn đang CHECKED_IN; các trạng thái khác ghi nhận CẦN HOÀN TIỀN
         if (!BookingStatus.CHECKED_IN.name().equalsIgnoreCase(booking.getStatus())) {
-            CashierShift openShift = cashierShiftService.findSharedOpenShiftEntity().orElse(null);
             Payment lateSettlement = Payment.builder()
                     .booking(booking)
-                    .cashierShift(openShift)
+                    .cashierShift(null) // digital payment: not part of the cashier shift
                     .type(PaymentType.SETTLEMENT.name())
                     .method(PaymentMethod.BANK_TRANSFER.name())
                     .amount(transferAmount)
@@ -814,7 +824,8 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
         if (BookingStatus.CHECKED_IN.name().equalsIgnoreCase(booking.getStatus()) ||
                 BookingStatus.CHECKED_OUT.name().equalsIgnoreCase(booking.getStatus()) ||
                 BookingStatus.CANCELED.name().equalsIgnoreCase(booking.getStatus()) ||
-                BookingStatus.EXPIRED.name().equalsIgnoreCase(booking.getStatus())) {
+                BookingStatus.EXPIRED.name().equalsIgnoreCase(booking.getStatus()) ||
+                BookingStatus.NO_SHOW.name().equalsIgnoreCase(booking.getStatus())) {
             throw new IllegalStateException("Không thể hủy đơn đặt phòng ở trạng thái: " + booking.getStatus());
         }
 
@@ -1002,13 +1013,16 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
             }
         }
 
+        // Chỉ hủy hóa đơn chưa thanh toán (không bao giờ hủy hóa đơn đã PAID)
         List<Invoice> invoices = invoiceRepository.findByBooking_BookingId(booking.getBookingId());
         for (Invoice inv : invoices) {
-            inv.setStatus(InvoiceStatus.CANCELED.name());
-            inv.setCancelReason(reason);
-            inv.setCanceledBy(userAccount);
-            inv.setCanceledAt(LocalDateTime.now());
-            invoiceRepository.save(inv);
+            if (!InvoiceStatus.PAID.name().equalsIgnoreCase(inv.getStatus())) {
+                inv.setStatus(InvoiceStatus.CANCELED.name());
+                inv.setCancelReason(reason);
+                inv.setCanceledBy(userAccount);
+                inv.setCanceledAt(LocalDateTime.now());
+                invoiceRepository.save(inv);
+            }
         }
 
         Customer customer = booking.getCustomer();
@@ -1174,6 +1188,8 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
             bookingRoomRepository.save(br);
         }
 
+        syncDraftInvoiceRoomCharge(booking);
+
         Account staffAccount = StringUtils.hasText(staffUsername)
                 ? accountRepository.findByUsername(staffUsername).orElse(null) : null;
         auditLogService.log(staffAccount, "ĐẶT PHÒNG", "EXTEND_STAY", "booking", Long.valueOf(booking.getBookingId()),
@@ -1279,7 +1295,14 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
                         + " (Đơn " + booking.getBookingCode() + ") - Cần dọn phòng")
                 .build());
 
-        // Mở chặng phòng mới
+        // Mở chặng phòng mới (nếu khách đổi phòng đúng ngày trả/đang ở lố ngày thì kéo chặng mới tối thiểu tới ngày mai để không bị tính 0 đêm)
+        LocalDate effectiveNewCheckout = (plannedCheckout != null && plannedCheckout.isAfter(today))
+                ? plannedCheckout
+                : overlapEnd;
+        if (booking.getCheckOutDate() == null || !booking.getCheckOutDate().isAfter(today)) {
+            booking.setCheckOutDate(effectiveNewCheckout);
+            bookingRepository.save(booking);
+        }
         BigDecimal targetPrice = (targetRoom.getRoomType() != null && targetRoom.getRoomType().getBasePrice() != null)
                 ? targetRoom.getRoomType().getBasePrice()
                 : BigDecimal.ZERO;
@@ -1287,7 +1310,7 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
                 .booking(booking)
                 .room(targetRoom)
                 .plannedCheckin(today)
-                .plannedCheckout(plannedCheckout)
+                .plannedCheckout(effectiveNewCheckout)
                 .actualCheckin(LocalDateTime.now())
                 .status(BookingStatus.CHECKED_IN.name())
                 .priceApplied(targetPrice)
@@ -1296,6 +1319,8 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
 
         targetRoom.setStatus(RoomStatus.OCCUPIED.name());
         roomRepository.save(targetRoom);
+
+        syncDraftInvoiceRoomCharge(booking);
 
         String reasonStr = StringUtils.hasText(request.getReason()) ? request.getReason().trim() : "Khách yêu cầu đổi phòng";
         auditLogService.log(staffAccount, "ĐẶT PHÒNG", "TRANSFER_ROOM", "booking", Long.valueOf(booking.getBookingId()),
@@ -1440,13 +1465,57 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
         if (invoice != null && InvoiceStatus.PAID.name().equalsIgnoreCase(invoice.getStatus())) {
             return invoice.getDiscountAmount() != null ? invoice.getDiscountAmount() : BigDecimal.ZERO;
         }
+        // Với hóa đơn chưa chốt PAID có gắn Voucher: luôn tính lại theo roomCharge hiện tại
+        // để phản ánh đúng thay đổi khi gia hạn, đổi phòng hoặc trả phòng sớm (ACTUAL_PLUS_FEE)
+        if (booking != null && booking.getVoucher() != null) {
+            if (roomCharge == null || roomCharge.compareTo(BigDecimal.ZERO) <= 0) {
+                return BigDecimal.ZERO;
+            }
+            return financialCalculator.calculateVoucherDiscount(booking.getVoucher(), roomCharge);
+        }
         if (invoice != null && invoice.getDiscountAmount() != null && invoice.getDiscountAmount().compareTo(BigDecimal.ZERO) > 0) {
             return invoice.getDiscountAmount();
         }
-        if (booking != null && booking.getVoucher() != null && roomCharge != null && roomCharge.compareTo(BigDecimal.ZERO) > 0) {
-            return financialCalculator.calculateVoucherDiscount(booking.getVoucher(), roomCharge);
-        }
         return BigDecimal.ZERO;
+    }
+
+    private void syncDraftInvoiceRoomCharge(Booking booking) {
+        if (booking == null) return;
+        Invoice draftInvoice = invoiceRepository.findByBooking_BookingId(booking.getBookingId()).stream()
+                .filter(inv -> InvoiceStatus.DRAFT.name().equalsIgnoreCase(inv.getStatus()))
+                .findFirst()
+                .orElse(null);
+        if (draftInvoice == null) return;
+
+        List<BookingRoom> allRooms = bookingRoomRepository.findByBooking_BookingId(booking.getBookingId());
+        long fallbackNights = financialCalculator.calculateNights(booking.getCheckInDate(), booking.getCheckOutDate());
+        BigDecimal updatedRoomCharge = BigDecimal.ZERO;
+        for (BookingRoom br : allRooms) {
+            if ("CANCELED".equalsIgnoreCase(br.getStatus())) continue;
+            BigDecimal segPrice = resolveBookingRoomPrice(br);
+            long segNights = resolveSegmentNights(br, fallbackNights);
+            updatedRoomCharge = updatedRoomCharge.add(financialCalculator.calculateTotalRoomCharge(segPrice, segNights));
+        }
+
+        BigDecimal serviceCharge = serviceUsageRepository.findByBooking_BookingId(booking.getBookingId()).stream()
+                .filter(u -> !"CANCELED".equalsIgnoreCase(u.getStatus()) && !"CANCELLED".equalsIgnoreCase(u.getStatus()))
+                .map(u -> u.getTotalPrice() != null ? u.getTotalPrice() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal subtotal = updatedRoomCharge.add(serviceCharge);
+        BigDecimal tax = financialCalculator.calculateTax(subtotal);
+        BigDecimal voucherDiscount = resolveBookingVoucherDiscount(booking, draftInvoice, updatedRoomCharge);
+        BigDecimal loyaltyDiscount = calculateLoyaltyRoomDiscount(booking, updatedRoomCharge);
+        BigDecimal depositApplied = draftInvoice.getDepositApplied() != null ? draftInvoice.getDepositApplied() : BigDecimal.ZERO;
+        BigDecimal balance = subtotal.add(tax).subtract(voucherDiscount).subtract(loyaltyDiscount).subtract(depositApplied);
+
+        draftInvoice.setRoomCharge(updatedRoomCharge);
+        draftInvoice.setServiceCharge(serviceCharge);
+        draftInvoice.setTaxAmount(tax);
+        draftInvoice.setDiscountAmount(voucherDiscount);
+        draftInvoice.setLoyaltyDiscountAmount(loyaltyDiscount);
+        draftInvoice.setTotalAmount(balance.compareTo(BigDecimal.ZERO) > 0 ? balance : BigDecimal.ZERO);
+        invoiceRepository.save(draftInvoice);
     }
 
     private BigDecimal resolveBookingRoomPrice(BookingRoom br) {

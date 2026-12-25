@@ -377,17 +377,32 @@ public class LoyaltyServiceImpl implements LoyaltyService {
             return;
         }
 
+        // Chống cộng điểm trùng 2 lần cho cùng 1 hóa đơn (idempotency theo invoice_id)
+        if (invoice.getInvoiceId() != null
+                && loyaltyTransactionRepository.existsByInvoice_InvoiceIdAndTxnType(invoice.getInvoiceId(), "EARN")) {
+            log.info("Bỏ qua cộng điểm Loyalty trùng cho hóa đơn #{}", invoice.getInvoiceId());
+            return;
+        }
+
         Booking booking = invoice.getBooking();
         Customer customer = booking.getCustomer();
         if (customer == null) {
             return;
         }
 
-        CustomerLoyalty loyalty = getOrCreateLoyalty(customer);
+        // Khóa dòng loyalty để tránh Lost Update khi khách checkout nhiều đơn hoặc điều chỉnh điểm đồng thời
+        getOrCreateLoyalty(customer);
+        CustomerLoyalty loyalty = customerLoyaltyRepository.findByCustomerIdForUpdate(customer.getCustomerId())
+                .orElseGet(() -> getOrCreateLoyalty(customer));
 
         int stayDays = 1;
         if (booking.getCheckInDate() != null && booking.getCheckOutDate() != null) {
-            long days = ChronoUnit.DAYS.between(booking.getCheckInDate(), booking.getCheckOutDate());
+            java.time.LocalDate effectiveOut = bookingRoomRepository.findByBooking_BookingId(booking.getBookingId()).stream()
+                    .filter(br -> "CHECKED_OUT".equalsIgnoreCase(br.getStatus()) && br.getActualCheckout() != null)
+                    .map(br -> br.getActualCheckout().toLocalDate())
+                    .max(Comparator.naturalOrder())
+                    .orElse(booking.getCheckOutDate());
+            long days = ChronoUnit.DAYS.between(booking.getCheckInDate(), effectiveOut);
             stayDays = Math.max(1, (int) days);
         }
 

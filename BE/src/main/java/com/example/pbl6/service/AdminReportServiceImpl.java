@@ -87,7 +87,11 @@ public class AdminReportServiceImpl implements AdminReportService {
         List<CashierShift> cashierShifts = cashierShiftRepository.findByStartTimeRange(startDt, endDt);
 
         int activeRoomCount = (int) allRooms.stream()
-                .filter(r -> r.getStatus() == null || !"OUT_OF_SERVICE".equalsIgnoreCase(r.getStatus().trim()))
+                .filter(r -> {
+                    if (r.getStatus() == null) return true;
+                    String st = r.getStatus().trim().toUpperCase();
+                    return !"OUT_OF_SERVICE".equals(st) && !"MAINTENANCE".equals(st);
+                })
                 .count();
         long availableRoomNights = (long) activeRoomCount * periodDays;
 
@@ -198,7 +202,7 @@ public class AdminReportServiceImpl implements AdminReportService {
         BigDecimal total = BigDecimal.ZERO;
 
         for (Invoice inv : invoices) {
-            if (isCanceledStatus(inv.getStatus())) {
+            if (!"PAID".equalsIgnoreCase(safeTrim(inv.getStatus()))) {
                 continue;
             }
             room = room.add(nonNull(inv.getRoomCharge()));
@@ -217,14 +221,26 @@ public class AdminReportServiceImpl implements AdminReportService {
         Map<Integer, RoomTypeAccumulator> byRoomType = new LinkedHashMap<>();
 
         for (BookingRoom br : bookingRooms) {
+            if (isCanceledStatus(br.getStatus())) {
+                continue;
+            }
             LocalDate plannedIn = br.getPlannedCheckin();
             LocalDate plannedOut = br.getPlannedCheckout();
             if (plannedIn == null || plannedOut == null || !plannedOut.isAfter(plannedIn)) {
                 continue;
             }
 
+            // Nếu phòng đã CHECKED_OUT sớm hơn ngày dự kiến, cắt theo ngày thực trả (tối thiểu 1 đêm) để không đếm trùng khi bán lại phòng
+            LocalDate effectiveOut = plannedOut;
+            if ("CHECKED_OUT".equalsIgnoreCase(safeTrim(br.getStatus())) && br.getActualCheckout() != null) {
+                LocalDate actualOutDate = br.getActualCheckout().toLocalDate();
+                if (actualOutDate.isBefore(plannedOut)) {
+                    effectiveOut = actualOutDate.isAfter(plannedIn) ? actualOutDate : plannedIn.plusDays(1);
+                }
+            }
+
             LocalDate overlapStart = plannedIn.isAfter(start) ? plannedIn : start;
-            LocalDate overlapEnd = plannedOut.isBefore(endExclusive) ? plannedOut : endExclusive;
+            LocalDate overlapEnd = effectiveOut.isBefore(endExclusive) ? effectiveOut : endExclusive;
             long nights = ChronoUnit.DAYS.between(overlapStart, overlapEnd);
             if (nights <= 0) {
                 continue;
@@ -286,7 +302,7 @@ public class AdminReportServiceImpl implements AdminReportService {
         }
 
         for (Invoice inv : invoices) {
-            if (inv.getIssuedAt() == null || isCanceledStatus(inv.getStatus())) continue;
+            if (inv.getIssuedAt() == null || !"PAID".equalsIgnoreCase(safeTrim(inv.getStatus()))) continue;
             SeriesBucket b = buckets.get(bucketKey(inv.getIssuedAt().toLocalDate(), daily));
             if (b == null) continue;
             b.roomRevenue = b.roomRevenue.add(nonNull(inv.getRoomCharge()));

@@ -58,6 +58,7 @@ public interface BookingRoomRepository extends JpaRepository<BookingRoom, Intege
             LEFT JOIN FETCH r.roomType rt
             WHERE br.plannedCheckin < :endExclusive
               AND br.plannedCheckout > :start
+              AND (br.status IS NULL OR UPPER(br.status) <> 'CANCELED')
               AND UPPER(b.status) IN ('CONFIRMED', 'CHECKED_IN', 'CHECKED_OUT')
             """)
     List<BookingRoom> findConfirmedOverlappingBookingRooms(@Param("start") LocalDate start,

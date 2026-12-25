@@ -256,30 +256,33 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
         Booking booking = findBookingFlexible(bookingCode)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn đặt phòng với mã: " + bookingCode));
 
-        // Kiểm tra nếu đơn PENDING_DEPOSIT đã quá 15 phút thì tự động chuyển EXPIRED
+        // Kiểm tra nếu đơn PENDING_DEPOSIT đã quá 15 phút thì khóa dòng (PESSIMISTIC_WRITE) rồi mới chuyển EXPIRED & hoàn lượt voucher
         if (BookingStatus.PENDING_DEPOSIT.name().equalsIgnoreCase(booking.getStatus())) {
             LocalDateTime timeoutThreshold = booking.getCreatedAt().plusMinutes(bankConfig.getPaymentTimeoutMinutes());
             if (LocalDateTime.now().isAfter(timeoutThreshold)) {
-                booking.setStatus(BookingStatus.EXPIRED.name());
-                booking.setCancelReason("Quá thời hạn " + bankConfig.getPaymentTimeoutMinutes() + " phút không thanh toán tiền cọc");
-                bookingRepository.save(booking);
+                entityManager.refresh(booking, LockModeType.PESSIMISTIC_WRITE);
+                if (BookingStatus.PENDING_DEPOSIT.name().equalsIgnoreCase(booking.getStatus())) {
+                    booking.setStatus(BookingStatus.EXPIRED.name());
+                    booking.setCancelReason("Quá thời hạn " + bankConfig.getPaymentTimeoutMinutes() + " phút không thanh toán tiền cọc");
+                    bookingRepository.save(booking);
 
-                List<BookingRoom> bookingRooms = bookingRoomRepository.findByBooking_BookingId(booking.getBookingId());
-                for (BookingRoom br : bookingRooms) {
-                    br.setStatus(BookingStatus.EXPIRED.name());
-                    bookingRoomRepository.save(br);
-                }
-                if (booking.getVoucher() != null) {
-                    voucherService.releaseVoucher(booking.getVoucher().getVoucherId());
-                }
+                    List<BookingRoom> bookingRooms = bookingRoomRepository.findByBooking_BookingId(booking.getBookingId());
+                    for (BookingRoom br : bookingRooms) {
+                        br.setStatus(BookingStatus.EXPIRED.name());
+                        bookingRoomRepository.save(br);
+                    }
+                    if (booking.getVoucher() != null) {
+                        voucherService.releaseVoucher(booking.getVoucher().getVoucherId());
+                    }
 
-                return PaymentStatusResponse.builder()
-                        .bookingCode(booking.getBookingCode())
-                        .bookingStatus(BookingStatus.EXPIRED.name())
-                        .isPaid(false)
-                        .depositAmount(booking.getDepositRequired())
-                        .message("Đơn đặt phòng đã hết hạn thanh toán cọc và phòng đã được mở lại cho khách khác.")
-                        .build();
+                    return PaymentStatusResponse.builder()
+                            .bookingCode(booking.getBookingCode())
+                            .bookingStatus(BookingStatus.EXPIRED.name())
+                            .isPaid(false)
+                            .depositAmount(booking.getDepositRequired())
+                            .message("Đơn đặt phòng đã hết hạn thanh toán cọc và phòng đã được mở lại cho khách khác.")
+                            .build();
+                }
             }
         }
 
@@ -601,6 +604,17 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
                 br.setStatus(BookingStatus.NO_SHOW.name());
                 bookingRoomRepository.save(br);
             }
+            // Hủy hóa đơn DRAFT còn treo (không bao giờ hủy hóa đơn đã PAID)
+            List<Invoice> draftInvoices = invoiceRepository.findByBooking_BookingId(b.getBookingId());
+            for (Invoice inv : draftInvoices) {
+                if (!InvoiceStatus.PAID.name().equalsIgnoreCase(inv.getStatus())
+                        && !InvoiceStatus.CANCELED.name().equalsIgnoreCase(inv.getStatus())) {
+                    inv.setStatus(InvoiceStatus.CANCELED.name());
+                    inv.setCancelReason("Tự động hủy hóa đơn dự thảo do khách không đến (NO_SHOW)");
+                    inv.setCanceledAt(LocalDateTime.now());
+                    invoiceRepository.save(inv);
+                }
+            }
             auditLogService.log("ĐẶT PHÒNG", "NO_SHOW", "booking", Long.valueOf(b.getBookingId()),
                     "Tự động đánh dấu NO_SHOW và giải phóng phòng cho đơn " + b.getBookingCode() + " (Ngày nhận phòng: " + b.getCheckInDate() + ")");
             noShowCount++;
@@ -628,7 +642,9 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
             }
 
             BigDecimal paidLate = incomingAmount != null ? incomingAmount : BigDecimal.ZERO;
-            CashierShift openShift = cashierShiftService.findSharedOpenShiftEntity().orElse(null);
+            CashierShift openShift = "CASH".equalsIgnoreCase(method)
+                    ? cashierShiftService.findSharedOpenShiftEntity().orElse(null)
+                    : null;
             Payment latePayment = Payment.builder()
                     .booking(booking)
                     .cashierShift(openShift)

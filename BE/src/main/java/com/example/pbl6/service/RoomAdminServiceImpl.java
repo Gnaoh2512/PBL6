@@ -105,7 +105,7 @@ public class RoomAdminServiceImpl implements RoomAdminService {
     @Override
     @Transactional
     public Room updateRoom(Integer id, RoomRequest request) {
-        Room room = roomRepository.findById(id)
+        Room room = roomRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Room", "id", id));
 
         if (!room.getRoomNumber().equals(request.getRoomNumber()) &&
@@ -116,12 +116,26 @@ public class RoomAdminServiceImpl implements RoomAdminService {
         RoomType roomType = roomTypeRepository.findById(request.getRoomTypeId())
                 .orElseThrow(() -> new ResourceNotFoundException("RoomType", "id", request.getRoomTypeId()));
 
+        if (request.getStatus() != null) {
+            String normalizedStatus = validateRoomStatus(request.getStatus());
+            if (!RoomStatus.OCCUPIED.name().equalsIgnoreCase(normalizedStatus)) {
+                boolean hasCheckedInGuest = bookingRoomRepository.findByRoom_RoomId(room.getRoomId()).stream()
+                        .anyMatch(br -> br.getBooking() != null
+                                && BookingStatus.CHECKED_IN.name().equalsIgnoreCase(br.getBooking().getStatus())
+                                && !"TRANSFERRED".equalsIgnoreCase(br.getStatus())
+                                && !"CHECKED_OUT".equalsIgnoreCase(br.getStatus())
+                                && !"CANCELED".equalsIgnoreCase(br.getStatus()));
+                if (hasCheckedInGuest) {
+                    throw new ConflictException("Phòng " + room.getRoomNumber()
+                            + " hiện đang có khách lưu trú (CHECKED_IN), không thể chuyển thủ công sang trạng thái " + normalizedStatus);
+                }
+            }
+            room.setStatus(normalizedStatus);
+        }
+
         room.setRoomNumber(request.getRoomNumber());
         room.setRoomType(roomType);
         room.setFloor(request.getFloor());
-        if (request.getStatus() != null) {
-            room.setStatus(request.getStatus());
-        }
         room.setNote(request.getNote());
 
         Room updated = roomRepository.save(room);
@@ -142,7 +156,10 @@ public class RoomAdminServiceImpl implements RoomAdminService {
         if (!RoomStatus.OCCUPIED.name().equalsIgnoreCase(normalizedStatus)) {
             boolean hasCheckedInGuest = bookingRoomRepository.findByRoom_RoomId(room.getRoomId()).stream()
                     .anyMatch(br -> br.getBooking() != null
-                            && BookingStatus.CHECKED_IN.name().equalsIgnoreCase(br.getBooking().getStatus()));
+                            && BookingStatus.CHECKED_IN.name().equalsIgnoreCase(br.getBooking().getStatus())
+                            && !"TRANSFERRED".equalsIgnoreCase(br.getStatus())
+                            && !"CHECKED_OUT".equalsIgnoreCase(br.getStatus())
+                            && !"CANCELED".equalsIgnoreCase(br.getStatus()));
             if (hasCheckedInGuest) {
                 throw new ConflictException("Phòng " + room.getRoomNumber()
                         + " hiện đang có khách lưu trú (CHECKED_IN), không thể chuyển thủ công sang trạng thái " + normalizedStatus);

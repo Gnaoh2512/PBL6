@@ -306,4 +306,57 @@ class AdminReportServiceImplTest {
         assertNull(resp.getOperations().getMaintenance().getAvgResolutionMinutes());
         assertEquals(1L, resp.getOperations().getMaintenance().getCompleted());
     }
+
+    @Test
+    void excludesMaintenanceRoomsDraftInvoicesCanceledSegmentsAndClampsEarlyCheckoutNights() {
+        LocalDate from = LocalDate.of(2026, 11, 1);
+        LocalDate to = LocalDate.of(2026, 11, 5); // 5 days
+        LocalDateTime start = from.atStartOfDay();
+        LocalDateTime end = to.plusDays(1).atStartOfDay();
+
+        // 1 AVAILABLE room + 1 MAINTENANCE room -> activeRoomCount = 1, availableRoomNights = 5
+        RoomType deluxe = RoomType.builder().roomTypeId(1).typeName("Deluxe").basePrice(new BigDecimal("1000000")).build();
+        Room r1 = Room.builder().roomId(1).roomNumber("101").status("AVAILABLE").roomType(deluxe).build();
+        Room r2 = Room.builder().roomId(2).roomNumber("102").status("MAINTENANCE").roomType(deluxe).build();
+        when(roomRepository.findAll()).thenReturn(List.of(r1, r2));
+
+        // 1 PAID invoice (2,200,000) + 1 DRAFT invoice with issuedAt set (must NOT be counted)
+        Invoice paidInv = Invoice.builder()
+                .status("PAID").roomCharge(new BigDecimal("2000000")).taxAmount(new BigDecimal("200000"))
+                .totalAmount(new BigDecimal("2200000")).issuedAt(LocalDateTime.of(2026, 11, 3, 12, 0)).build();
+        Invoice draftInv = Invoice.builder()
+                .status("DRAFT").roomCharge(new BigDecimal("5000000")).taxAmount(new BigDecimal("500000"))
+                .totalAmount(new BigDecimal("5500000")).issuedAt(LocalDateTime.of(2026, 11, 2, 9, 0)).build();
+        when(invoiceRepository.findByIssuedAtRange(start, end)).thenReturn(List.of(paidInv, draftInv));
+
+        // Guest 1 booked Nov 1 -> Nov 6 (5 nights) but checked out early on Nov 3 -> counts only 2 nights (Nov 1, 2)
+        // Guest 2 re-booked the freed room Nov 3 -> Nov 6 -> counts 3 nights (Nov 3, 4, 5) => total sold = 5/5 = 100.0% (NOT >100%)
+        // Plus a CANCELED BookingRoom segment that must be ignored
+        Booking b1 = Booking.builder().bookingId(301).status("CHECKED_OUT").build();
+        Booking b2 = Booking.builder().bookingId(302).status("CONFIRMED").build();
+        BookingRoom earlyOut = BookingRoom.builder()
+                .booking(b1).room(r1).status("CHECKED_OUT")
+                .plannedCheckin(LocalDate.of(2026, 11, 1)).plannedCheckout(LocalDate.of(2026, 11, 6))
+                .actualCheckout(LocalDateTime.of(2026, 11, 3, 11, 0))
+                .priceApplied(new BigDecimal("1000000")).build();
+        BookingRoom resold = BookingRoom.builder()
+                .booking(b2).room(r1).status("CONFIRMED")
+                .plannedCheckin(LocalDate.of(2026, 11, 3)).plannedCheckout(LocalDate.of(2026, 11, 6))
+                .priceApplied(new BigDecimal("1000000")).build();
+        BookingRoom canceledSeg = BookingRoom.builder()
+                .booking(b2).room(r1).status("CANCELED")
+                .plannedCheckin(LocalDate.of(2026, 11, 1)).plannedCheckout(LocalDate.of(2026, 11, 5))
+                .priceApplied(new BigDecimal("1000000")).build();
+        when(bookingRoomRepository.findConfirmedOverlappingBookingRooms(from, to.plusDays(1)))
+                .thenReturn(List.of(earlyOut, resold, canceledSeg));
+
+        AdminReportSummaryResponse resp = service.getSummaryReport(from, to);
+
+        assertEquals(1, resp.getKpis().getActiveRoomCount());
+        assertEquals(5L, resp.getKpis().getAvailableRoomNights());
+        assertEquals(5L, resp.getKpis().getSoldRoomNights());
+        assertEquals(0, new BigDecimal("100.0").compareTo(resp.getKpis().getOccupancyRatePct()));
+        assertEquals(0, new BigDecimal("2200000").compareTo(resp.getKpis().getInvoicedRevenue()));
+        assertEquals(0, new BigDecimal("2000000").compareTo(resp.getKpis().getRoomChargeTotal()));
+    }
 }

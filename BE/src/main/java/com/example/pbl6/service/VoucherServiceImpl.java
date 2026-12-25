@@ -155,6 +155,7 @@ public class VoucherServiceImpl implements VoucherService {
     @Override
     @Transactional
     public VoucherResponse createVoucher(VoucherCreateRequest request) {
+        validateVoucherRequest(request);
         String code = request.getCode().trim().toUpperCase();
         if (voucherRepository.existsByCodeIgnoreCase(code)) {
             throw new IllegalArgumentException("Mã voucher '" + code + "' đã tồn tại");
@@ -162,14 +163,15 @@ public class VoucherServiceImpl implements VoucherService {
 
         Voucher voucher = Voucher.builder()
                 .code(code)
-                .voucherName(request.getVoucherName())
-                .discountType(request.getDiscountType().toUpperCase())
+                .voucherName(request.getVoucherName().trim())
+                .discountType(request.getDiscountType().trim().toUpperCase())
                 .discountValue(request.getDiscountValue())
                 .maxDiscountAmount(request.getMaxDiscountAmount())
                 .minOrderAmount(request.getMinOrderAmount())
                 .startDate(request.getStartDate())
                 .endDate(request.getEndDate())
                 .usageLimit(request.getUsageLimit())
+                .usageLimitPerCustomer(request.getUsageLimitPerCustomer())
                 .usedCount(0)
                 .isActive(true)
                 .build();
@@ -203,6 +205,7 @@ public class VoucherServiceImpl implements VoucherService {
     @Override
     @Transactional
     public VoucherResponse updateVoucher(Integer voucherId, VoucherCreateRequest request) {
+        validateVoucherRequest(request);
         Voucher voucher = voucherRepository.findById(voucherId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy voucher với ID: " + voucherId));
 
@@ -214,25 +217,64 @@ public class VoucherServiceImpl implements VoucherService {
                 && request.getUsageLimit() < voucher.getUsedCount()) {
             throw new IllegalArgumentException("Giới hạn lượt dùng không được nhỏ hơn số lượt đã dùng (" + voucher.getUsedCount() + ")");
         }
-        if (request.getStartDate() != null && request.getEndDate() != null
-                && request.getEndDate().isBefore(request.getStartDate())) {
-            throw new IllegalArgumentException("Ngày kết thúc phải sau ngày bắt đầu");
-        }
 
         voucher.setCode(code);
         voucher.setVoucherName(request.getVoucherName().trim());
-        voucher.setDiscountType(request.getDiscountType().toUpperCase());
+        voucher.setDiscountType(request.getDiscountType().trim().toUpperCase());
         voucher.setDiscountValue(request.getDiscountValue());
         voucher.setMaxDiscountAmount(request.getMaxDiscountAmount());
         voucher.setMinOrderAmount(request.getMinOrderAmount());
         voucher.setStartDate(request.getStartDate());
         voucher.setEndDate(request.getEndDate());
         voucher.setUsageLimit(request.getUsageLimit());
+        if (request.getUsageLimitPerCustomer() != null) {
+            voucher.setUsageLimitPerCustomer(request.getUsageLimitPerCustomer());
+        }
 
         Voucher saved = voucherRepository.save(voucher);
         auditLogService.log("ƯU ĐÃI & VOUCHER", "UPDATE", "voucher", Long.valueOf(saved.getVoucherId()),
                 "Cập nhật mã ưu đãi: " + saved.getCode() + " - " + saved.getVoucherName());
         return mapToResponse(saved);
+    }
+
+    private void validateVoucherRequest(VoucherCreateRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("Thông tin voucher không được để trống");
+        }
+        if (!StringUtils.hasText(request.getCode())) {
+            throw new IllegalArgumentException("Mã voucher không được để trống");
+        }
+        if (!StringUtils.hasText(request.getVoucherName())) {
+            throw new IllegalArgumentException("Tên voucher không được để trống");
+        }
+        String type = request.getDiscountType() != null ? request.getDiscountType().trim().toUpperCase() : "";
+        boolean isPercent = "PERCENTAGE".equals(type) || "PERCENT".equals(type);
+        boolean isFixed = "FIXED_AMOUNT".equals(type) || "FIXED".equals(type);
+        if (!isPercent && !isFixed) {
+            throw new IllegalArgumentException("Loại giảm giá không hợp lệ (chỉ chấp nhận PERCENTAGE hoặc FIXED_AMOUNT)");
+        }
+        if (request.getDiscountValue() == null || request.getDiscountValue().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("Giá trị giảm phải lớn hơn 0");
+        }
+        if (isPercent && request.getDiscountValue().compareTo(BigDecimal.valueOf(100)) > 0) {
+            throw new IllegalArgumentException("Phần trăm giảm giá không được vượt quá 100%");
+        }
+        if (request.getMaxDiscountAmount() != null && request.getMaxDiscountAmount().compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Mức giảm tối đa không được âm");
+        }
+        if (request.getMinOrderAmount() != null && request.getMinOrderAmount().compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Giá trị đơn tối thiểu không được âm");
+        }
+        if (request.getStartDate() != null && request.getEndDate() != null
+                && request.getEndDate().isBefore(request.getStartDate())) {
+            throw new IllegalArgumentException("Ngày kết thúc phải sau hoặc bằng ngày bắt đầu");
+        }
+        if (request.getUsageLimit() != null && request.getUsageLimit() < 1) {
+            throw new IllegalArgumentException("Giới hạn tổng lượt dùng phải tối thiểu là 1");
+        }
+        if (request.getUsageLimitPerCustomer() != null && request.getUsageLimitPerCustomer() < 1) {
+            throw new IllegalArgumentException("Giới hạn lượt dùng mỗi khách hàng phải tối thiểu là 1");
+        }
     }
 
     private String checkVoucherValidity(Voucher voucher, BigDecimal orderAmount) {

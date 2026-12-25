@@ -37,4 +37,5 @@ public class VoucherCreateRequest {
     private LocalDate startDate;
     private LocalDate endDate;
     private Integer usageLimit;
+    private Integer usageLimitPerCustomer;
 }

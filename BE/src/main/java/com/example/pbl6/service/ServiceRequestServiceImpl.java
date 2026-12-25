@@ -61,7 +61,7 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         Account account = accountRepository.findByUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy tài khoản: " + username));
 
-        Booking booking = bookingRepository.findById(dto.getBookingId())
+        Booking booking = bookingRepository.findByBookingIdForUpdate(dto.getBookingId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy thông tin đặt phòng: " + dto.getBookingId()));
 
         if (!"CHECKED_IN".equalsIgnoreCase(booking.getStatus())) {
@@ -118,11 +118,32 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         // Luồng trạng thái: Nếu được phân công nhân viên (assigned_to != null), đổi trạng thái thành DELIVERING ngay
         String initialStatus = assignedStaff != null ? "DELIVERING" : "PENDING";
 
+        // Tìm hóa đơn DRAFT đang mở của đơn đặt phòng và tạo đồng bộ ServiceUsage để tiền dịch vụ luôn xuất hiện trên LiveFolio & Hóa đơn
+        com.example.pbl6.entity.Invoice activeInvoice = invoiceRepository.findByBooking_BookingId(booking.getBookingId()).stream()
+                .filter(inv -> !"CANCELED".equalsIgnoreCase(inv.getStatus()) && !"PAID".equalsIgnoreCase(inv.getStatus()))
+                .findFirst()
+                .orElse(null);
+
+        BigDecimal unitPrice = service.getUnitPrice() != null ? service.getUnitPrice() : BigDecimal.ZERO;
+        ServiceUsage savedUsage = serviceUsageRepository.save(ServiceUsage.builder()
+                .booking(booking)
+                .service(service)
+                .invoice(activeInvoice)
+                .quantity(qty)
+                .unitPriceApplied(unitPrice)
+                .discountAmount(BigDecimal.ZERO)
+                .totalPrice(fee)
+                .status(initialStatus)
+                .recordedBy(account)
+                .build());
+
         ServiceRequest request = ServiceRequest.builder()
                 .booking(booking)
                 .room(room)
                 .service(service)
                 .customer(customer)
+                .serviceUsage(savedUsage)
+                .invoice(activeInvoice)
                 .assignedTo(assignedStaff)
                 .quantity(qty)
                 .feeAmount(fee)
@@ -131,7 +152,9 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
                 .build();
 
         ServiceRequest saved = serviceRequestRepository.save(request);
-        log.info("Created service request #{} for room {} with status {}", saved.getServiceRequestId(), room.getRoomNumber(), initialStatus);
+        recalculateActiveInvoice(booking);
+        log.info("Created service request #{} (ServiceUsage #{}) for room {} with status {}",
+                saved.getServiceRequestId(), savedUsage.getUsageId(), room.getRoomNumber(), initialStatus);
 
         auditLogService.log(account, "YÊU CẦU DỊCH VỤ", "ORDER", "service_request", Long.valueOf(saved.getServiceRequestId()),
                 "Đặt dịch vụ: " + service.getServiceName() + " x" + qty + " cho phòng " + room.getRoomNumber() + " (Đơn đặt: " + booking.getBookingCode() + ")");
@@ -506,7 +529,7 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
         try {
             List<com.example.pbl6.entity.Invoice> invoices = invoiceRepository.findByBooking_BookingId(booking.getBookingId());
             com.example.pbl6.entity.Invoice activeInvoice = invoices.stream()
-                    .filter(inv -> !"CANCELED".equalsIgnoreCase(inv.getStatus()))
+                    .filter(inv -> !"CANCELED".equalsIgnoreCase(inv.getStatus()) && !"PAID".equalsIgnoreCase(inv.getStatus()))
                     .findFirst()
                     .orElse(null);
             if (activeInvoice != null) {
@@ -524,7 +547,8 @@ public class ServiceRequestServiceImpl implements ServiceRequestService {
 
                 BigDecimal depositApplied = activeInvoice.getDepositApplied() != null ? activeInvoice.getDepositApplied() : BigDecimal.ZERO;
                 BigDecimal discount = activeInvoice.getDiscountAmount() != null ? activeInvoice.getDiscountAmount() : BigDecimal.ZERO;
-                BigDecimal finalTotal = subtotal.add(tax).subtract(discount).subtract(depositApplied);
+                BigDecimal loyaltyDiscount = activeInvoice.getLoyaltyDiscountAmount() != null ? activeInvoice.getLoyaltyDiscountAmount() : BigDecimal.ZERO;
+                BigDecimal finalTotal = subtotal.add(tax).subtract(discount).subtract(loyaltyDiscount).subtract(depositApplied);
                 activeInvoice.setTotalAmount(finalTotal.compareTo(BigDecimal.ZERO) > 0 ? finalTotal : BigDecimal.ZERO);
                 invoiceRepository.save(activeInvoice);
                 log.info("Đã tính lại Invoice #{} sau khi cập nhật dịch vụ. Phí dịch vụ: {}", activeInvoice.getInvoiceNumber(), activeServiceCharge);
