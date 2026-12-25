@@ -677,6 +677,9 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
             totalRoomCharge = totalRoomCharge.add(financialCalculator.calculateTotalRoomCharge(segPrice, segNights));
         }
         BigDecimal taxAmount = financialCalculator.calculateTax(totalRoomCharge);
+        BigDecimal voucherDiscount = booking.getVoucher() != null
+                ? financialCalculator.calculateVoucherDiscount(booking.getVoucher(), totalRoomCharge)
+                : BigDecimal.ZERO;
 
         List<Invoice> existingInvoices = invoiceRepository.findByBooking_BookingId(booking.getBookingId());
         Invoice activeInvoice = existingInvoices.stream()
@@ -686,21 +689,25 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
 
         if (activeInvoice == null) {
             String invoiceNumber = "INV-" + booking.getBookingCode().replace("BK-", "");
-            BigDecimal finalBalance = financialCalculator.calculateFinalTotal(totalRoomCharge, taxAmount, BigDecimal.ZERO, cumulativeDepositPaid);
+            BigDecimal finalBalance = financialCalculator.calculateFinalTotal(totalRoomCharge, taxAmount, voucherDiscount, cumulativeDepositPaid);
             activeInvoice = Invoice.builder()
                     .invoiceNumber(invoiceNumber)
                     .booking(booking)
                     .roomCharge(totalRoomCharge)
                     .serviceCharge(BigDecimal.ZERO)
                     .taxAmount(taxAmount)
-                    .discountAmount(BigDecimal.ZERO)
+                    .discountAmount(voucherDiscount)
                     .depositApplied(cumulativeDepositPaid)
                     .totalAmount(finalBalance)
                     .status(InvoiceStatus.DRAFT.name())
                     .build();
         } else {
+            activeInvoice.setRoomCharge(totalRoomCharge);
             activeInvoice.setDepositApplied(cumulativeDepositPaid);
-            BigDecimal discount = activeInvoice.getDiscountAmount() != null ? activeInvoice.getDiscountAmount() : BigDecimal.ZERO;
+            BigDecimal discount = activeInvoice.getDiscountAmount() != null && activeInvoice.getDiscountAmount().compareTo(BigDecimal.ZERO) > 0
+                    ? activeInvoice.getDiscountAmount()
+                    : voucherDiscount;
+            activeInvoice.setDiscountAmount(discount);
             BigDecimal srvCharge = activeInvoice.getServiceCharge() != null ? activeInvoice.getServiceCharge() : BigDecimal.ZERO;
             BigDecimal sub = totalRoomCharge.add(srvCharge);
             BigDecimal tax = financialCalculator.calculateTax(sub);
@@ -726,7 +733,7 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
                 .build();
         paymentRepository.save(payment);
 
-        BigDecimal estimatedGrandTotal = totalRoomCharge.add(taxAmount);
+        BigDecimal estimatedGrandTotal = totalRoomCharge.add(taxAmount).subtract(voucherDiscount).max(BigDecimal.ZERO);
         if (cumulativeDepositPaid.compareTo(estimatedGrandTotal) > 0) {
             BigDecimal overpaid = cumulativeDepositPaid.subtract(estimatedGrandTotal);
             auditLogService.log(staffAccount, "CẢNH BÁO HOÀN TIỀN", "OVERPAYMENT_NEEDS_REFUND", "booking", Long.valueOf(booking.getBookingId()),

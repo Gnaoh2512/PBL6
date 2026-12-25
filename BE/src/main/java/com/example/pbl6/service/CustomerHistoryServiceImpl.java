@@ -149,7 +149,10 @@ public class CustomerHistoryServiceImpl implements CustomerHistoryService {
         long nights = financialCalculator.calculateNights(booking.getCheckInDate(), booking.getCheckOutDate());
         BigDecimal totalRoomCharge = financialCalculator.calculateTotalRoomCharge(basePrice, nights);
         BigDecimal tax = financialCalculator.calculateTax(totalRoomCharge);
-        BigDecimal estimatedTotal = totalRoomCharge.add(tax);
+        BigDecimal voucherDiscount = booking.getVoucher() != null
+                ? financialCalculator.calculateVoucherDiscount(booking.getVoucher(), totalRoomCharge)
+                : BigDecimal.ZERO;
+        BigDecimal estimatedTotal = totalRoomCharge.add(tax).subtract(voucherDiscount).max(BigDecimal.ZERO);
 
         List<Payment> payments = paymentRepository.findByBooking_BookingId(booking.getBookingId());
         BigDecimal depositPaid = payments.stream()
@@ -245,9 +248,16 @@ public class CustomerHistoryServiceImpl implements CustomerHistoryService {
 
         BigDecimal subtotal = roomCharge.add(serviceCharge);
         BigDecimal taxAmount = financialCalculator.calculateTax(subtotal);
-        BigDecimal manualDiscount = (invoice != null && invoice.getDiscountAmount() != null)
-                ? invoice.getDiscountAmount()
-                : BigDecimal.ZERO;
+        BigDecimal manualDiscount;
+        if (invoice != null && "PAID".equalsIgnoreCase(invoice.getStatus())) {
+            manualDiscount = invoice.getDiscountAmount() != null ? invoice.getDiscountAmount() : BigDecimal.ZERO;
+        } else if (invoice != null && invoice.getDiscountAmount() != null && invoice.getDiscountAmount().compareTo(BigDecimal.ZERO) > 0) {
+            manualDiscount = invoice.getDiscountAmount();
+        } else if (booking.getVoucher() != null) {
+            manualDiscount = financialCalculator.calculateVoucherDiscount(booking.getVoucher(), roomCharge);
+        } else {
+            manualDiscount = BigDecimal.ZERO;
+        }
         BigDecimal loyaltyDiscount = (invoice != null && invoice.getLoyaltyDiscountAmount() != null)
                 ? invoice.getLoyaltyDiscountAmount()
                 : BigDecimal.ZERO;

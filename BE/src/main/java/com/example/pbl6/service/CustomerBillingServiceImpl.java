@@ -203,7 +203,8 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
             activeInvoice.setTaxAmount(tax);
 
             BigDecimal depositApplied = activeInvoice.getDepositApplied() != null ? activeInvoice.getDepositApplied() : BigDecimal.ZERO;
-            BigDecimal manualDiscount = activeInvoice.getDiscountAmount() != null ? activeInvoice.getDiscountAmount() : BigDecimal.ZERO;
+            BigDecimal manualDiscount = resolveBookingVoucherDiscount(booking, activeInvoice, roomCharge);
+            activeInvoice.setDiscountAmount(manualDiscount);
             BigDecimal loyaltyDiscount = calculateLoyaltyRoomDiscount(booking, roomCharge);
             activeInvoice.setLoyaltyDiscountAmount(loyaltyDiscount);
             BigDecimal finalTotal = subtotal.add(tax).subtract(manualDiscount).subtract(loyaltyDiscount).subtract(depositApplied);
@@ -294,9 +295,7 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
 
         BigDecimal subtotal = roomCharge.add(serviceCharge);
         BigDecimal taxAmount = financialCalculator.calculateTax(subtotal);
-        BigDecimal manualDiscountAmount = activeInvoice != null && activeInvoice.getDiscountAmount() != null
-                ? activeInvoice.getDiscountAmount()
-                : BigDecimal.ZERO;
+        BigDecimal manualDiscountAmount = resolveBookingVoucherDiscount(booking, activeInvoice, roomCharge);
         BigDecimal loyaltyDiscountAmount;
         if (activeInvoice != null && InvoiceStatus.PAID.name().equalsIgnoreCase(activeInvoice.getStatus())) {
             loyaltyDiscountAmount = activeInvoice.getLoyaltyDiscountAmount() != null
@@ -578,7 +577,7 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
         BigDecimal finalServiceCharge = folio.getServiceCharge() != null ? folio.getServiceCharge() : BigDecimal.ZERO;
         BigDecimal finalSubtotal = finalRoomCharge.add(finalServiceCharge);
         BigDecimal finalTaxAmount = financialCalculator.calculateTax(finalSubtotal);
-        BigDecimal storedManualDiscount = invoice.getDiscountAmount() != null ? invoice.getDiscountAmount() : BigDecimal.ZERO;
+        BigDecimal storedManualDiscount = resolveBookingVoucherDiscount(booking, invoice, finalRoomCharge);
         BigDecimal storedLoyaltyDiscount = calculateLoyaltyRoomDiscount(booking, finalRoomCharge);
         BigDecimal finalDiscountAmount = storedManualDiscount.add(storedLoyaltyDiscount);
         BigDecimal finalTotalAmount = finalSubtotal.add(finalTaxAmount).subtract(finalDiscountAmount).max(BigDecimal.ZERO);
@@ -1435,6 +1434,19 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
                 "Đối soát giao dịch SePay sai nội dung [" + txRef + "] (" + amount + " VNĐ) vào đơn " + booking.getBookingCode());
 
         return getLiveFolio(booking.getBookingCode());
+    }
+
+    private BigDecimal resolveBookingVoucherDiscount(Booking booking, Invoice invoice, BigDecimal roomCharge) {
+        if (invoice != null && InvoiceStatus.PAID.name().equalsIgnoreCase(invoice.getStatus())) {
+            return invoice.getDiscountAmount() != null ? invoice.getDiscountAmount() : BigDecimal.ZERO;
+        }
+        if (invoice != null && invoice.getDiscountAmount() != null && invoice.getDiscountAmount().compareTo(BigDecimal.ZERO) > 0) {
+            return invoice.getDiscountAmount();
+        }
+        if (booking != null && booking.getVoucher() != null && roomCharge != null && roomCharge.compareTo(BigDecimal.ZERO) > 0) {
+            return financialCalculator.calculateVoucherDiscount(booking.getVoucher(), roomCharge);
+        }
+        return BigDecimal.ZERO;
     }
 
     private BigDecimal resolveBookingRoomPrice(BookingRoom br) {

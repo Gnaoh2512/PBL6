@@ -219,17 +219,19 @@ public class StaffBookingServiceImpl implements StaffBookingService {
             roomRepository.save(room);
         }
 
-        // Tạo hóa đơn lưu trú ban đầu (DRAFT)
+        // Tạo hóa đơn lưu trú ban đầu (DRAFT) — lưu roomCharge gốc và discountAmount riêng để tránh trừ trùng ở LiveFolio/ServiceOrder
         String invoiceNumber = "INV-" + bookingCode.replace("BK-", "");
+        BigDecimal initialTax = financialCalculator.calculateTax(totalRoomCharge);
+        BigDecimal initialTotal = totalRoomCharge.add(initialTax).subtract(discountAmount).max(BigDecimal.ZERO);
         Invoice invoice = Invoice.builder()
                 .invoiceNumber(invoiceNumber)
                 .booking(savedBooking)
-                .roomCharge(discountedCharge)
+                .roomCharge(totalRoomCharge)
                 .serviceCharge(BigDecimal.ZERO)
-                .taxAmount(financialCalculator.calculateTax(discountedCharge))
+                .taxAmount(initialTax)
                 .discountAmount(discountAmount)
                 .depositApplied(amountPaid)
-                .totalAmount(discountedCharge.add(financialCalculator.calculateTax(discountedCharge)))
+                .totalAmount(initialTotal)
                 .status("DRAFT")
                 .issuedBy(staffAccount)
                 .build();
