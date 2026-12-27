@@ -17,6 +17,7 @@ public class AssistantConfig {
     public final boolean bookingToolsEnabled;
     public final String mode;
     public final String serviceToken;
+    public final URI baseUri;
     public final URI endpoint;
     public final Set<String> origins;
     public final boolean secureCookie;
@@ -41,7 +42,9 @@ public class AssistantConfig {
         this.enabled = enabled; this.businessToolsEnabled = businessToolsEnabled; this.bookingToolsEnabled = bookingToolsEnabled; this.mode = mode; this.serviceToken = token;
         boolean local = environment.acceptsProfiles(Profiles.of("local"));
         this.secureCookie = !local;
-        this.endpoint = URI.create(url + "/internal/assistant/turn");
+        String normalizedBase = (url == null ? "" : url.trim()).replaceAll("/+$", "");
+        this.baseUri = URI.create(normalizedBase);
+        this.endpoint = URI.create(normalizedBase + "/internal/assistant/turn");
         this.origins = Arrays.stream(origins.split(",")).map(String::trim).collect(Collectors.toUnmodifiableSet());
         if (enabled && (!Set.of("production", "demo_synthetic").contains(mode)
                 || token.isBlank() || token.length() > 512 || !token.matches("[!-~]+")
