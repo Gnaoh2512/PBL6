@@ -24,6 +24,15 @@ from app.schemas.turn import BookingList, ResumeTurn
 from app.tools.schemas import TurnPlan
 
 _BUSINESS_TOOLS = frozenset({"search_rooms", "list_services", "list_my_bookings", "get_my_booking"})
+_VI_WEEKDAYS = (
+    "Thứ Hai (Monday)",
+    "Thứ Ba (Tuesday)",
+    "Thứ Tư (Wednesday)",
+    "Thứ Năm (Thursday)",
+    "Thứ Sáu (Friday)",
+    "Thứ Bảy (Saturday)",
+    "Chủ Nhật (Sunday)",
+)
 _PHONE_RE = re.compile(
     r"(?<!\w)(?!\d{4}-\d{2}-\d{2}(?!\w))(?!\d{2}-\d{2}-\d{4}(?!\w))\+?\d[\d ()-]{8,}\d(?!\w)"
 )
@@ -387,14 +396,25 @@ class Faq:
         async with deadline(budget.seconds()):
             with context(operation=Operation.CLASSIFY):
                 if has_d2_tools:
+                    plan_input = {
+                        "message": public_text(payload.message),
+                        "history": redacted_history,
+                        "today": payload.context.today.isoformat(),
+                        "todayWeekday": _VI_WEEKDAYS[payload.context.today.weekday()],
+                        "allowedTools": list(payload.allowedTools),
+                    }
+                    if self.dynamic_store is not None and hasattr(
+                        self.dynamic_store, "guest_document_titles"
+                    ):
+                        dynamic_topics = await asyncio.to_thread(
+                            self.dynamic_store.guest_document_titles,
+                            payload.context.today,
+                        )
+                        if dynamic_topics:
+                            plan_input["dynamicKnowledgeTopics"] = dynamic_topics
                     plan = await self.provider.generate(
                         PLAN_TURN,
-                        {
-                            "message": public_text(payload.message),
-                            "history": redacted_history,
-                            "today": payload.context.today.isoformat(),
-                            "allowedTools": list(payload.allowedTools),
-                        },
+                        plan_input,
                         TurnPlan,
                         budget,
                     )

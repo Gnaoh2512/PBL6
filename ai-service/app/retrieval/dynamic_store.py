@@ -11,6 +11,7 @@ import json
 import re
 import sqlite3
 import threading
+import unicodedata
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
@@ -20,48 +21,80 @@ from app.ingestion.docx_parser import DocxChunk, parse_docx
 from app.ingestion.snapshot import ROOT, normalize
 from app.providers.contracts import Evidence
 
-_VN_STOPWORDS = frozenset(
+_VN_STOPWORDS_RAW = frozenset(
     {
         "co",
+        "có",
         "khong",
+        "không",
+        "ko",
+        "k",
         "la",
+        "là",
         "gi",
+        "gì",
         "toi",
+        "tôi",
         "cho",
         "hoi",
+        "hỏi",
         "cua",
+        "của",
         "va",
+        "và",
         "the",
+        "thế",
         "nao",
+        "nào",
         "o",
+        "ở",
         "may",
+        "mấy",
         "bao",
         "nhieu",
+        "nhiêu",
         "thi",
+        "thì",
         "phai",
+        "phải",
         "luc",
+        "lúc",
         "nhu",
+        "như",
         "ra",
         "sao",
         "duoc",
+        "được",
+        "dc",
+        "đc",
         "khach",
+        "khách",
         "san",
+        "sạn",
         "ben",
+        "bên",
         "minh",
+        "mình",
         "em",
         "anh",
         "chi",
-        "ban",
-        "a",
-        "nhe",
-        "nha",
+        "chị",
+        "bạn",
+        "ạ",
+        "nhé",
         "cac",
+        "các",
         "nhung",
+        "những",
         "mot",
+        "một",
         "de",
+        "để",
         "khi",
         "neu",
+        "nếu",
         "ve",
+        "về",
     }
 )
 
@@ -71,11 +104,16 @@ def _vietnam_now_iso() -> str:
 
 
 def _fts_expression(query: str) -> str | None:
-    ordered = [
-        token
-        for token in re.findall(r"[a-z0-9]+", normalize(query))
-        if token not in _VN_STOPWORDS and len(token) >= 2
-    ][:64]
+    nfc_lower = unicodedata.normalize("NFC", query).casefold()
+    nfc_lower = re.sub(r"\bwi[ -]?fi\b", "wifi", nfc_lower)
+    ordered: list[str] = []
+    for raw in re.findall(r"[^\W_]+", nfc_lower):
+        if raw in _VN_STOPWORDS_RAW:
+            continue
+        for token in re.findall(r"[a-z0-9]+", normalize(raw)):
+            if len(token) >= 2:
+                ordered.append(token)
+    ordered = ordered[:64]
     if not ordered:
         # Fall back to all alphanumeric tokens if every token was a stopword (e.g. short acronyms).
         ordered = re.findall(r"[a-z0-9]+", normalize(query))[:64]
@@ -423,6 +461,24 @@ class DynamicKnowledgeStore:
                 (today_iso, today_iso),
             ).fetchone()
             return row is not None
+
+    def guest_document_titles(self, today: date, *, limit: int = 10) -> list[str]:
+        """Return titles of active guest-facing dynamic DOCX docs for intent-routing awareness."""
+        today_iso = today.isoformat()
+        capped = max(1, min(int(limit), 20))
+        with self._lock, closing(self._connect()) as db:
+            rows = db.execute(
+                """
+                SELECT title FROM documents
+                WHERE audience = 'guest'
+                  AND effective_from <= ?
+                  AND (effective_to IS NULL OR effective_to = '' OR effective_to >= ?)
+                ORDER BY updated_at DESC, document_id ASC
+                LIMIT ?
+                """,
+                (today_iso, today_iso, capped),
+            ).fetchall()
+            return [str(row["title"]).strip()[:120] for row in rows if str(row["title"]).strip()]
 
     def search(
         self,

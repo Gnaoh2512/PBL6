@@ -1909,7 +1909,9 @@
               "nhan phong som",
               "nhan som",
               "check-in som",
-              "checkin som"
+              "checkin som",
+              "vao phong som",
+              "den som"
             ],
             [
               "phi",
@@ -1920,7 +1922,9 @@
               "tinh phi",
               "mat phi",
               "phu thu",
-              "co phi"
+              "co phi",
+              "duoc khong",
+              "co duoc"
             ]
           ],
           "asciiFold": true,
@@ -2249,7 +2253,14 @@
               "hoan tien",
               "mat coc",
               "hoan bao nhieu",
-              "duoc hoan"
+              "duoc hoan",
+              "mat phi",
+              "co phi",
+              "tinh phi",
+              "ton phi",
+              "bi phat",
+              "phat huy",
+              "tru tien"
             ]
           ],
           "asciiFold": true,
@@ -2608,7 +2619,9 @@
             [
               "thu cung",
               "cho meo",
-              "vat nuoi"
+              "vat nuoi",
+              "pet",
+              "pets"
             ],
             [
               "cho mang",
@@ -2618,7 +2631,9 @@
               "quy dinh",
               "cho phep",
               "duoc phep",
-              "nhan thu cung"
+              "nhan thu cung",
+              "duoc khong",
+              "co duoc"
             ]
           ],
           "asciiFold": true,
@@ -2643,6 +2658,45 @@
             "so coc chinh xac"
           ],
           "patternId": "p-pol07-pets",
+          "requiredParams": []
+        },
+        {
+          "allOf": [
+            [
+              "chó",
+              "mèo"
+            ],
+            [
+              "mang",
+              "đem",
+              "theo",
+              "cho phép",
+              "được phép",
+              "được không",
+              "đc ko",
+              "được ko",
+              "có được",
+              "chính sách",
+              "quy định"
+            ]
+          ],
+          "asciiFold": false,
+          "disallowedParams": [],
+          "noneOf": [
+            "không hỏi",
+            "không rõ",
+            "chưa rõ",
+            "chưa biết",
+            "không biết",
+            "còn phòng",
+            "giá phòng",
+            "tạo booking mới",
+            "thực hiện thanh toán",
+            "kiểm tra đơn",
+            "bao nhiêu tiền",
+            "tổng bao nhiêu"
+          ],
+          "patternId": "p-pol07-pets-accented",
           "requiredParams": []
         }
       ],
