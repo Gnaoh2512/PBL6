@@ -1,6 +1,7 @@
 HELP.md
 target/
 target-assistant-d1/
+.local/
 .localdb/
 backend-local.stdout.log
 backend-local.stderr.log

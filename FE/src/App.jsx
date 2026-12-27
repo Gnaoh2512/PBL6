@@ -41,6 +41,7 @@ import AdminVouchersPage from "./pages/admin/AdminVouchersPage";
 import AdminEquipmentPage from "./pages/admin/AdminEquipmentPage";
 import AdminLoyaltyPage from "./pages/admin/AdminLoyaltyPage";
 import AdminReportsPage from "./pages/admin/AdminReportsPage";
+import AdminKnowledgePage from "./pages/admin/AdminKnowledgePage";
 
 // Hotel operations roles. ADMIN is a system role (accounts, audit logs, access) and lives in /admin only.
 const STAFF_ROLES = ["RECEPTIONIST", "HOUSEKEEPING", "SERVICE_STAFF", "MAINTENANCE", "MANAGER"];
@@ -244,6 +245,13 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
+              <Route path="rooms" element={<AdminRoomsPage />} />
+              <Route path="services" element={<AdminServicesPage />} />
+              <Route path="schedules" element={<AdminSchedulesPage />} />
+              <Route path="vouchers" element={<AdminVouchersPage />} />
+              <Route path="equipment" element={<AdminEquipmentPage />} />
+              <Route path="loyalty" element={<AdminLoyaltyPage />} />
+              <Route path="knowledge" element={<AdminKnowledgePage />} />
               {/* Hotel operations: Manager only */}
               <Route path="rooms" element={<ProtectedRoute allowedRoles={["MANAGER"]}><AdminRoomsPage /></ProtectedRoute>} />
               <Route path="services" element={<ProtectedRoute allowedRoles={["MANAGER"]}><AdminServicesPage /></ProtectedRoute>} />
