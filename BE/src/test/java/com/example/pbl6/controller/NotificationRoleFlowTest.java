@@ -119,9 +119,9 @@ class NotificationRoleFlowTest {
     void maintenanceWorkflowOverHttpOnlyTouchesTheCircleAndSupervisors() throws Exception {
         long requestId = reportIssueAs("housekeeper", "Leaking tap");
 
-        // housekeeper reported it: admin AND manager hear about it (old code told managers only),
+        // housekeeper reported it: manager hears about it (admin is system-only and not spammed),
         // the reporter is the actor and nobody else on staff is dragged in
-        assertThat(whoGot("New maintenance request")).containsExactlyInAnyOrder("admin", "manager");
+        assertThat(whoGot("New maintenance request")).containsExactlyInAnyOrder("manager");
 
         // a technician is not allowed to open reports: 403 and not a single extra notification
         long before = notificationRepository.count();
@@ -132,46 +132,51 @@ class NotificationRoleFlowTest {
                 .andExpect(status().isForbidden());
         assertThat(notificationRepository.count()).isEqualTo(before);
 
-        // admin assigns the technician: technician + reporter + manager, but not the acting admin
+        // system admin cannot assign maintenance tasks: 403
         int technicianId = accountId("technician");
         mockMvc.perform(post("/api/staff/maintenance/requests/{id}/assign", requestId)
                         .param("technicianId", String.valueOf(technicianId))
                         .header("Authorization", bearer("admin")))
+                .andExpect(status().isForbidden());
+
+        // manager assigns the technician: technician + reporter, not the acting manager
+        mockMvc.perform(post("/api/staff/maintenance/requests/{id}/assign", requestId)
+                        .param("technicianId", String.valueOf(technicianId))
+                        .header("Authorization", bearer("manager")))
                 .andExpect(status().isOk());
         assertThat(whoGot("Maintenance task assigned"))
-                .containsExactlyInAnyOrder("technician", "housekeeper", "manager");
+                .containsExactlyInAnyOrder("technician", "housekeeper");
 
-        // technician finishes: reporter + both supervisors, technician (actor) excluded
+        // technician finishes: reporter + manager, technician (actor) excluded
         mockMvc.perform(post("/api/staff/maintenance/requests/{id}/complete", requestId)
                         .header("Authorization", bearer("technician"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"resolutionNote\":\"replaced washer\"}"))
                 .andExpect(status().isOk());
         assertThat(whoGot("Maintenance completed"))
-                .containsExactlyInAnyOrder("housekeeper", "admin", "manager");
+                .containsExactlyInAnyOrder("housekeeper", "manager");
 
         // receptionist confirms: she is the actor, so she is not told; everybody who worked on it is
         mockMvc.perform(post("/api/staff/maintenance/requests/{id}/confirm", requestId)
                         .header("Authorization", bearer("receptionist")))
                 .andExpect(status().isOk());
         assertThat(whoGot("Maintenance confirmed"))
-                .containsExactlyInAnyOrder("technician", "housekeeper", "admin", "manager");
+                .containsExactlyInAnyOrder("technician", "housekeeper", "manager");
 
-        // across the whole flow the receptionist and the guest were never in any circle
+        // across the whole flow the receptionist, guest, servicestaff, and system admin were never in any circle
         assertThat(totalFor("receptionist")).isZero();
         assertThat(totalFor("customer1")).isZero();
         assertThat(totalFor("servicestaff")).isZero();
+        assertThat(totalFor("admin")).isZero();
     }
 
     @Test
     void supervisorsSeeMaintenanceReportInTheirInboxWhileOtherStaffInboxStaysEmpty() throws Exception {
         reportIssueAs("receptionist", "Broken lock");
 
-        mockMvc.perform(get("/api/notifications/unread-count").header("Authorization", bearer("admin")))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.data").value(1));
         mockMvc.perform(get("/api/notifications/unread-count").header("Authorization", bearer("manager")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data").value(1));
-        for (String other : List.of("receptionist", "housekeeper", "technician", "servicestaff", "customer1")) {
+        for (String other : List.of("admin", "receptionist", "housekeeper", "technician", "servicestaff", "customer1")) {
             mockMvc.perform(get("/api/notifications/unread-count").header("Authorization", bearer(other)))
                     .andExpect(status().isOk()).andExpect(jsonPath("$.data").value(0));
         }
@@ -187,18 +192,18 @@ class NotificationRoleFlowTest {
 
         actAs("customer1");
         ServiceRequestResponse created = serviceRequestService.createRequest(serviceRequestDto(), "customer1");
-        // unassigned pool request: supervisors only - the guest is the actor, service staff are NOT spammed
-        assertThat(whoGot("New service request")).containsExactlyInAnyOrder("admin", "manager");
+        // unassigned pool request: manager only - the guest is the actor, service staff are NOT spammed
+        assertThat(whoGot("New service request")).containsExactlyInAnyOrder("manager");
 
         actAs("servicestaff");
         serviceRequestService.claimRequest(created.getServiceRequestId(), "servicestaff");
-        // claiming staff must not notify themselves (old bug); guest + supervisors are told
-        assertThat(whoGot("Service request claimed")).containsExactlyInAnyOrder("customer1", "admin", "manager");
+        // claiming staff must not notify themselves (old bug); guest + manager are told
+        assertThat(whoGot("Service request claimed")).containsExactlyInAnyOrder("customer1", "manager");
 
         serviceRequestService.completeRequest(created.getServiceRequestId(), "servicestaff", true);
-        assertThat(whoGot("Service request updated")).containsExactlyInAnyOrder("customer1", "admin", "manager");
+        assertThat(whoGot("Service request updated")).containsExactlyInAnyOrder("customer1", "manager");
 
-        for (String outsider : List.of("receptionist", "housekeeper", "technician")) {
+        for (String outsider : List.of("admin", "receptionist", "housekeeper", "technician")) {
             assertThat(totalFor(outsider)).as(outsider).isZero();
         }
         assertThat(totalFor("servicestaff")).isZero();
@@ -212,12 +217,12 @@ class NotificationRoleFlowTest {
         actAs("manager"); // managers may assign outside the shift (ShiftGuard override)
         serviceRequestService.assignRequestToStaff(created.getServiceRequestId(), accountId("servicestaff"), "manager");
 
-        // creation (guest is the actor) told admin + manager; the assignment told servicestaff + guest + admin.
+        // creation (guest is the actor) told manager; the assignment told servicestaff + guest.
         // The manager did the assigning, so he only ever got the creation event.
         assertThat(totalFor("servicestaff")).isEqualTo(1);
         assertThat(totalFor("customer1")).isEqualTo(1);
         assertThat(totalFor("manager")).isEqualTo(1);
-        assertThat(totalFor("admin")).isEqualTo(2);
+        assertThat(totalFor("admin")).isZero();
         for (String outsider : List.of("receptionist", "housekeeper", "technician")) {
             assertThat(totalFor(outsider)).as(outsider).isZero();
         }
@@ -242,7 +247,7 @@ class NotificationRoleFlowTest {
         ServiceRequestResponse created = serviceRequestService.createRequest(serviceRequestDto(), "customer1");
 
         serviceRequestService.cancelRequest(created.getServiceRequestId(), "customer1");
-        assertThat(whoGot("Service request updated")).containsExactlyInAnyOrder("admin", "manager");
+        assertThat(whoGot("Service request updated")).containsExactlyInAnyOrder("manager");
 
         long before = notificationRepository.count();
         assertThatThrownBy(() -> serviceRequestService.cancelRequest(created.getServiceRequestId(), "customer1"))
@@ -251,7 +256,7 @@ class NotificationRoleFlowTest {
     }
 
     // =====================================================================================
-    // HOUSEKEEPING (cleaning + inspection) with RECEPTIONIST / MANAGER / ADMIN
+    // HOUSEKEEPING (cleaning + inspection) with RECEPTIONIST / MANAGER
     // =====================================================================================
 
     @Test
@@ -261,38 +266,38 @@ class NotificationRoleFlowTest {
         actAs("receptionist");
         RoomCleaningResponse created = roomCleaningService.createRequest(
                 RoomCleaningRequestDto.builder().roomId(roomId).build(), "receptionist");
-        assertThat(whoGot("New cleaning request")).containsExactlyInAnyOrder("admin", "manager");
+        assertThat(whoGot("New cleaning request")).containsExactlyInAnyOrder("manager");
         Integer id = created.getCleaningId();
 
         actAs("manager");
         roomCleaningService.assignStaff(id, accountId("housekeeper"), "manager");
-        // assignee + the receptionist who asked + the other supervisor; manager (actor) excluded
-        assertThat(whoGot("Cleaning task assigned")).containsExactlyInAnyOrder("housekeeper", "receptionist", "admin");
+        // assignee + the receptionist who asked; manager (actor) excluded
+        assertThat(whoGot("Cleaning task assigned")).containsExactlyInAnyOrder("housekeeper", "receptionist");
 
         actAs("housekeeper");
         roomCleaningService.completeCleaning(id, "done", "housekeeper", true);
-        assertThat(whoGot("Cleaning awaiting inspection")).containsExactlyInAnyOrder("receptionist", "admin", "manager");
+        assertThat(whoGot("Cleaning awaiting inspection")).containsExactlyInAnyOrder("receptionist", "manager");
 
         actAs("receptionist");
         roomCleaningService.rejectCleaning(id, "dust under the bed", "receptionist");
-        assertThat(whoGot("Cleaning rejected")).containsExactlyInAnyOrder("housekeeper", "admin", "manager");
+        assertThat(whoGot("Cleaning rejected")).containsExactlyInAnyOrder("housekeeper", "manager");
 
         actAs("housekeeper");
         roomCleaningService.completeCleaning(id, "redone", "housekeeper", true);
-        actAs("admin");
-        roomCleaningService.approveCleaning(id, "admin");
-        assertThat(whoGot("Cleaning approved")).containsExactlyInAnyOrder("housekeeper", "receptionist", "manager");
+        actAs("manager");
+        roomCleaningService.approveCleaning(id, "manager");
+        assertThat(whoGot("Cleaning approved")).containsExactlyInAnyOrder("housekeeper", "receptionist");
 
-        for (String outsider : List.of("technician", "servicestaff", "customer1")) {
+        for (String outsider : List.of("admin", "technician", "servicestaff", "customer1")) {
             assertThat(totalFor(outsider)).as(outsider).isZero();
         }
     }
 
     @Test
     void fieldStaffCannotFinishSomeoneElsesCleaningAndNothingIsSent() {
-        actAs("admin");
+        actAs("manager");
         RoomCleaningResponse created = roomCleaningService.createRequest(RoomCleaningRequestDto.builder()
-                .roomId(anyVacantRoom().getRoomId()).assignedToId(accountId("housekeeper")).build(), "admin");
+                .roomId(anyVacantRoom().getRoomId()).assignedToId(accountId("housekeeper")).build(), "manager");
         long before = notificationRepository.count();
 
         actAs("technician");
@@ -304,12 +309,12 @@ class NotificationRoleFlowTest {
 
     @Test
     void rejectingACleaningThatIsNotAwaitingInspectionFailsSilently() {
-        actAs("admin");
+        actAs("manager");
         RoomCleaningResponse created = roomCleaningService.createRequest(RoomCleaningRequestDto.builder()
-                .roomId(anyVacantRoom().getRoomId()).assignedToId(accountId("housekeeper")).build(), "admin");
+                .roomId(anyVacantRoom().getRoomId()).assignedToId(accountId("housekeeper")).build(), "manager");
         long before = notificationRepository.count();
 
-        assertThatThrownBy(() -> roomCleaningService.rejectCleaning(created.getCleaningId(), "no", "admin"))
+        assertThatThrownBy(() -> roomCleaningService.rejectCleaning(created.getCleaningId(), "no", "manager"))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(notificationRepository.count()).isEqualTo(before);
@@ -324,12 +329,12 @@ class NotificationRoleFlowTest {
         actAs("customer1");
         BookingDetailResponse booking = createGuestBooking(10);
         String code = booking.getBookingCode();
-        assertThat(whoGot("New booking")).containsExactlyInAnyOrder("admin", "manager");
+        assertThat(whoGot("New booking")).containsExactlyInAnyOrder("manager");
 
         // deposit arrives through a webhook / simulation: no logged-in user, so the guest hears about it too
         SecurityContextHolder.clearContext();
         customerBookingService.simulateDeposit(code);
-        assertThat(whoGot("Booking confirmed")).containsExactlyInAnyOrder("customer1", "admin", "manager");
+        assertThat(whoGot("Booking confirmed")).containsExactlyInAnyOrder("customer1", "manager");
 
         // a second deposit on an already confirmed booking must not re-announce confirmation
         long beforeSecondDeposit = notificationRepository.count();
@@ -339,7 +344,7 @@ class NotificationRoleFlowTest {
         // receptionist cancels on the guest's behalf
         actAs("receptionist");
         customerBookingService.cancelBooking(code, "guest asked by phone", "receptionist");
-        assertThat(whoGot("Booking canceled")).containsExactlyInAnyOrder("customer1", "admin", "manager");
+        assertThat(whoGot("Booking canceled")).containsExactlyInAnyOrder("customer1", "manager");
 
         // cancelling twice is rejected by state guard and emits no duplicate notifications
         long beforeSecondCancel = notificationRepository.count();
@@ -347,7 +352,7 @@ class NotificationRoleFlowTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(notificationRepository.count()).isEqualTo(beforeSecondCancel);
 
-        for (String outsider : List.of("receptionist", "housekeeper", "technician", "servicestaff")) {
+        for (String outsider : List.of("admin", "receptionist", "housekeeper", "technician", "servicestaff")) {
             assertThat(totalFor(outsider)).as(outsider).isZero();
         }
     }
@@ -368,7 +373,7 @@ class NotificationRoleFlowTest {
 
         actAs("receptionist");
         customerBillingService.checkInGuest(code, "receptionist");
-        assertThat(whoGot("Guest checked in")).containsExactlyInAnyOrder("customer1", "admin", "manager");
+        assertThat(whoGot("Guest checked in")).containsExactlyInAnyOrder("customer1", "manager");
     }
 
     @Test
@@ -385,32 +390,35 @@ class NotificationRoleFlowTest {
             ReflectionTestUtils.setField(bankConfig, "paymentTimeoutMinutes", originalTimeout);
         }
 
-        assertThat(whoGot("Booking expired")).containsExactlyInAnyOrder("customer1", "admin", "manager");
+        assertThat(whoGot("Booking expired")).containsExactlyInAnyOrder("customer1", "manager");
         assertThat(code).isNotBlank();
     }
 
     // =====================================================================================
-    // ADMIN / MANAGER (schedules, accounts) and supervisor edge cases
+    // MANAGER (schedules) and supervisor edge cases
     // =====================================================================================
 
     @Test
-    void scheduleChangesReachTheStaffMemberAndTheOtherSupervisorOverHttp() throws Exception {
+    void scheduleChangesReachTheStaffMemberOverHttp() throws Exception {
         Shift shift = shiftRepository.save(Shift.builder().shiftName("Notify test shift")
                 .startTime(LocalTime.of(6, 0)).endTime(LocalTime.of(14, 0)).build());
         String body = "{\"accountId\":" + accountId("technician") + ",\"shiftId\":" + shift.getShiftId()
                 + ",\"workDate\":\"" + LocalDate.now().plusDays(3) + "\"}";
 
-        // housekeeping cannot schedule people: 403, nothing sent
+        // housekeeping and system admin cannot schedule people: 403, nothing sent
         long before = notificationRepository.count();
         mockMvc.perform(post("/api/admin/schedules").header("Authorization", bearer("housekeeper"))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isForbidden());
-        assertThat(notificationRepository.count()).isEqualTo(before);
-
         mockMvc.perform(post("/api/admin/schedules").header("Authorization", bearer("admin"))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isForbidden());
+        assertThat(notificationRepository.count()).isEqualTo(before);
+
+        mockMvc.perform(post("/api/admin/schedules").header("Authorization", bearer("manager"))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().is2xxSuccessful());
-        assertThat(whoGot("New work shift")).containsExactlyInAnyOrder("technician", "manager");
+        assertThat(whoGot("New work shift")).containsExactlyInAnyOrder("technician");
     }
 
     @Test
@@ -418,43 +426,37 @@ class NotificationRoleFlowTest {
         Shift shift = shiftRepository.save(Shift.builder().shiftName("Bulk notify shift")
                 .startTime(LocalTime.of(14, 0)).endTime(LocalTime.of(22, 0)).build());
         BulkScheduleRequest request = new BulkScheduleRequest();
-        request.setAccountIds(List.of(accountId("technician"), accountId("manager")));
+        request.setAccountIds(List.of(accountId("technician"), accountId("housekeeper")));
         request.setShiftId(shift.getShiftId());
         request.setStartDate(LocalDate.now().plusDays(5));
         request.setEndDate(LocalDate.now().plusDays(5));
 
-        actAs("admin");
+        actAs("manager");
         workScheduleService.bulkAssign(request);
 
         List<NotificationRecord> records = notificationRepository.findAll().stream()
                 .filter(n -> "Work schedule updated".equals(n.getTitle())).toList();
         assertThat(records).hasSize(2);
-        assertThat(whoGot("Work schedule updated")).containsExactlyInAnyOrder("technician", "manager");
+        assertThat(whoGot("Work schedule updated")).containsExactlyInAnyOrder("technician", "housekeeper");
         assertThat(records).allSatisfy(n -> assertThat(n.getTargetId()).isNull());
     }
 
     @Test
     void inactiveOrLockedSupervisorsAreSkippedAndStaffRolesNeverBecomeSupervisors() {
-        // baseline: exactly admin + manager, nobody else on staff and no guest
+        // baseline: manager only, never system admin, other staff, or guest
         notificationService.notifyCircle("Probe", "baseline", "BOOKING", 1L);
-        assertThat(whoGot("Probe")).containsExactlyInAnyOrder("admin", "manager");
+        assertThat(whoGot("Probe")).containsExactlyInAnyOrder("manager");
 
         Account manager = accountRepository.findByUsername("manager").orElseThrow();
         manager.setStatus("INACTIVE");
         accountRepository.saveAndFlush(manager);
         notificationService.notifyCircle("Probe 2", "manager inactive", "BOOKING", 1L);
-        assertThat(whoGot("Probe 2")).containsExactly("admin");
-
-        Account admin = accountRepository.findByUsername("admin").orElseThrow();
-        admin.setStatus("LOCKED");
-        accountRepository.saveAndFlush(admin);
-        notificationService.notifyCircle("Probe 3", "nobody left", "BOOKING", 1L);
-        assertThat(whoGot("Probe 3")).isEmpty();
+        assertThat(whoGot("Probe 2")).isEmpty();
 
         // the circle still gets it even though no supervisor is active
         Account technician = accountRepository.findByUsername("technician").orElseThrow();
-        notificationService.notifyCircle("Probe 4", "circle only", "BOOKING", 1L, technician);
-        assertThat(whoGot("Probe 4")).containsExactly("technician");
+        notificationService.notifyCircle("Probe 3", "circle only", "BOOKING", 1L, technician);
+        assertThat(whoGot("Probe 3")).containsExactly("technician");
     }
 
     // ------------------------------------------------------------------ helpers

@@ -9,6 +9,7 @@ import com.example.pbl6.dto.adminroom.RoomTypeRequest;
 import com.example.pbl6.dto.adminservice.ServiceRequest;
 import com.example.pbl6.dto.auth.LoginRequest;
 import com.example.pbl6.dto.billing.LiveFolioResponse;
+import com.example.pbl6.dto.billing.SettlementRequest;
 import com.example.pbl6.dto.booking.BookingCreateRequest;
 import com.example.pbl6.dto.booking.BookingDetailResponse;
 import com.example.pbl6.dto.cleaning.RoomCleaningRequestDto;
@@ -25,6 +26,7 @@ import com.example.pbl6.entity.Service;
 import com.example.pbl6.entity.Voucher;
 import com.example.pbl6.exception.ConflictException;
 import com.example.pbl6.repository.BookingRepository;
+import com.example.pbl6.repository.BookingRoomRepository;
 import com.example.pbl6.repository.PaymentRepository;
 import com.example.pbl6.repository.RoomRepository;
 import com.example.pbl6.repository.RoomTypeRepository;
@@ -77,6 +79,7 @@ class SystemEdgeCasesTest {
     @Autowired private RoomTypeRepository roomTypeRepository;
     @Autowired private RoomRepository roomRepository;
     @Autowired private BookingRepository bookingRepository;
+    @Autowired private BookingRoomRepository bookingRoomRepository;
     @Autowired private ServiceRepository serviceRepository;
     @Autowired private VoucherRepository voucherRepository;
     @Autowired private PaymentRepository paymentRepository;
@@ -366,5 +369,63 @@ class SystemEdgeCasesTest {
         LiveFolioResponse publicFolio = publicBillingController.getLiveFolio(first.getBookingCode(), null)
                 .getBody().getData();
         assertThat(publicFolio.getCustomerPhone()).isEqualTo("091****006");
+    }
+
+    @Test
+    @DisplayName("EC-29: Trả phòng sớm (CHECKED_OUT) & dọn xong phải giải phóng lịch ngày còn lại để khách khác đặt")
+    void earlyCheckoutReleasesRemainingDates() {
+        Room room = createRoom("EDGE-807", new BigDecimal("1000000"));
+        LocalDate day1 = LocalDate.now();
+        LocalDate day2 = day1.plusDays(1);
+        LocalDate day4 = day1.plusDays(3);
+
+        // Khách 1 đặt 3 ngày [day1, day4), xác nhận cọc và check-in
+        BookingDetailResponse stay1 = customerBookingService.createBooking(
+                BookingCreateRequest.builder()
+                        .roomId(room.getRoomId())
+                        .checkInDate(day1)
+                        .checkOutDate(day4)
+                        .guestCount(2)
+                        .fullName("Early Checkout Guest")
+                        .phone("0911000007")
+                        .build(),
+                null
+        );
+        customerBookingService.confirmDepositManual(stay1.getBookingCode(), null);
+        customerBillingService.checkInGuest(stay1.getBookingCode(), "receptionist");
+
+        // Khách 1 trả phòng sớm & tất toán chuyển khoản -> đơn thành CHECKED_OUT, phòng thành CLEANING
+        customerBillingService.settleCheckout(
+                stay1.getBookingCode(),
+                SettlementRequest.builder().paymentMethod("BANK_TRANSFER").note("Trả phòng sớm").build(),
+                "receptionist"
+        );
+        assertThat(bookingRepository.findByBookingCode(stay1.getBookingCode()).orElseThrow().getStatus())
+                .isEqualTo(BookingStatus.CHECKED_OUT.name());
+
+        // Buồng phòng dọn xong -> phòng chuyển lại AVAILABLE
+        roomAdminService.updateRoomStatus(room.getRoomId(), RoomStatus.AVAILABLE.name());
+
+        // Kiểm tra ngày 2–3 [day2, day4) không còn bị coi là trùng lịch và tìm thấy phòng trống
+        LocalDateTime threshold = LocalDateTime.now().minusMinutes(15);
+        assertThat(bookingRoomRepository.existsOverlappingActiveBooking(room.getRoomId(), day2, day4, threshold))
+                .isFalse();
+        assertThat(roomRepository.findAvailableRooms(day2, day4, null, 2, null, null, threshold))
+                .extracting(Room::getRoomId)
+                .contains(room.getRoomId());
+
+        // Khách 2 đặt lại chính phòng đó cho ngày 2–3 thành công
+        BookingDetailResponse stay2 = customerBookingService.createBooking(
+                BookingCreateRequest.builder()
+                        .roomId(room.getRoomId())
+                        .checkInDate(day2)
+                        .checkOutDate(day4)
+                        .guestCount(2)
+                        .fullName("Next Day Guest")
+                        .phone("0911000008")
+                        .build(),
+                null
+        );
+        assertThat(stay2.getBookingCode()).isNotBlank();
     }
 }

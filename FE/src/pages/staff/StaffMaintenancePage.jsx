@@ -97,10 +97,10 @@ export default function StaffMaintenancePage({ embedded = false }) {
   const [resolutionNote, setResolutionNote] = useState("");
 
   // Preserved functional roles from original working file
-  const canComplete = hasRole(["MAINTENANCE", "MANAGER", "ADMIN"]);
-  const canAssign = hasRole(["MANAGER", "ADMIN"]);
-  const canConfirm = hasRole(["MANAGER", "RECEPTIONIST", "ADMIN"]);
-  const canReport = hasRole(["HOUSEKEEPING", "RECEPTIONIST", "MANAGER", "ADMIN"]);
+  const canComplete = hasRole(["MAINTENANCE", "MANAGER"]);
+  const canAssign = hasRole(["MANAGER"]);
+  const canConfirm = hasRole(["MANAGER", "RECEPTIONIST"]);
+  const canReport = hasRole(["HOUSEKEEPING", "RECEPTIONIST", "MANAGER"]);
 
   // Rooms (for the report form) rarely change: fetch once instead of on every filter change
   useEffect(() => {

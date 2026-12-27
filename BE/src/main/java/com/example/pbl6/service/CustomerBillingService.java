@@ -2,8 +2,12 @@ package com.example.pbl6.service;
 
 import com.example.pbl6.dto.billing.CancelBookingRequest;
 import com.example.pbl6.dto.billing.CancellationRefundResponse;
+import com.example.pbl6.dto.billing.ExtendBookingRequest;
 import com.example.pbl6.dto.billing.LiveFolioResponse;
+import com.example.pbl6.dto.billing.ReconcilePaymentRequest;
 import com.example.pbl6.dto.billing.SettlementRequest;
+import com.example.pbl6.dto.billing.TransferRoomRequest;
+import com.example.pbl6.dto.billing.UnmatchedPaymentResponse;
 import com.example.pbl6.dto.service.ServiceOrderRequest;
 import com.example.pbl6.dto.service.ServiceResponse;
 import com.example.pbl6.dto.service.ServiceUsageResponse;
@@ -49,4 +53,23 @@ public interface CustomerBillingService {
      */
     CancellationRefundResponse cancelWithFlexibleOptions(String bookingCode, CancelBookingRequest request, String username);
 
+    /**
+     * Gia hạn ngày trả phòng (Extend Stay) cho đơn CONFIRMED hoặc CHECKED_IN sau khi kiểm tra không trùng lịch
+     */
+    LiveFolioResponse extendBooking(String bookingCode, ExtendBookingRequest request, String staffUsername);
+
+    /**
+     * Đổi phòng giữa kỳ lưu trú (Room Transfer) cho đơn đang CHECKED_IN
+     */
+    LiveFolioResponse transferRoom(String bookingCode, TransferRoomRequest request, String staffUsername);
+
+    /**
+     * Danh sách các giao dịch chuyển khoản SePay sai nội dung mã đơn cần đối soát thủ công
+     */
+    List<UnmatchedPaymentResponse> getUnmatchedSePayPayments();
+
+    /**
+     * Lễ tân/Quản lý đối soát và gán giao dịch SePay sai nội dung vào đúng mã đơn đặt phòng
+     */
+    LiveFolioResponse reconcileUnmatchedPayment(Long auditLogId, ReconcilePaymentRequest request, String staffUsername);
 }

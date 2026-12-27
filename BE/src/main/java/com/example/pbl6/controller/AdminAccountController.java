@@ -22,12 +22,28 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AdminAccountController {
 
+    private static final java.util.Set<String> OPERATIONAL_STAFF_ROLES = java.util.Set.of(
+            "ROLE_MANAGER", "ROLE_RECEPTIONIST", "ROLE_HOUSEKEEPING", "ROLE_MAINTENANCE", "ROLE_SERVICE_STAFF"
+    );
+
     private final AccountAdminService accountAdminService;
 
     @GetMapping("/accounts")
-    @PreAuthorize(Roles.ADMIN_MANAGER)
+    @PreAuthorize(Roles.ADMIN_ONLY)
     public ApiResponse<List<AccountAdminResponse>> getAllAccounts() {
         return ApiResponse.ok(accountAdminService.getAllAccounts().stream().map(AccountAdminResponse::fromEntity).toList());
+    }
+
+    /** Read-only operational staff directory for Manager overview & scheduling (excludes ADMIN and CUSTOMER accounts). */
+    @GetMapping("/staff-members")
+    @PreAuthorize(Roles.MANAGER_ONLY)
+    public ApiResponse<List<AccountAdminResponse>> getOperationalStaffMembers() {
+        return ApiResponse.ok(accountAdminService.getAllAccounts().stream()
+                .filter(a -> a.getRole() != null
+                        && a.getRole().getRoleCode() != null
+                        && OPERATIONAL_STAFF_ROLES.contains(a.getRole().getRoleCode().toUpperCase()))
+                .map(AccountAdminResponse::fromEntity)
+                .toList());
     }
 
     @PostMapping("/accounts")
@@ -53,13 +69,13 @@ public class AdminAccountController {
     }
 
     @GetMapping("/accounts/{accountId}/service-history")
-    @PreAuthorize(Roles.ADMIN_MANAGER)
+    @PreAuthorize(Roles.ADMIN_ONLY)
     public ApiResponse<List<CustomerServiceHistoryItemResponse>> getCustomerServiceHistory(@PathVariable Integer accountId) {
         return ApiResponse.ok(accountAdminService.getCustomerServiceHistory(accountId));
     }
 
     @GetMapping("/audit-logs")
-    @PreAuthorize(Roles.ADMIN_MANAGER)
+    @PreAuthorize(Roles.ADMIN_ONLY)
     public ApiResponse<List<AuditLog>> getAuditLogs() {
         return ApiResponse.ok(accountAdminService.getAuditLogs());
     }

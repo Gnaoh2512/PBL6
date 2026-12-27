@@ -52,7 +52,7 @@ export default function ProfilePage() {
 
   const role = getPrimaryRole(user);
   const isCustomer = role === "ROLE_CUSTOMER";
-  const portalHref = isCustomer ? "/guest" : ["ROLE_ADMIN", "ROLE_MANAGER"].includes(role) ? "/admin/overview" : "/staff";
+  const portalHref = isCustomer ? "/guest" : role === "ROLE_ADMIN" ? "/admin/accounts" : role === "ROLE_MANAGER" ? "/admin/overview" : "/staff";
   
   const initials = (user?.fullName || user?.username || "U")
     .split(/\s+/)

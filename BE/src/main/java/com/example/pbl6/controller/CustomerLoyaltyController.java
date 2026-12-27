@@ -24,21 +24,21 @@ public class CustomerLoyaltyController {
     private final LoyaltyService loyaltyService;
 
     @GetMapping("/profile")
-    @PreAuthorize(Roles.CUSTOMER_OR_ADMIN)
+    @PreAuthorize(Roles.CUSTOMER_ONLY)
     public ResponseEntity<ApiResponse<LoyaltyProfileResponse>> getProfile(Authentication authentication) {
         LoyaltyProfileResponse profile = loyaltyService.getProfile(authentication.getName());
         return ResponseEntity.ok(ApiResponse.ok(profile));
     }
 
     @GetMapping("/transactions")
-    @PreAuthorize(Roles.CUSTOMER_OR_ADMIN)
+    @PreAuthorize(Roles.CUSTOMER_ONLY)
     public ResponseEntity<ApiResponse<List<LoyaltyTransactionResponse>>> getTransactions(Authentication authentication) {
         List<LoyaltyTransactionResponse> list = loyaltyService.getTransactions(authentication.getName());
         return ResponseEntity.ok(ApiResponse.ok(list));
     }
 
     @GetMapping("/benefits")
-    @PreAuthorize(Roles.CUSTOMER_OR_ADMIN)
+    @PreAuthorize(Roles.CUSTOMER_ONLY)
     public ResponseEntity<ApiResponse<List<TierBenefitResponse>>> getBenefits(Authentication authentication) {
         List<TierBenefitResponse> list = loyaltyService.getAvailableBenefits(authentication.getName());
         return ResponseEntity.ok(ApiResponse.ok(list));
@@ -46,7 +46,7 @@ public class CustomerLoyaltyController {
 
     /** Active benefits of all tiers, so a guest can compare what each tier offers. */
     @GetMapping("/tiers/benefits")
-    @PreAuthorize(Roles.CUSTOMER_OR_ADMIN)
+    @PreAuthorize(Roles.CUSTOMER_ONLY)
     public ResponseEntity<ApiResponse<List<TierBenefitResponse>>> getAllTierBenefits() {
         List<TierBenefitResponse> list = loyaltyService.getAllTierBenefits(null).stream()
                 .filter(b -> Boolean.TRUE.equals(b.getIsActive()))
@@ -55,7 +55,7 @@ public class CustomerLoyaltyController {
     }
 
     @PostMapping("/redeem")
-    @PreAuthorize(Roles.CUSTOMER_OR_ADMIN)
+    @PreAuthorize(Roles.CUSTOMER_ONLY)
     public ResponseEntity<ApiResponse<TierBenefitResponse>> redeemBenefit(
             @Valid @RequestBody RedeemBenefitRequest request,
             Authentication authentication) {

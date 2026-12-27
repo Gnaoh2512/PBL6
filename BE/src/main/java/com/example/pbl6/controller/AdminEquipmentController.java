@@ -35,15 +35,15 @@ public class AdminEquipmentController {
         return ResponseEntity.ok(ApiResponse.ok(list));
     }
 
-    // Creating equipment: asset register is owned by manager / admin
+    // Creating equipment: asset register is owned by manager
     @PostMapping
-    @PreAuthorize(Roles.ADMIN_MANAGER)
+    @PreAuthorize(Roles.MANAGER_ONLY)
     public ResponseEntity<ApiResponse<EquipmentResponse>> createEquipment(@Valid @RequestBody EquipmentRequest request) {
         EquipmentResponse response = equipmentService.createEquipment(request);
         return ResponseEntity.ok(ApiResponse.ok("Thêm thiết bị mới thành công", response));
     }
 
-    // Editing equipment details: manager / admin / maintenance (receptionist is read + status only)
+    // Editing equipment details: manager / maintenance (receptionist is read + status only)
     @PutMapping("/{id}")
     @PreAuthorize(Roles.MAINTENANCE_DESK)
     public ResponseEntity<ApiResponse<EquipmentResponse>> updateEquipment(
@@ -52,7 +52,7 @@ public class AdminEquipmentController {
             Authentication authentication
     ) {
         if (isRetire(request.getStatus()) && !canRetire(authentication)) {
-            return ResponseEntity.status(403).body(ApiResponse.error("Chỉ quản lý hoặc quản trị viên mới được thanh lý thiết bị"));
+            return ResponseEntity.status(403).body(ApiResponse.error("Chỉ quản lý mới được thanh lý thiết bị"));
         }
         EquipmentResponse response = equipmentService.updateEquipment(id, request);
         return ResponseEntity.ok(ApiResponse.ok("Cập nhật thiết bị thành công", response));
@@ -67,7 +67,7 @@ public class AdminEquipmentController {
     ) {
         String normalized = status == null ? "" : status.trim().toUpperCase();
         if (isRetire(normalized) && !canRetire(authentication)) {
-            return ResponseEntity.status(403).body(ApiResponse.error("Chỉ quản lý hoặc quản trị viên mới được thanh lý thiết bị"));
+            return ResponseEntity.status(403).body(ApiResponse.error("Chỉ quản lý mới được thanh lý thiết bị"));
         }
         if (!VALID_STATUSES.contains(normalized)) {
             return ResponseEntity.badRequest().body(ApiResponse.error("Trạng thái không hợp lệ: " + status));
@@ -89,6 +89,6 @@ public class AdminEquipmentController {
     }
 
     private static boolean canRetire(Authentication authentication) {
-        return StaffScope.hasRole(authentication, "ADMIN") || StaffScope.hasRole(authentication, "MANAGER");
+        return StaffScope.hasRole(authentication, "MANAGER");
     }
 }

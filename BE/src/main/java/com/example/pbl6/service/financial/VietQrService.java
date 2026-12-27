@@ -20,11 +20,11 @@ public class VietQrService {
 
     /**
      * Tạo mã VietQR động chuẩn Napas cho đơn đặt phòng
-     * Cú pháp chuyển khoản: PBL6 <BOOKING_CODE> (ví dụ: PBL6 BK20261001-A1B2)
+     * Cú pháp chuyển khoản: SEVQR PBL6 <BOOKING_CODE> (ví dụ: SEVQR PBL6 BK20261001-A1B2)
      */
     public BankTransferQrResponse generateDepositQr(String bookingCode, BigDecimal depositAmount) {
         String cleanBookingCode = bookingCode != null ? bookingCode.trim().toUpperCase() : "";
-        String transferContent = "PBL6 " + cleanBookingCode;
+        String transferContent = "SEVQR PBL6 " + cleanBookingCode;
 
         String encodedContent = URLEncoder.encode(transferContent, StandardCharsets.UTF_8);
         String encodedAccountName = URLEncoder.encode(bankConfig.getAccountName(), StandardCharsets.UTF_8);
@@ -57,11 +57,11 @@ public class VietQrService {
 
     /**
      * Tạo mã VietQR thanh toán quyết toán hóa đơn khi trả phòng
-     * Cú pháp chuyển khoản: PBL6 SETTLE <BOOKING_CODE> (ví dụ: PBL6 SETTLE BK20261001-A1B2)
+     * Cú pháp chuyển khoản: SEVQR PBL6 SETTLE <BOOKING_CODE> (ví dụ: SEVQR PBL6 SETTLE BK20261001-A1B2)
      */
     public BankTransferQrResponse generateSettlementQr(String bookingCode, BigDecimal remainingAmount) {
         String cleanBookingCode = bookingCode != null ? bookingCode.trim().toUpperCase() : "";
-        String transferContent = "PBL6 SETTLE " + cleanBookingCode;
+        String transferContent = "SEVQR PBL6 SETTLE " + cleanBookingCode;
 
         String encodedContent = URLEncoder.encode(transferContent, StandardCharsets.UTF_8);
         String encodedAccountName = URLEncoder.encode(bankConfig.getAccountName(), StandardCharsets.UTF_8);

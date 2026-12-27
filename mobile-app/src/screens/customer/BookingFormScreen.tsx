@@ -8,6 +8,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
 import { RootStackParamList } from '../../navigation/AppNavigator';
 import { useAuthStore } from '../../store/useAuthStore';
+import { normalizeRole } from '../../utils/roles';
 import { useBookingStore } from '../../store/useBookingStore';
 import { bookingService } from '../../services/bookingService';
 import { voucherService, VoucherResult } from '../../services/voucherService';
@@ -102,6 +103,16 @@ export default function BookingFormScreen() {
   const handleBooking = async () => {
     setFormError(null);
     const errors: Record<string, string> = {};
+
+    if (!user) {
+      setFormError('Vui lòng đăng nhập tài khoản khách hàng để đặt phòng.');
+      navigation.navigate('Auth');
+      return;
+    }
+    if (normalizeRole(user.role) !== 'CUSTOMER') {
+      setFormError('Chỉ tài khoản khách hàng mới có thể đặt phòng trực tuyến.');
+      return;
+    }
 
     if (!fullName.trim()) {
       errors.fullName = 'Vui lòng nhập họ và tên';

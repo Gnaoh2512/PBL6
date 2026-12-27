@@ -26,7 +26,7 @@ const PRIORITY_OPTIONS = [{ value: 'LOW', label: 'Thấp' }, { value: 'MEDIUM', 
 
 export default function AdminRoomsScreen() {
   const user = useAuthStore((st) => st.user);
-  const canEditRoom = hasRole(user?.role, ['ADMIN', 'MANAGER']);
+  const canEditRoom = hasRole(user?.role, ['MANAGER']);
   const [rooms, setRooms] = useState<any[]>([]);
   const [roomTypes, setRoomTypes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);

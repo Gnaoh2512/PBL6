@@ -1,6 +1,6 @@
 // Port of PortalLayout.jsx portalLinks / portalTitles. `route` = tab route name in CustomerTabNavigator.
 // Icons are the Ionicons equivalents of the Bootstrap icons used on the web.
-import { PortalType } from '../utils/roles';
+import { PortalType, normalizeRole, portalTypeForRole } from '../utils/roles';
 
 export interface PortalLink {
   route: string;
@@ -25,28 +25,28 @@ export const PORTAL_LINKS: Record<PortalType, PortalLink[]> = {
     { route: 'Profile', label: 'Hồ sơ', icon: 'person-circle-outline' },
   ],
   staff: [
-    { route: 'StaffOverview', label: 'Hôm nay', icon: 'grid-outline', roles: ['ADMIN', 'MANAGER', 'RECEPTIONIST', 'HOUSEKEEPING', 'MAINTENANCE', 'SERVICE_STAFF'] },
-    { route: 'StaffRooms', label: 'Sơ đồ phòng', short: 'Phòng', icon: 'enter-outline', roles: ['RECEPTIONIST', 'HOUSEKEEPING', 'MANAGER', 'ADMIN'] },
-    { route: 'StaffBookings', label: 'Đặt phòng', icon: 'calendar-outline', roles: ['RECEPTIONIST', 'MANAGER', 'ADMIN'] },
-    { route: 'StaffWalkin', label: 'Khách vãng lai', short: 'Vãng lai', icon: 'person-add-outline', roles: ['RECEPTIONIST', 'MANAGER', 'ADMIN'] },
-    { route: 'StaffShifts', label: 'Ca thu ngân', short: 'Thu ngân', icon: 'cash-outline', roles: ['RECEPTIONIST', 'MANAGER', 'ADMIN'] },
-    { route: 'StaffSchedules', label: 'Lịch làm việc của tôi', short: 'Lịch làm', icon: 'calendar-number-outline', roles: ['ADMIN', 'MANAGER', 'RECEPTIONIST', 'HOUSEKEEPING', 'SERVICE_STAFF', 'MAINTENANCE'] },
-    { route: 'StaffRequests', label: 'Yêu cầu dịch vụ', short: 'Yêu cầu', icon: 'notifications-outline', roles: ['SERVICE_STAFF', 'RECEPTIONIST', 'MANAGER', 'ADMIN'] },
-    { route: 'StaffMaintenance', label: 'Bảo trì', icon: 'construct-outline', roles: ['MAINTENANCE', 'HOUSEKEEPING', 'RECEPTIONIST', 'MANAGER', 'ADMIN'] },
+    { route: 'StaffOverview', label: 'Hôm nay', icon: 'grid-outline', roles: ['MANAGER', 'RECEPTIONIST', 'HOUSEKEEPING', 'MAINTENANCE', 'SERVICE_STAFF'] },
+    { route: 'StaffRooms', label: 'Sơ đồ phòng', short: 'Phòng', icon: 'enter-outline', roles: ['RECEPTIONIST', 'HOUSEKEEPING', 'MANAGER'] },
+    { route: 'StaffBookings', label: 'Đặt phòng', icon: 'calendar-outline', roles: ['RECEPTIONIST', 'MANAGER'] },
+    { route: 'StaffWalkin', label: 'Khách vãng lai', short: 'Vãng lai', icon: 'person-add-outline', roles: ['RECEPTIONIST', 'MANAGER'] },
+    { route: 'StaffShifts', label: 'Ca thu ngân', short: 'Thu ngân', icon: 'cash-outline', roles: ['RECEPTIONIST', 'MANAGER'] },
+    { route: 'StaffSchedules', label: 'Lịch làm việc của tôi', short: 'Lịch làm', icon: 'calendar-number-outline', roles: ['MANAGER', 'RECEPTIONIST', 'HOUSEKEEPING', 'SERVICE_STAFF', 'MAINTENANCE'] },
+    { route: 'StaffRequests', label: 'Yêu cầu dịch vụ', short: 'Yêu cầu', icon: 'notifications-outline', roles: ['SERVICE_STAFF', 'RECEPTIONIST', 'MANAGER'] },
+    { route: 'StaffMaintenance', label: 'Bảo trì', icon: 'construct-outline', roles: ['MAINTENANCE', 'HOUSEKEEPING', 'RECEPTIONIST', 'MANAGER'] },
     { route: 'StaffEquipment', label: 'Thiết bị & tài sản', short: 'Thiết bị', icon: 'hardware-chip-outline', roles: ['RECEPTIONIST', 'MAINTENANCE'] },
     { route: 'StaffProfile', label: 'Hồ sơ', icon: 'person-circle-outline', roles: ['MANAGER', 'RECEPTIONIST', 'HOUSEKEEPING', 'SERVICE_STAFF', 'MAINTENANCE'] },
   ],
   admin: [
-    { route: 'AdminOverview', label: 'Tổng quan', icon: 'grid-outline' },
-    { route: 'AdminReports', label: 'Báo cáo', icon: 'stats-chart-outline' },
-    { route: 'AdminHistory', label: 'Lịch sử hoạt động', short: 'Lịch sử', icon: 'time-outline', roles: ['ADMIN'] },
+    { route: 'AdminOverview', label: 'Tổng quan', icon: 'grid-outline', roles: ['MANAGER'] },
+    { route: 'AdminReports', label: 'Báo cáo', icon: 'stats-chart-outline', roles: ['MANAGER'] },
     { route: 'AdminAccounts', label: 'Tài khoản', short: 'Tài khoản', icon: 'people-outline', roles: ['ADMIN'] },
-    { route: 'AdminRooms', label: 'Phòng & hạng phòng', short: 'Phòng', icon: 'bed-outline' },
-    { route: 'AdminServices', label: 'Dịch vụ', icon: 'cafe-outline' },
-    { route: 'AdminSchedules', label: 'Ca & lịch làm việc', short: 'Ca & lịch', icon: 'calendar-number-outline' },
-    { route: 'AdminVouchers', label: 'Ưu đãi', icon: 'ticket-outline' },
-    { route: 'AdminEquipment', label: 'Thiết bị & tài sản', short: 'Thiết bị', icon: 'hardware-chip-outline' },
-    { route: 'AdminLoyalty', label: 'Hội viên & Loyalty', short: 'Hội viên', icon: 'diamond-outline' },
+    { route: 'AdminHistory', label: 'Lịch sử hoạt động', short: 'Lịch sử', icon: 'time-outline', roles: ['ADMIN'] },
+    { route: 'AdminRooms', label: 'Phòng & hạng phòng', short: 'Phòng', icon: 'bed-outline', roles: ['MANAGER'] },
+    { route: 'AdminServices', label: 'Dịch vụ', icon: 'cafe-outline', roles: ['MANAGER'] },
+    { route: 'AdminSchedules', label: 'Ca & lịch làm việc', short: 'Ca & lịch', icon: 'calendar-number-outline', roles: ['MANAGER'] },
+    { route: 'AdminVouchers', label: 'Ưu đãi', icon: 'ticket-outline', roles: ['MANAGER'] },
+    { route: 'AdminEquipment', label: 'Thiết bị & tài sản', short: 'Thiết bị', icon: 'hardware-chip-outline', roles: ['MANAGER'] },
+    { route: 'AdminLoyalty', label: 'Hội viên & Loyalty', short: 'Hội viên', icon: 'diamond-outline', roles: ['MANAGER'] },
     { route: 'AdminProfile', label: 'Hồ sơ', icon: 'person-circle-outline', roles: ['MANAGER'] },
   ],
 };
@@ -63,6 +63,10 @@ export const linkForRoute = (route: string) => ALL_PORTAL_LINKS.find((l) => l.ro
 
 /** First screen of each portal (web: /guest, /staff -> /staff/overview, /admin/overview) */
 export const PORTAL_HOME: Record<PortalType, string> = { guest: 'GuestOverview', staff: 'StaffOverview', admin: 'AdminOverview' };
+
+/** Landing screen per role (ADMIN lands on AdminAccounts; MANAGER lands on AdminOverview) */
+export const portalHomeForRole = (role?: any): string =>
+  normalizeRole(role) === 'ADMIN' ? 'AdminAccounts' : PORTAL_HOME[portalTypeForRole(role)];
 
 /** Public pages (no portal tab bar when signed in — same as the web, where Home/Booking only have the navbar) */
 export const PUBLIC_ROUTES = ['Home', 'Rooms', 'Contact'];

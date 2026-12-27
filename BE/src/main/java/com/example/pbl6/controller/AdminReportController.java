@@ -22,7 +22,7 @@ public class AdminReportController {
     private final AdminReportService adminReportService;
 
     @GetMapping("/summary")
-    @PreAuthorize(Roles.ADMIN_MANAGER)
+    @PreAuthorize(Roles.MANAGER_ONLY)
     public ApiResponse<AdminReportSummaryResponse> getSummaryReport(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {

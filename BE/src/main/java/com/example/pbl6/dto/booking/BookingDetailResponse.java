@@ -30,11 +30,31 @@ public class BookingDetailResponse {
     private String customerEmail;
     private String idNumber;
 
-    // Thông tin phòng
+    // Thông tin phòng (tương thích ngược với đơn 1 phòng; đơn nhiều phòng nối bằng dấu phẩy)
     private Integer roomId;
     private String roomNumber;
     private Integer floor;
     private RoomTypeResponse roomType;
+
+    // Danh sách chi tiết các phòng trong đơn (hỗ trợ đặt nhiều phòng & lịch sử đổi phòng)
+    @Builder.Default
+    private List<BookingRoomItem> rooms = new ArrayList<>();
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class BookingRoomItem {
+        private Integer bookingRoomId;
+        private Integer roomId;
+        private String roomNumber;
+        private Integer floor;
+        private String roomTypeName;
+        private BigDecimal priceApplied;
+        private LocalDate plannedCheckin;
+        private LocalDate plannedCheckout;
+        private String status;
+    }
 
     // Chi tiết ngày & khách
     private LocalDate checkInDate;

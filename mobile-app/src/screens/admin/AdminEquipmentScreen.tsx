@@ -37,9 +37,9 @@ const EMPTY_FORM = { roomId: '', equipmentName: '', serialNumber: '', status: 'W
 export default function AdminEquipmentScreen() {
   const embedded = useContext(EmbeddedContext);
   const user = useAuthStore((st) => st.user);
-  const canCreate = hasRole(user?.role, ['ADMIN', 'MANAGER']);
-  const canEdit = hasRole(user?.role, ['ADMIN', 'MANAGER', 'MAINTENANCE']);
-  const canRetire = hasRole(user?.role, ['ADMIN', 'MANAGER']);
+  const canCreate = hasRole(user?.role, ['MANAGER']);
+  const canEdit = hasRole(user?.role, ['MANAGER', 'MAINTENANCE']);
+  const canRetire = hasRole(user?.role, ['MANAGER']);
   const [equipment, setEquipment] = useState<any[]>([]);
   const [rooms, setRooms] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);

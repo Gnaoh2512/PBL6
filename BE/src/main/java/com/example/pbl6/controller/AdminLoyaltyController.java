@@ -36,7 +36,7 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/admin/loyalty")
 @RequiredArgsConstructor
-@PreAuthorize(Roles.ADMIN_MANAGER)
+@PreAuthorize(Roles.MANAGER_ONLY)
 public class AdminLoyaltyController {
 
     private final LoyaltyService loyaltyService;

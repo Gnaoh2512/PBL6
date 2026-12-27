@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { apiCall } from "../../services/api";
 import { useToast } from "../../contexts/ToastContext";
 import "./AuthPages.css";
@@ -18,6 +18,10 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const { addToast } = useToast();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const rawRedirect = searchParams.get("redirect") || "";
+  const safeRedirect = rawRedirect.startsWith("/") && !rawRedirect.startsWith("//") ? rawRedirect : null;
+  const loginHref = safeRedirect ? `/login?redirect=${encodeURIComponent(safeRedirect)}` : "/login";
 
   const handleChange = (e) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -45,7 +49,7 @@ export default function RegisterPage() {
 
       if (res && res.success) {
         addToast("Đăng ký tài khoản thành công! Vui lòng đăng nhập.", "success");
-        navigate("/login");
+        navigate(loginHref);
       } else {
         addToast(res ? res.message : "Đăng ký không thành công", "error");
       }
@@ -192,7 +196,7 @@ export default function RegisterPage() {
           </form>
 
           <div className="auth-foot">
-            Đã có tài khoản? <Link to="/login">Đăng nhập ngay</Link>
+            Đã có tài khoản? <Link to={loginHref}>Đăng nhập ngay</Link>
           </div>
         </div>
       </div>

@@ -105,12 +105,12 @@ class NotificationRoutingTest {
     }
 
     @Test
-    void onlyAdminAndManagerRoleCodesAreEverQueriedAsSupervisors() {
-        supervisorsAre(ADMIN, MANAGER);
+    void onlyManagerRoleCodeIsEverQueriedAsSupervisor() {
+        supervisorsAre(MANAGER);
 
         notificationService.notifyCircle("t", "b", "BOOKING", 1L);
 
-        verify(accountRepository).findActiveByRoleCodes(List.of("ROLE_ADMIN", "ROLE_MANAGER"));
+        verify(accountRepository).findActiveByRoleCodes(List.of("ROLE_MANAGER"));
     }
 
     @Test

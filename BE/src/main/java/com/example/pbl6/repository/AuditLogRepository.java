@@ -10,4 +10,5 @@ import java.util.List;
 public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
     List<AuditLog> findByAccount_AccountId(Integer accountId);
     List<AuditLog> findAllByOrderByLoggedAtDesc();
+    List<AuditLog> findByModuleNameAndActionTypeOrderByLoggedAtDesc(String moduleName, String actionType);
 }

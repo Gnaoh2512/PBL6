@@ -128,7 +128,7 @@ export default function ManagerOverviewScreen() {
   useEffect(() => {
     let active = true;
     const get = (url: string) => apiCall(url, { silentError: true });
-    Promise.allSettled([get('/api/admin/rooms'), get('/api/staff/bookings'), get('/api/staff/service-requests'), get('/api/staff/maintenance/requests'), get('/api/staff/room-cleaning'), get('/api/staff/cashier-shifts'), get('/api/admin/equipment'), get(`/api/admin/schedules?workDate=${today}`), get('/api/admin/loyalty/customers'), get('/api/admin/vouchers'), get('/api/admin/accounts')]).then((r) => {
+    Promise.allSettled([get('/api/admin/rooms'), get('/api/staff/bookings'), get('/api/staff/service-requests'), get('/api/staff/maintenance/requests'), get('/api/staff/room-cleaning'), get('/api/staff/cashier-shifts'), get('/api/admin/equipment'), get(`/api/admin/schedules?workDate=${today}`), get('/api/admin/loyalty/customers'), get('/api/admin/vouchers'), get('/api/admin/staff-members')]).then((r) => {
       if (!active) return;
       setRaw({ rooms: settledList(r[0]), bookings: settledList(r[1]), service: settledList(r[2]), maintenance: settledList(r[3]), cleaning: settledList(r[4]), cashier: settledList(r[5]), equipment: settledList(r[6]), schedules: settledList(r[7]), customers: settledList(r[8]), vouchers: settledList(r[9]), accounts: settledList(r[10]) });
       setLoading(false);

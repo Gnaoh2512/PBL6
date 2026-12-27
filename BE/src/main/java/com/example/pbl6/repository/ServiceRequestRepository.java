@@ -19,6 +19,7 @@ public interface ServiceRequestRepository extends JpaRepository<ServiceRequest, 
     Optional<ServiceRequest> findByIdForUpdate(@Param("id") Integer id);
     List<ServiceRequest> findByCustomer_CustomerId(Integer customerId);
     List<ServiceRequest> findByBooking_BookingId(Integer bookingId);
+    List<ServiceRequest> findByBooking_BookingIdAndStatusIn(Integer bookingId, List<String> statuses);
     List<ServiceRequest> findByRoom_RoomId(Integer roomId);
     List<ServiceRequest> findByStatus(String status);
     List<ServiceRequest> findByServiceUsage_UsageId(Integer usageId);

@@ -24,4 +24,23 @@ public class SettlementRequest {
     private BigDecimal amount;
 
     private String note;
+
+    /**
+     * Chính sách trả phòng sớm:
+     * - FULL_STAY (mặc định): Thanh toán đủ 100% theo số đêm đã đặt ban đầu.
+     * - ACTUAL_PLUS_FEE: Tính theo số đêm ở thực tế + 50% phí trả sớm trên các đêm còn lại.
+     */
+    @Builder.Default
+    private String earlyCheckoutPolicy = "FULL_STAY";
+
+    /**
+     * Cho phép tự động hủy các ServiceRequest đang PENDING / IN_PROGRESS khi Check-out.
+     * Nếu false/null và vẫn còn phiếu mở -> chặn Check-out với 409 Conflict.
+     */
+    private Boolean cancelOpenServiceRequests;
+
+    /**
+     * Nếu khách quá hạn trả phòng (today > checkOutDate) và bật true -> tự cộng thêm số đêm quá hạn vào tiền phòng.
+     */
+    private Boolean chargeOverstayNights;
 }

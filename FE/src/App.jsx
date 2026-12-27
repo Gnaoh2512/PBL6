@@ -43,7 +43,8 @@ import AdminLoyaltyPage from "./pages/admin/AdminLoyaltyPage";
 import AdminReportsPage from "./pages/admin/AdminReportsPage";
 import AdminKnowledgePage from "./pages/admin/AdminKnowledgePage";
 
-const STAFF_ROLES = ["RECEPTIONIST", "HOUSEKEEPING", "SERVICE_STAFF", "MAINTENANCE", "MANAGER", "ADMIN"];
+// Hotel operations roles. ADMIN is a system role (accounts, audit logs, access) and lives in /admin only.
+const STAFF_ROLES = ["RECEPTIONIST", "HOUSEKEEPING", "SERVICE_STAFF", "MAINTENANCE", "MANAGER"];
 
 function ProtectedRoute({ allowedRoles = [], children }) {
   const { isAuthenticated, authReady, hasRole } = useAuth();
@@ -136,7 +137,7 @@ export default function App() {
               <Route
                 path="overview"
                 element={
-                  <ProtectedRoute allowedRoles={["ADMIN", "MANAGER", "RECEPTIONIST", "HOUSEKEEPING", "MAINTENANCE", "SERVICE_STAFF"]}>
+                  <ProtectedRoute allowedRoles={["MANAGER", "RECEPTIONIST", "HOUSEKEEPING", "MAINTENANCE", "SERVICE_STAFF"]}>
                     <PortalOverviewPage type="staff" />
                   </ProtectedRoute>
                 }
@@ -144,7 +145,7 @@ export default function App() {
               <Route
                 path="shifts"
                 element={
-                  <ProtectedRoute allowedRoles={["RECEPTIONIST", "MANAGER", "ADMIN"]}>
+                  <ProtectedRoute allowedRoles={["RECEPTIONIST", "MANAGER"]}>
                     <StaffShiftsPage />
                   </ProtectedRoute>
                 }
@@ -152,7 +153,7 @@ export default function App() {
               <Route
                 path="schedules"
                 element={
-                  <ProtectedRoute allowedRoles={["ADMIN", "MANAGER", "RECEPTIONIST", "HOUSEKEEPING", "SERVICE_STAFF", "MAINTENANCE"]}>
+                  <ProtectedRoute allowedRoles={["MANAGER", "RECEPTIONIST", "HOUSEKEEPING", "SERVICE_STAFF", "MAINTENANCE"]}>
                     <StaffSchedulesPage />
                   </ProtectedRoute>
                 }
@@ -160,7 +161,7 @@ export default function App() {
               <Route
                 path="rooms"
                 element={
-                  <ProtectedRoute allowedRoles={["RECEPTIONIST", "HOUSEKEEPING", "MANAGER", "ADMIN"]}>
+                  <ProtectedRoute allowedRoles={["RECEPTIONIST", "HOUSEKEEPING", "MANAGER"]}>
                     <StaffRoomsPage />
                   </ProtectedRoute>
                 }
@@ -168,7 +169,7 @@ export default function App() {
               <Route
                 path="bookings"
                 element={
-                  <ProtectedRoute allowedRoles={["RECEPTIONIST", "MANAGER", "ADMIN"]}>
+                  <ProtectedRoute allowedRoles={["RECEPTIONIST", "MANAGER"]}>
                     <StaffBookingsPage />
                   </ProtectedRoute>
                 }
@@ -176,7 +177,7 @@ export default function App() {
               <Route
                 path="walkin"
                 element={
-                  <ProtectedRoute allowedRoles={["RECEPTIONIST", "MANAGER", "ADMIN"]}>
+                  <ProtectedRoute allowedRoles={["RECEPTIONIST", "MANAGER"]}>
                     <StaffWalkInPage />
                   </ProtectedRoute>
                 }
@@ -184,7 +185,7 @@ export default function App() {
               <Route
                 path="requests"
                 element={
-                  <ProtectedRoute allowedRoles={["SERVICE_STAFF", "RECEPTIONIST", "MANAGER", "ADMIN"]}>
+                  <ProtectedRoute allowedRoles={["SERVICE_STAFF", "RECEPTIONIST", "MANAGER"]}>
                     <StaffRequestsPage />
                   </ProtectedRoute>
                 }
@@ -192,7 +193,7 @@ export default function App() {
               <Route
                 path="maintenance"
                 element={
-                  <ProtectedRoute allowedRoles={["MAINTENANCE", "HOUSEKEEPING", "RECEPTIONIST", "MANAGER", "ADMIN"]}>
+                  <ProtectedRoute allowedRoles={["MAINTENANCE", "HOUSEKEEPING", "RECEPTIONIST", "MANAGER"]}>
                     <StaffMaintenancePage />
                   </ProtectedRoute>
                 }
@@ -208,7 +209,7 @@ export default function App() {
               <Route path="history" element={<StaffHistoryRedirect />} />
             </Route>
 
-            {/* Admin Management Routes */}
+            {/* Admin / Manager Portal Routes */}
             <Route
               path="/admin"
               element={
@@ -219,7 +220,7 @@ export default function App() {
             >
               <Route index element={<Navigate to="/admin/overview" replace />} />
               <Route path="overview" element={<PortalOverviewPage type="admin" />} />
-              <Route path="reports" element={<AdminReportsPage />} />
+              <Route path="reports" element={<ProtectedRoute allowedRoles={["MANAGER"]}><AdminReportsPage /></ProtectedRoute>} />
               <Route
                 path="profile"
                 element={
@@ -251,6 +252,13 @@ export default function App() {
               <Route path="equipment" element={<AdminEquipmentPage />} />
               <Route path="loyalty" element={<AdminLoyaltyPage />} />
               <Route path="knowledge" element={<AdminKnowledgePage />} />
+              {/* Hotel operations: Manager only */}
+              <Route path="rooms" element={<ProtectedRoute allowedRoles={["MANAGER"]}><AdminRoomsPage /></ProtectedRoute>} />
+              <Route path="services" element={<ProtectedRoute allowedRoles={["MANAGER"]}><AdminServicesPage /></ProtectedRoute>} />
+              <Route path="schedules" element={<ProtectedRoute allowedRoles={["MANAGER"]}><AdminSchedulesPage /></ProtectedRoute>} />
+              <Route path="vouchers" element={<ProtectedRoute allowedRoles={["MANAGER"]}><AdminVouchersPage /></ProtectedRoute>} />
+              <Route path="equipment" element={<ProtectedRoute allowedRoles={["MANAGER"]}><AdminEquipmentPage /></ProtectedRoute>} />
+              <Route path="loyalty" element={<ProtectedRoute allowedRoles={["MANAGER"]}><AdminLoyaltyPage /></ProtectedRoute>} />
             </Route>
 
             {/* Fallback */}

@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Data
 @Builder
@@ -15,8 +16,15 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class BookingCreateRequest {
 
-    @NotNull(message = "ID phòng không được để trống")
+    /**
+     * ID phòng đơn (tương thích ngược). Nếu roomIds được truyền sẽ ưu tiên roomIds.
+     */
     private Integer roomId;
+
+    /**
+     * Danh sách ID nhiều phòng trong cùng 1 đơn đặt phòng (Multi-room / Group Booking).
+     */
+    private List<Integer> roomIds;
 
     @NotNull(message = "Ngày nhận phòng không được để trống")
     @FutureOrPresent(message = "Ngày nhận phòng phải từ ngày hiện tại trở đi")
