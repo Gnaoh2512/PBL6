@@ -136,13 +136,24 @@ def normalize_message(text: str) -> str:
     return re.sub(r"\s+", " ", unicodedata.normalize("NFC", text).casefold()).strip()
 
 
+_CASUAL_FOLD_REPLACEMENTS = (
+    (re.compile(r"(?<![a-z0-9])ko(?![a-z0-9])"), "khong"),
+    (re.compile(r"(?<![a-z0-9])dc(?![a-z0-9])"), "duoc"),
+    (re.compile(r"(?<![a-z0-9])check\s+in(?![a-z0-9])"), "check-in"),
+    (re.compile(r"(?<![a-z0-9])check\s+out(?![a-z0-9])"), "check-out"),
+)
+
+
 def fold_text(text: str) -> str:
-    """Deterministic Vietnamese diacritic folding for structured policy pattern matching."""
+    """Deterministic Vietnamese diacritic folding + safe casual shorthand normalization."""
     folded = unicodedata.normalize("NFC", text).casefold().replace("đ", "d")
     stripped = "".join(
         ch for ch in unicodedata.normalize("NFD", folded) if unicodedata.category(ch) != "Mn"
     )
-    return re.sub(r"\s+", " ", stripped).strip()
+    cleaned = re.sub(r"\s+", " ", stripped).strip()
+    for pattern, replacement in _CASUAL_FOLD_REPLACEMENTS:
+        cleaned = pattern.sub(replacement, cleaned)
+    return cleaned
 
 
 @dataclass(frozen=True)

@@ -3,6 +3,7 @@
 import json
 import re
 import sqlite3
+import unicodedata
 from contextlib import closing
 from datetime import date
 from pathlib import Path
@@ -10,6 +11,87 @@ from pathlib import Path
 from app.diagnostics import Category, Operation, Phase, step
 from app.ingestion.snapshot import ALGORITHM, ROOT, digest, document, normalize, sources_for
 from app.providers.contracts import DependencyError, Evidence
+
+# Filter Vietnamese glue words BEFORE diacritic stripping so accented domain nouns
+# like "chó" (dog) are never deleted by the preposition "cho" (for/give).
+_VN_STOPWORDS_RAW = frozenset(
+    {
+        "co",
+        "có",
+        "khong",
+        "không",
+        "ko",
+        "k",
+        "la",
+        "là",
+        "gi",
+        "gì",
+        "toi",
+        "tôi",
+        "cho",
+        "hoi",
+        "hỏi",
+        "cua",
+        "của",
+        "va",
+        "và",
+        "the",
+        "thế",
+        "nao",
+        "nào",
+        "ở",
+        "may",
+        "mấy",
+        "bao",
+        "nhieu",
+        "nhiêu",
+        "thi",
+        "thì",
+        "phai",
+        "phải",
+        "luc",
+        "lúc",
+        "duoc",
+        "được",
+        "dc",
+        "đc",
+        "bạn",
+        "ạ",
+        "nhé",
+    }
+)
+_ACCENTED_PET_RE = re.compile(r"(?<!\w)(?:chó|mèo)(?!\w)")
+_CHECKIN_SYNONYM_RE = re.compile(r"(?<!\w)check[\s-]?in(?!\w)")
+_CHECKOUT_SYNONYM_RE = re.compile(r"(?<!\w)check[\s-]?out(?!\w)")
+_MAT_PHI_RE = re.compile(r"(?<!\w)mất\s+phí(?!\w)")
+_HUY_PHONG_RE = re.compile(r"(?<!\w)hủy\s+phòng(?!\w)")
+_EARLY_CHECKIN_RE = re.compile(r"(?<!\w)nhận\s+phòng\s+sớm(?!\w)")
+_LATE_CHECKOUT_RE = re.compile(r"(?<!\w)trả\s+phòng\s+muộn(?!\w)")
+
+
+def _extract_query_tokens(query: str) -> list[str]:
+    nfc_lower = unicodedata.normalize("NFC", query).casefold()
+    nfc_lower = re.sub(r"\bwi[ -]?fi\b", "wifi", nfc_lower)
+    # Canonicalize common spoken/English hotel terms before tokenization so
+    # "check in" doesn't spuriously match English "In-room" / "CHECKED_IN",
+    # "chó"/"mèo" maps cleanly to "thú cưng" instead of colliding with preposition "cho",
+    # and "hủy phòng mất phí" doesn't collide with "mật khẩu" via folded "mat".
+    nfc_lower = _CHECKIN_SYNONYM_RE.sub("nhận phòng", nfc_lower)
+    nfc_lower = _CHECKOUT_SYNONYM_RE.sub("trả phòng", nfc_lower)
+    nfc_lower = _ACCENTED_PET_RE.sub("thú cưng", nfc_lower)
+    nfc_lower = _MAT_PHI_RE.sub("phí", nfc_lower)
+    nfc_lower = _HUY_PHONG_RE.sub("hủy đặt phòng", nfc_lower)
+    nfc_lower = _EARLY_CHECKIN_RE.sub("nhận phòng nhận sớm phí nhận sớm", nfc_lower)
+    nfc_lower = _LATE_CHECKOUT_RE.sub("trả phòng trả muộn phí trả muộn", nfc_lower)
+    raw_tokens = re.findall(r"[^\W_]+", nfc_lower)
+    ordered: list[str] = []
+    for raw in raw_tokens:
+        if raw in _VN_STOPWORDS_RAW:
+            continue
+        folded = normalize(raw)
+        for part in re.findall(r"[a-z0-9]+", folded):
+            ordered.append(part)
+    return ordered[:64]
 
 
 class KnowledgeIndex:
@@ -74,30 +156,7 @@ class KnowledgeIndex:
 
     def _search(self, query, today, top_k, category):
         self.validate(today)
-        # Vietnamese glue words should not make every FAQ appear relevant.
-        stop = {
-            "co",
-            "khong",
-            "la",
-            "gi",
-            "toi",
-            "cho",
-            "hoi",
-            "cua",
-            "va",
-            "the",
-            "nao",
-            "o",
-            "may",
-            "bao",
-            "nhieu",
-            "thi",
-            "phai",
-            "luc",
-        }
-        ordered = [
-            token for token in re.findall(r"[a-z0-9]+", normalize(query)) if token not in stop
-        ][:64]
+        ordered = _extract_query_tokens(query)
         if not ordered:
             return []
         unigrams = list(dict.fromkeys(ordered))
@@ -114,18 +173,39 @@ class KnowledgeIndex:
                 sqlite3.connect((self.path / "index.sqlite").as_uri() + "?mode=ro", uri=True)
             ) as db:
                 rows = db.execute(
-                    "SELECT metadata FROM chunks WHERE chunks MATCH ? ORDER BY bm25(chunks), rowid",
+                    "SELECT bm25(chunks), metadata FROM chunks WHERE chunks MATCH ? "
+                    "ORDER BY bm25(chunks), rowid LIMIT 32",
                     (expression,),
                 ).fetchall()
-            evidence = []
-            for (text,) in rows:
+            query_terms = set(unigrams)
+            query_bigrams = set(bigrams)
+            scored: list[tuple[float, int, Evidence]] = []
+            for rank_idx, (bm25_score, text) in enumerate(rows):
                 data = json.loads(text)
                 group = data.pop("category")
-                if category is None or group == category:
-                    evidence.append(Evidence.model_validate(data))
-                if len(evidence) >= min(3, max(1, top_k)):
-                    break
-            return evidence
+                if category is not None and group != category:
+                    continue
+                ev = Evidence.model_validate(data)
+                norm_title = normalize(ev.title)
+                norm_body = normalize(ev.excerpt)
+                title_terms = set(re.findall(r"[a-z0-9]+", norm_title))
+                body_terms = set(re.findall(r"[a-z0-9]+", norm_body))
+                combined_text = f"{norm_title} {norm_body}"
+                total_hits = len(query_terms & (title_terms | body_terms))
+                title_hits = len(query_terms & title_terms)
+                bigram_hits = sum(1 for bg in query_bigrams if bg in combined_text)
+                # Lower score is better (SQLite bm25 is negative): reward distinct query-term
+                # coverage, phrase matches, and title alignment without dropping exact rare hits.
+                adjusted = (
+                    float(bm25_score)
+                    - (2.0 * total_hits)
+                    - (1.2 * title_hits)
+                    - (1.0 * bigram_hits)
+                )
+                scored.append((adjusted, rank_idx, ev))
+            scored.sort(key=lambda item: (item[0], item[1]))
+            limit = min(3, max(1, top_k))
+            return [ev for _, _, ev in scored[:limit]]
         except sqlite3.Error:
             raise DependencyError(diagnostic_category=Category.INDEX_QUERY) from None
         except (ValueError, KeyError, TypeError):
