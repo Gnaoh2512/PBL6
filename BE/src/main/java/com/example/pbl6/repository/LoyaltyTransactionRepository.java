@@ -9,4 +9,6 @@ import java.util.List;
 @Repository
 public interface LoyaltyTransactionRepository extends JpaRepository<LoyaltyTransaction, Integer> {
     List<LoyaltyTransaction> findByCustomer_CustomerIdOrderByCreatedAtDesc(Integer customerId);
+
+    boolean existsByInvoice_InvoiceId(Integer invoiceId);
 }

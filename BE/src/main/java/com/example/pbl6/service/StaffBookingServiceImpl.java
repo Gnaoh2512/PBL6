@@ -85,6 +85,13 @@ public class StaffBookingServiceImpl implements StaffBookingService {
         boolean checkInImmediately = Boolean.TRUE.equals(request.getCheckInImmediately());
         boolean createAccount = Boolean.TRUE.equals(request.getCreateAccount());
 
+        if (checkInImmediately && checkInDate.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("Không thể nhận phòng ngay cho ngày nhận phòng trong tương lai");
+        }
+        if (request.getAmountPaid() != null && request.getAmountPaid().signum() < 0) {
+            throw new IllegalArgumentException("Số tiền đã thanh toán không được âm");
+        }
+
         // Kiểm tra sớm điều kiện tạo tài khoản (trước khi ghi bất kỳ dữ liệu nào)
         if (createAccount) {
             if (!StringUtils.hasText(request.getEmail())) {

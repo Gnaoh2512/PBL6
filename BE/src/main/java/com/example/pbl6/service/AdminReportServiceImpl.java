@@ -87,7 +87,8 @@ public class AdminReportServiceImpl implements AdminReportService {
         List<CashierShift> cashierShifts = cashierShiftRepository.findByStartTimeRange(startDt, endDt);
 
         int activeRoomCount = (int) allRooms.stream()
-                .filter(r -> r.getStatus() == null || !"OUT_OF_SERVICE".equalsIgnoreCase(r.getStatus().trim()))
+                .filter(r -> r.getStatus() == null || !("OUT_OF_SERVICE".equalsIgnoreCase(r.getStatus().trim())
+                        || "MAINTENANCE".equalsIgnoreCase(r.getStatus().trim())))
                 .count();
         long availableRoomNights = (long) activeRoomCount * periodDays;
 
@@ -198,9 +199,7 @@ public class AdminReportServiceImpl implements AdminReportService {
         BigDecimal total = BigDecimal.ZERO;
 
         for (Invoice inv : invoices) {
-            if (isCanceledStatus(inv.getStatus())) {
-                continue;
-            }
+            if (!"PAID".equalsIgnoreCase(inv.getStatus())) continue;
             room = room.add(nonNull(inv.getRoomCharge()));
             service = service.add(nonNull(inv.getServiceCharge()));
             tax = tax.add(nonNull(inv.getTaxAmount()));
@@ -218,7 +217,8 @@ public class AdminReportServiceImpl implements AdminReportService {
 
         for (BookingRoom br : bookingRooms) {
             LocalDate plannedIn = br.getPlannedCheckin();
-            LocalDate plannedOut = br.getPlannedCheckout();
+            LocalDate plannedOut = br.getActualCheckout() != null
+                    ? br.getActualCheckout().toLocalDate() : br.getPlannedCheckout();
             if (plannedIn == null || plannedOut == null || !plannedOut.isAfter(plannedIn)) {
                 continue;
             }
@@ -286,7 +286,7 @@ public class AdminReportServiceImpl implements AdminReportService {
         }
 
         for (Invoice inv : invoices) {
-            if (inv.getIssuedAt() == null || isCanceledStatus(inv.getStatus())) continue;
+            if (inv.getIssuedAt() == null || !"PAID".equalsIgnoreCase(inv.getStatus())) continue;
             SeriesBucket b = buckets.get(bucketKey(inv.getIssuedAt().toLocalDate(), daily));
             if (b == null) continue;
             b.roomRevenue = b.roomRevenue.add(nonNull(inv.getRoomCharge()));

@@ -383,6 +383,11 @@ public class LoyaltyServiceImpl implements LoyaltyService {
             return;
         }
 
+        if (invoice.getInvoiceId() != null
+                && loyaltyTransactionRepository.existsByInvoice_InvoiceId(invoice.getInvoiceId())) {
+            return;
+        }
+
         CustomerLoyalty loyalty = getOrCreateLoyalty(customer);
 
         int stayDays = 1;
