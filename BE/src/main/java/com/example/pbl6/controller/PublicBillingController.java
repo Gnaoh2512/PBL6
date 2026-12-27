@@ -1,5 +1,7 @@
 package com.example.pbl6.controller;
 
+import com.example.pbl6.exception.ResourceNotFoundException;
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.example.pbl6.common.ApiResponse;
 import com.example.pbl6.dto.billing.LiveFolioResponse;
 import com.example.pbl6.dto.billing.SettlementRequest;
@@ -42,13 +44,12 @@ public class PublicBillingController {
      * Khách hàng gọi dịch vụ khi đang lưu trú theo mã đơn
      */
     @PostMapping("/services/order")
+    @PreAuthorize("hasAnyRole('CUSTOMER','HOUSEKEEPING','MAINTENANCE','MANAGER','RECEPTIONIST','SERVICE_STAFF')")
     public ResponseEntity<ApiResponse<ServiceUsageResponse>> orderInStayService(
             @Valid @RequestBody ServiceOrderRequest request,
             Authentication authentication
     ) {
-        String actor = (authentication != null && authentication.isAuthenticated())
-                ? authentication.getName()
-                : "GUEST_ONLINE";
+        String actor = authentication.getName();
         ServiceUsageResponse response = billingService.orderInStayService(request, actor);
         return ResponseEntity.ok(ApiResponse.ok("Gọi dịch vụ phòng thành công! Dịch vụ đã được ghi nhận vào hóa đơn.", response));
     }
@@ -61,6 +62,11 @@ public class PublicBillingController {
             @PathVariable String bookingCode,
             Authentication authentication
     ) {
+        boolean isCustomer = authentication != null && authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_CUSTOMER".equals(a.getAuthority()));
+        if (isCustomer && !billingService.isBookingOwnedBy(bookingCode, authentication.getName())) {
+            throw new ResourceNotFoundException("Không tìm thấy đơn đặt phòng: " + bookingCode);
+        }
         LiveFolioResponse folio = billingService.getLiveFolio(bookingCode);
         boolean isAuthenticated = authentication != null && authentication.isAuthenticated();
         if (!isAuthenticated && folio != null && folio.getCustomerPhone() != null) {

@@ -56,6 +56,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @SpringBootTest
 @TestPropertySource(properties = {
+        "hotel.bank.sepay-require-api-key=false",
         "spring.datasource.url=jdbc:h2:mem:booking_concurrency_test;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
         "spring.datasource.driver-class-name=org.h2.Driver",
         "spring.datasource.username=sa",
@@ -819,6 +820,7 @@ class BookingConcurrencyTest {
     private CloseCashierShiftRequest closeShiftReq(BigDecimal closingCashActual) {
         CloseCashierShiftRequest req = new CloseCashierShiftRequest();
         req.setClosingCashActual(closingCashActual);
+        req.setHandoverNote("Giải trình chênh lệch (test)");
         return req;
     }
 

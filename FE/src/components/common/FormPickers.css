@@ -66,7 +66,7 @@
 .fp-pop {
   --fp-shift: -8px;
   position: fixed;
-  z-index: 1200;
+  z-index: 2100; /* above .hc-modal-overlay (2000), below toasts (3000) */
   color: var(--hc-text, #1f2f33);
   background: #fff;
   border: 1px solid rgba(25, 82, 95, 0.14);

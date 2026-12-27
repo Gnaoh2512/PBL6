@@ -242,6 +242,10 @@ export default function AdminAccountsPage() {
     }
   };
 
+  const closeCreate = () => {
+    if (!submitting) setModalOpen(false);
+  };
+
   const filteredAccounts = accounts.filter((a) => {
     const matchRole = roleFilter === "ALL" || roleCodeOf(a.role) === roleFilter;
     const query = searchQuery.toLowerCase();
@@ -260,20 +264,14 @@ export default function AdminAccountsPage() {
       (s.roomNumber && String(s.roomNumber).toLowerCase().includes(query)) ||
       (s.bookingCode && s.bookingCode.toLowerCase().includes(query));
 
-    const matchStatus =
-      serviceStatusFilter === "ALL" ||
-      s.status?.toUpperCase() === serviceStatusFilter.toUpperCase();
+    const matchStatus = serviceStatusFilter === "ALL" || s.status?.toUpperCase() === serviceStatusFilter.toUpperCase();
 
     return matchQuery && matchStatus;
   });
 
-  const totalSpent = serviceHistory
-    .filter((s) => !s.status?.toUpperCase().includes("CANCEL"))
-    .reduce((sum, s) => sum + (Number(s.totalPrice) || 0), 0);
+  const totalSpent = serviceHistory.filter((s) => !s.status?.toUpperCase().includes("CANCEL")).reduce((sum, s) => sum + (Number(s.totalPrice) || 0), 0);
 
-  const totalCompleted = serviceHistory.filter(
-    (s) => s.status?.toUpperCase() === "COMPLETED"
-  ).length;
+  const totalCompleted = serviceHistory.filter((s) => s.status?.toUpperCase() === "COMPLETED").length;
 
   return (
     <div className="ops-page">
@@ -293,7 +291,14 @@ export default function AdminAccountsPage() {
       {
         <div className="hc-card">
           <TableCardHeader onRefresh={loadData} loading={loading}>
-            <SearchInput type="search" wrapClassName="tc-grow" placeholder="Tìm theo username, tên, SĐT..." aria-label="Tìm tài khoản" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+            <SearchInput
+              type="search"
+              wrapClassName="tc-grow"
+              placeholder="Tìm theo username, tên, SĐT..."
+              aria-label="Tìm tài khoản"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
             <div>
               <SelectMenu ariaLabel="Lọc vai trò" icon="bi-funnel" value={roleFilter} onChange={setRoleFilter} options={ROLE_FILTER_OPTIONS} />
             </div>
@@ -329,62 +334,57 @@ export default function AdminAccountsPage() {
                         {pageRows.map((a) => {
                           const st = STATUS_META[statusOf(a)] || { label: statusOf(a), badge: "hc-badge-muted", icon: "bi-circle" };
                           return (
-                          <tr
-                            key={a.accountId || a.id || a.username}
-                            className="row-clickable"
-                            tabIndex={0}
-                            title={isCustomerAccount(a) ? "Bấm để xem lịch sử dịch vụ & tài khoản" : "Xem & chỉnh sửa tài khoản"}
-                            onClick={() => openAccountDetail(a)}
-                            onKeyDown={(e) => {
-                              if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
-                                e.preventDefault();
-                                openAccountDetail(a);
-                              }
-                            }}
-                          >
-                            <td>
-                              <strong>{a.username}</strong>
-                              {isCustomerAccount(a) && (
-                                <span className="hc-badge hc-badge-info" style={{ marginLeft: "8px", fontSize: "10px", padding: "1px 6px" }}>
-                                  <i className="bi bi-person-heart"></i> Khách hàng
-                                </span>
-                              )}
-                            </td>
-                            <td>{a.fullName || "---"}</td>
-                            <td>
-                              <span className="hc-badge hc-badge-primary">{roleLabel(a.role, "—")}</span>
-                            </td>
-                            <td>{a.phone || "---"}</td>
-                            <td>{a.email || "---"}</td>
-                            <td>
-                              <span className={`hc-badge ${st.badge}`}>
-                                <i className={`bi ${st.icon}`}></i> {st.label}
-                              </span>
-                            </td>
-                            <td className="col-actions">
-                              <div className="row-actions" onClick={(e) => e.stopPropagation()}>
+                            <tr
+                              key={a.accountId || a.id || a.username}
+                              className="row-clickable"
+                              tabIndex={0}
+                              title={isCustomerAccount(a) ? "Bấm để xem lịch sử dịch vụ & tài khoản" : "Xem & chỉnh sửa tài khoản"}
+                              onClick={() => openAccountDetail(a)}
+                              onKeyDown={(e) => {
+                                if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                                  e.preventDefault();
+                                  openAccountDetail(a);
+                                }
+                              }}
+                            >
+                              <td>
+                                <strong>{a.username}</strong>
                                 {isCustomerAccount(a) && (
-                                  <button
-                                    type="button"
-                                    className="hc-btn hc-btn-outline hc-btn-sm"
-                                    onClick={() => openAccountDetail(a, "services")}
-                                    title="Xem lịch sử dịch vụ khách hàng đã sử dụng"
-                                    style={{ whiteSpace: "nowrap" }}
-                                  >
-                                    <i className="bi bi-clock-history"></i> Dịch vụ
-                                  </button>
+                                  <span className="hc-badge hc-badge-info" style={{ marginLeft: "8px", fontSize: "10px", padding: "1px 6px" }}>
+                                    <i className="bi bi-person-heart"></i> Khách hàng
+                                  </span>
                                 )}
-                                <button
-                                  type="button"
-                                  className="hc-btn hc-btn-outline hc-btn-sm"
-                                  onClick={() => openAccountDetail(a, "info")}
-                                  title="Sửa tài khoản"
-                                >
-                                  <i className="bi bi-pencil-square"></i> Sửa
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
+                              </td>
+                              <td>{a.fullName || "---"}</td>
+                              <td>
+                                <span className="hc-badge hc-badge-primary">{roleLabel(a.role, "—")}</span>
+                              </td>
+                              <td>{a.phone || "---"}</td>
+                              <td>{a.email || "---"}</td>
+                              <td>
+                                <span className={`hc-badge ${st.badge}`}>
+                                  <i className={`bi ${st.icon}`}></i> {st.label}
+                                </span>
+                              </td>
+                              <td className="col-actions">
+                                <div className="row-actions" onClick={(e) => e.stopPropagation()}>
+                                  {isCustomerAccount(a) && (
+                                    <button
+                                      type="button"
+                                      className="hc-btn hc-btn-outline hc-btn-sm"
+                                      onClick={() => openAccountDetail(a, "services")}
+                                      title="Xem lịch sử dịch vụ khách hàng đã sử dụng"
+                                      style={{ whiteSpace: "nowrap" }}
+                                    >
+                                      <i className="bi bi-clock-history"></i> Dịch vụ
+                                    </button>
+                                  )}
+                                  <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={() => openAccountDetail(a, "info")} title="Sửa tài khoản">
+                                    <i className="bi bi-pencil-square"></i> Sửa
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
                           );
                         })}
                       </tbody>
@@ -402,16 +402,8 @@ export default function AdminAccountsPage() {
       <Modal
         isOpen={!!editTarget}
         onClose={closeEdit}
-        title={
-          isCust
-            ? `Khách hàng: ${editTarget?.fullName || editTarget?.username || ""}`
-            : `Tài khoản ${editTarget?.username || ""}`
-        }
-        subtitle={
-          isCust && modalTab === "services"
-            ? "Xem chi tiết lịch sử dịch vụ khách hàng đã sử dụng"
-            : "Xem hoặc chỉnh sửa thông tin tài khoản"
-        }
+        title={isCust ? `Khách hàng: ${editTarget?.fullName || editTarget?.username || ""}` : `Tài khoản ${editTarget?.username || ""}`}
+        subtitle={isCust && modalTab === "services" ? "Xem chi tiết lịch sử dịch vụ khách hàng đã sử dụng" : "Xem hoặc chỉnh sửa thông tin tài khoản"}
         icon={isCust ? "bi-person-badge" : "bi-person-gear"}
         maxWidth="1120px"
         headerExtra={
@@ -439,7 +431,9 @@ export default function AdminAccountsPage() {
                 <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={() => setModalTab("services")}>
                   <i className="bi bi-clock-history"></i> Xem lịch sử dịch vụ
                 </button>
-              ) : <div />}
+              ) : (
+                <div />
+              )}
               <div style={{ display: "flex", gap: "8px" }}>
                 <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={closeEdit}>
                   Hủy
@@ -467,10 +461,7 @@ export default function AdminAccountsPage() {
                   }}
                 >
                   <div style={{ position: "relative", flex: 1, minWidth: "220px" }}>
-                    <i
-                      className="bi bi-search"
-                      style={{ position: "absolute", left: "10px", top: "9px", color: "var(--hc-text-muted, #94a3b8)" }}
-                    ></i>
+                    <i className="bi bi-search" style={{ position: "absolute", left: "10px", top: "9px", color: "var(--hc-text-muted, #94a3b8)" }}></i>
                     <input
                       type="text"
                       className="hc-input"
@@ -501,18 +492,12 @@ export default function AdminAccountsPage() {
                 {servicesLoading ? (
                   <div className="hc-loading-spinner" style={{ padding: "40px 0" }}>
                     <div className="hc-spinner"></div>
-                    <p style={{ marginTop: "10px", color: "var(--hc-text-muted, #64748b)", fontSize: "13px" }}>
-                      Đang tải lịch sử dịch vụ...
-                    </p>
+                    <p style={{ marginTop: "10px", color: "var(--hc-text-muted, #64748b)", fontSize: "13px" }}>Đang tải lịch sử dịch vụ...</p>
                   </div>
                 ) : filteredServices.length === 0 ? (
                   <div className="hc-empty-state" style={{ padding: "30px 0" }}>
                     <i className="bi bi-bag-x" style={{ fontSize: "32px" }}></i>
-                    <p style={{ marginTop: "8px" }}>
-                      {serviceHistory.length === 0
-                        ? "Khách hàng này chưa từng sử dụng dịch vụ nào."
-                        : "Không có dịch vụ nào khớp với bộ lọc."}
-                    </p>
+                    <p style={{ marginTop: "8px" }}>{serviceHistory.length === 0 ? "Khách hàng này chưa từng sử dụng dịch vụ nào." : "Không có dịch vụ nào khớp với bộ lọc."}</p>
                   </div>
                 ) : (
                   <Paginated items={filteredServices} pageSize={5}>
@@ -533,30 +518,23 @@ export default function AdminAccountsPage() {
                             </thead>
                             <tbody>
                               {pageRows.map((s, idx) => {
-                                const st =
-                                  SERVICE_STATUS_META[s.status?.toUpperCase()] || {
-                                    label: s.status,
-                                    badge: "hc-badge-muted",
-                                    icon: "bi-circle",
-                                  };
+                                const st = SERVICE_STATUS_META[s.status?.toUpperCase()] || {
+                                  label: s.status,
+                                  badge: "hc-badge-muted",
+                                  icon: "bi-circle",
+                                };
                                 return (
                                   <tr key={s.id ? `${s.id}-${idx}` : idx}>
                                     <td>
                                       <div style={{ fontWeight: 600 }}>{s.serviceName}</div>
                                       <div style={{ display: "flex", gap: "4px", marginTop: "2px", flexWrap: "wrap" }}>
                                         {s.categoryName && (
-                                          <span
-                                            className="hc-badge hc-badge-outline"
-                                            style={{ fontSize: "10px", padding: "1px 6px" }}
-                                          >
+                                          <span className="hc-badge hc-badge-outline" style={{ fontSize: "10px", padding: "1px 6px" }}>
                                             {s.categoryName}
                                           </span>
                                         )}
                                         {s.isLoyaltyBenefit && (
-                                          <span
-                                            className="hc-badge hc-badge-success"
-                                            style={{ fontSize: "10px", padding: "1px 6px" }}
-                                          >
+                                          <span className="hc-badge hc-badge-success" style={{ fontSize: "10px", padding: "1px 6px" }}>
                                             <i className="bi bi-gem"></i> Hội viên
                                           </span>
                                         )}
@@ -566,37 +544,23 @@ export default function AdminAccountsPage() {
                                       <div>
                                         <strong>Phòng {s.roomNumber || "---"}</strong>
                                       </div>
-                                      {s.bookingCode && (
-                                        <small style={{ color: "var(--hc-text-muted, #64748b)" }}>
-                                          #{s.bookingCode}
-                                        </small>
-                                      )}
+                                      {s.bookingCode && <small style={{ color: "var(--hc-text-muted, #64748b)" }}>#{s.bookingCode}</small>}
                                     </td>
                                     <td>
-                                      <div style={{ whiteSpace: "nowrap" }}>
-                                        {s.usedAt ? formatDateTime(s.usedAt) : "---"}
-                                      </div>
-                                      {s.recordedBy && (
-                                        <small style={{ color: "var(--hc-text-muted, #64748b)" }}>
-                                          Ghi nhận: {s.recordedBy}
-                                        </small>
-                                      )}
+                                      <div style={{ whiteSpace: "nowrap" }}>{s.usedAt ? formatDateTime(s.usedAt) : "---"}</div>
+                                      {s.recordedBy && <small style={{ color: "var(--hc-text-muted, #64748b)" }}>Ghi nhận: {s.recordedBy}</small>}
                                     </td>
                                     <td style={{ textAlign: "center", whiteSpace: "nowrap" }}>
                                       {s.quantity} {s.unit || ""}
                                     </td>
-                                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-                                      {s.unitPrice != null ? formatVND(s.unitPrice) : "---"}
-                                    </td>
+                                    <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>{s.unitPrice != null ? formatVND(s.unitPrice) : "---"}</td>
                                     <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                                       {s.isLoyaltyBenefit || Number(s.totalPrice) === 0 ? (
                                         <span className="hc-badge hc-badge-success" style={{ fontSize: "11px" }}>
                                           Miễn phí
                                         </span>
                                       ) : (
-                                        <strong style={{ color: "var(--hc-text-dark, #0f172a)" }}>
-                                          {formatVND(s.totalPrice)}
-                                        </strong>
+                                        <strong style={{ color: "var(--hc-text-dark, #0f172a)" }}>{formatVND(s.totalPrice)}</strong>
                                       )}
                                     </td>
                                     <td style={{ textAlign: "center" }}>
@@ -628,35 +592,17 @@ export default function AdminAccountsPage() {
                     <label className="hc-label">
                       Họ và tên đầy đủ <span className="u-text-error">*</span>
                     </label>
-                    <input
-                      type="text"
-                      className="hc-input"
-                      value={editForm.fullName}
-                      onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })}
-                      required
-                    />
+                    <input type="text" className="hc-input" value={editForm.fullName} onChange={(e) => setEditForm({ ...editForm, fullName: e.target.value })} required />
                   </div>
 
                   <div className="u-grid-2">
                     <div className="hc-form-group">
                       <label className="hc-label">Vai trò (Role)</label>
-                      <SelectMenu
-                        ariaLabel="Vai trò"
-                        icon="bi-shield-check"
-                        value={editForm.role}
-                        onChange={(val) => setEditForm({ ...editForm, role: val })}
-                        options={ROLE_FORM_OPTIONS}
-                      />
+                      <SelectMenu ariaLabel="Vai trò" icon="bi-shield-check" value={editForm.role} onChange={(val) => setEditForm({ ...editForm, role: val })} options={ROLE_FORM_OPTIONS} />
                     </div>
                     <div className="hc-form-group">
                       <label className="hc-label">Trạng thái</label>
-                      <SelectMenu
-                        ariaLabel="Trạng thái"
-                        icon="bi-toggles"
-                        value={editForm.status}
-                        onChange={(val) => setEditForm({ ...editForm, status: val })}
-                        options={STATUS_OPTIONS}
-                      />
+                      <SelectMenu ariaLabel="Trạng thái" icon="bi-toggles" value={editForm.status} onChange={(val) => setEditForm({ ...editForm, status: val })} options={STATUS_OPTIONS} />
                     </div>
                   </div>
                   {isSelf(editTarget) && (
@@ -668,28 +614,17 @@ export default function AdminAccountsPage() {
                   <div className="u-grid-2">
                     <div className="hc-form-group">
                       <label className="hc-label">Số điện thoại</label>
-                      <input
-                        type="tel"
-                        className="hc-input"
-                        value={editForm.phone}
-                        onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })}
-                      />
+                      <input type="tel" className="hc-input" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} />
                     </div>
                     <div className="hc-form-group">
                       <label className="hc-label">Email</label>
-                      <input
-                        type="email"
-                        className="hc-input"
-                        value={editForm.email}
-                        onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                      />
+                      <input type="email" className="hc-input" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} />
                     </div>
                   </div>
 
                   <div className="hc-form-group">
                     <label className="hc-label">
-                      Mật khẩu mới{" "}
-                      <span style={{ color: "var(--hc-text-muted)", fontWeight: 400 }}>(tùy chọn)</span>
+                      Mật khẩu mới <span style={{ color: "var(--hc-text-muted)", fontWeight: 400 }}>(tùy chọn)</span>
                     </label>
                     <input
                       type="password"
@@ -721,33 +656,28 @@ export default function AdminAccountsPage() {
       {/* Create Account Modal */}
       <Modal
         isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={closeCreate}
         title="Thêm Mới Tài Khoản Người Dùng"
-        maxWidth="500px"
+        subtitle="Nhập thông tin đăng nhập, vai trò và liên hệ"
+        icon="bi-person-plus"
+        maxWidth="1120px"
         footer={
           <div className="u-actions-end">
-            <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={() => setModalOpen(false)}>
+            <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={closeCreate}>
               Hủy
             </button>
-            <button type="button" className="hc-btn hc-btn-primary hc-btn-sm" onClick={handleCreateAccount} disabled={submitting}>
+            <button type="submit" form="create-account-form" className="hc-btn hc-btn-primary hc-btn-sm" disabled={submitting}>
               {submitting ? "Đang tạo..." : "Tạo tài khoản"}
             </button>
           </div>
         }
       >
-        <form onSubmit={handleCreateAccount}>
+        <form id="create-account-form" onSubmit={handleCreateAccount}>
           <div className="hc-form-group">
             <label className="hc-label">
               Tên đăng nhập (Username) <span className="u-text-error">*</span>
             </label>
-            <input type="text" className="hc-input" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required />
-          </div>
-
-          <div className="hc-form-group">
-            <label className="hc-label">
-              Mật khẩu <span className="u-text-error">*</span>
-            </label>
-            <input type="password" className="hc-input" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
+            <input type="text" className="hc-input" autoComplete="off" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required />
           </div>
 
           <div className="hc-form-group">
@@ -773,6 +703,13 @@ export default function AdminAccountsPage() {
               <label className="hc-label">Email</label>
               <input type="email" className="hc-input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             </div>
+          </div>
+
+          <div className="hc-form-group">
+            <label className="hc-label">
+              Mật khẩu <span className="u-text-error">*</span>
+            </label>
+            <input type="password" className="hc-input" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
           </div>
         </form>
       </Modal>

@@ -147,6 +147,13 @@ public class CashierShiftServiceImpl implements CashierShiftService {
             }
         }
 
+        BigDecimal expected = buildDetailedResponse(shift).getTotalFund();
+        BigDecimal variance = expected == null ? BigDecimal.ZERO : request.getClosingCashActual().subtract(expected);
+        if (variance.signum() != 0 && (request.getHandoverNote() == null || request.getHandoverNote().isBlank())) {
+            throw new IllegalArgumentException("Tiền mặt lệch " + variance.toPlainString()
+                    + " VNĐ so với dự kiến. Vui lòng nhập ghi chú giải trình.");
+        }
+
         shift.setEndTime(LocalDateTime.now());
         shift.setClosingCashActual(request.getClosingCashActual());
         shift.setStatus("CLOSED");
@@ -176,6 +183,12 @@ public class CashierShiftServiceImpl implements CashierShiftService {
         auditLogService.log(userDetails.getAccount(), "THU NGÂN", "CLOSE_SHIFT", "cashier_shift", Long.valueOf(saved.getCashierShiftId()),
                 "Đóng ca thu ngân #" + saved.getCashierShiftId() + " - Tiền mặt thực tế kiểm đếm: " + request.getClosingCashActual() + " VNĐ" +
                         (receivedBy != null ? " (Bàn giao cho: " + receivedBy.getFullName() + ")" : ""));
+        if (variance.signum() != 0) {
+            auditLogService.log(userDetails.getAccount(), "THU NGÂN", "CASH_VARIANCE", "cashier_shift", Long.valueOf(saved.getCashierShiftId()),
+                    "Lệch quỹ " + variance.toPlainString() + " VNĐ. Giải trình: " + request.getHandoverNote());
+            notificationService.notifyCircle("Cash variance", "Shift #" + saved.getCashierShiftId() + " variance "
+                    + variance.toPlainString() + " VND", "CASHIER", Long.valueOf(saved.getCashierShiftId()));
+        }
         notificationService.notifyCircle("Cashier shift closed", "Shift #" + saved.getCashierShiftId() + " closed",
                 "CASHIER", Long.valueOf(saved.getCashierShiftId()), receivedBy);
 

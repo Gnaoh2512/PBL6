@@ -348,17 +348,19 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
 
         // 1. Xác thực API Key nếu có cấu hình bảo mật
         if (StringUtils.hasText(bankConfig.getSepayApiKey())) {
-            String expected = "Apikey " + bankConfig.getSepayApiKey().trim();
-            String altExpected = "Bearer " + bankConfig.getSepayApiKey().trim();
-            if (apiKeyHeader == null || (!expected.equalsIgnoreCase(apiKeyHeader.trim())
-                    && !altExpected.equalsIgnoreCase(apiKeyHeader.trim())
-                    && !bankConfig.getSepayApiKey().trim().equals(apiKeyHeader.trim()))) {
-                log.warn("SePay webhook API Key không khớp! Nhận: {}", apiKeyHeader);
+            String key = bankConfig.getSepayApiKey().trim();
+            String provided = apiKeyHeader == null ? "" : apiKeyHeader.trim();
+            if (provided.regionMatches(true, 0, "Apikey ", 0, 7) || provided.regionMatches(true, 0, "Bearer ", 0, 7)) {
+                provided = provided.substring(7);
+            }
+            if (!java.security.MessageDigest.isEqual(key.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                    provided.getBytes(java.nio.charset.StandardCharsets.UTF_8))) {
                 return false;
             }
+        } else if (bankConfig.isSepayRequireApiKey()) {
+            return false;
         }
 
-        // 2. Chỉ xử lý giao dịch tiền vào ('in')
         if (payload.getTransferType() != null && !"in".equalsIgnoreCase(payload.getTransferType().trim())) {
             log.info("Bỏ qua giao dịch không phải tiền vào (transferType != 'in')");
             return true;
@@ -493,6 +495,27 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
             canceledByAccount = accountRepository.findByUsername(canceledByUsername).orElse(null);
         }
 
+        BigDecimal deposit = paymentRepository.findByBooking_BookingId(booking.getBookingId()).stream()
+                .filter(p -> PaymentType.DEPOSIT.name().equalsIgnoreCase(p.getType()))
+                .map(p -> p.getAmount() != null ? p.getAmount() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        if (deposit.signum() > 0) {
+            BigDecimal refund = deposit.multiply(BigDecimal.valueOf(
+                            financialCalculator.calculateRefundPercentage(booking.getCheckInDate(), LocalDate.now())))
+                    .divide(BigDecimal.valueOf(100), 0, java.math.RoundingMode.HALF_UP);
+            if (refund.signum() > 0) {
+                paymentRepository.save(Payment.builder()
+                        .booking(booking)
+                        .type(PaymentType.REFUND.name())
+                        .method(com.example.pbl6.common.enums.PaymentMethod.BANK_TRANSFER.name())
+                        .amount(refund)
+                        .receivedBy(canceledByAccount)
+                        .approvedBy(canceledByAccount)
+                        .note("Hoàn cọc hủy phòng: " + cancelReason)
+                        .paidAt(LocalDateTime.now())
+                        .build());
+            }
+        }
         boolean wasCanceled = BookingStatus.CANCELED.name().equalsIgnoreCase(booking.getStatus());
         booking.setStatus(BookingStatus.CANCELED.name());
         booking.setCancelReason(cancelReason);
@@ -600,6 +623,15 @@ public class CustomerBookingServiceImpl implements CustomerBookingService {
             for (BookingRoom br : rooms) {
                 br.setStatus(BookingStatus.NO_SHOW.name());
                 bookingRoomRepository.save(br);
+            }
+
+            for (Invoice inv : invoiceRepository.findByBooking_BookingId(b.getBookingId())) {
+                if (InvoiceStatus.DRAFT.name().equalsIgnoreCase(inv.getStatus())) {
+                    inv.setStatus(InvoiceStatus.CANCELED.name());
+                    inv.setCancelReason("NO_SHOW");
+                    inv.setCanceledAt(LocalDateTime.now());
+                    invoiceRepository.save(inv);
+                }
             }
             auditLogService.log("ĐẶT PHÒNG", "NO_SHOW", "booking", Long.valueOf(b.getBookingId()),
                     "Tự động đánh dấu NO_SHOW và giải phóng phòng cho đơn " + b.getBookingCode() + " (Ngày nhận phòng: " + b.getCheckInDate() + ")");

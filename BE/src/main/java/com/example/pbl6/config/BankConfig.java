@@ -42,4 +42,7 @@ public class BankConfig {
      * API Key xác thực Webhook từ SePay (nếu có cấu hình bảo mật)
      */
     private String sepayApiKey = "";
+
+    /** Khi true, webhook bị từ chối nếu chưa cấu hình API Key. */
+    private boolean sepayRequireApiKey = true;
 }
