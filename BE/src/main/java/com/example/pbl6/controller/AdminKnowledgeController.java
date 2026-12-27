@@ -18,7 +18,7 @@ import java.time.LocalDate;
 @RestController
 @RequestMapping("/api/admin/knowledge-documents")
 @RequiredArgsConstructor
-@PreAuthorize(Roles.ADMIN_MANAGER)
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 public class AdminKnowledgeController {
 
     private final KnowledgeDocumentService service;
