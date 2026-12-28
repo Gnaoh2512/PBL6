@@ -1,12 +1,13 @@
 // Port of PortalLayout.jsx portalLinks / portalTitles. `route` = tab route name in CustomerTabNavigator.
-// Icons are the Ionicons equivalents of the Bootstrap icons used on the web.
+// Icons are the web's Bootstrap icons (see components/ui/BootstrapIcon).
 import { PortalType, normalizeRole, portalTypeForRole } from '../utils/roles';
+import type { BiName } from '../components/ui/BootstrapIcon';
 
 export interface PortalLink {
   route: string;
   label: string;
   short?: string;
-  icon: string;
+  icon: BiName;
   roles?: string[];
 }
 
@@ -18,36 +19,36 @@ export const PORTAL_TITLES: Record<PortalType, string> = {
 
 export const PORTAL_LINKS: Record<PortalType, PortalLink[]> = {
   guest: [
-    { route: 'GuestOverview', label: 'Tổng quan', icon: 'grid-outline' },
-    { route: 'MyBookings', label: 'Lịch sử đặt phòng', short: 'Đặt phòng', icon: 'calendar-outline' },
-    { route: 'GuestServices', label: 'Dịch vụ & hóa đơn', short: 'Dịch vụ', icon: 'sparkles-outline' },
-    { route: 'GuestLoyalty', label: 'Đặc quyền hội viên', short: 'Hội viên', icon: 'diamond-outline' },
-    { route: 'Profile', label: 'Hồ sơ', icon: 'person-circle-outline' },
+    { route: 'GuestOverview', label: 'Tổng quan', icon: 'grid' },
+    { route: 'MyBookings', label: 'Lịch sử đặt phòng', short: 'Đặt phòng', icon: 'calendar-check' },
+    { route: 'GuestServices', label: 'Dịch vụ & hóa đơn', short: 'Dịch vụ', icon: 'stars' },
+    { route: 'GuestLoyalty', label: 'Đặc quyền hội viên', short: 'Hội viên', icon: 'gem' },
+    { route: 'Profile', label: 'Hồ sơ', icon: 'person-circle' },
   ],
   staff: [
-    { route: 'StaffOverview', label: 'Hôm nay', icon: 'grid-outline', roles: ['MANAGER', 'RECEPTIONIST', 'HOUSEKEEPING', 'MAINTENANCE', 'SERVICE_STAFF'] },
-    { route: 'StaffRooms', label: 'Sơ đồ phòng', short: 'Phòng', icon: 'enter-outline', roles: ['RECEPTIONIST', 'HOUSEKEEPING', 'MANAGER'] },
-    { route: 'StaffBookings', label: 'Đặt phòng', icon: 'calendar-outline', roles: ['RECEPTIONIST', 'MANAGER'] },
-    { route: 'StaffWalkin', label: 'Khách vãng lai', short: 'Vãng lai', icon: 'person-add-outline', roles: ['RECEPTIONIST', 'MANAGER'] },
-    { route: 'StaffShifts', label: 'Ca thu ngân', short: 'Thu ngân', icon: 'cash-outline', roles: ['RECEPTIONIST', 'MANAGER'] },
-    { route: 'StaffSchedules', label: 'Lịch làm việc của tôi', short: 'Lịch làm', icon: 'calendar-number-outline', roles: ['MANAGER', 'RECEPTIONIST', 'HOUSEKEEPING', 'SERVICE_STAFF', 'MAINTENANCE'] },
-    { route: 'StaffRequests', label: 'Yêu cầu dịch vụ', short: 'Yêu cầu', icon: 'notifications-outline', roles: ['SERVICE_STAFF', 'RECEPTIONIST', 'MANAGER'] },
-    { route: 'StaffMaintenance', label: 'Bảo trì', icon: 'construct-outline', roles: ['MAINTENANCE', 'HOUSEKEEPING', 'RECEPTIONIST', 'MANAGER'] },
-    { route: 'StaffEquipment', label: 'Thiết bị & tài sản', short: 'Thiết bị', icon: 'hardware-chip-outline', roles: ['RECEPTIONIST', 'MAINTENANCE'] },
-    { route: 'StaffProfile', label: 'Hồ sơ', icon: 'person-circle-outline', roles: ['MANAGER', 'RECEPTIONIST', 'HOUSEKEEPING', 'SERVICE_STAFF', 'MAINTENANCE'] },
+    { route: 'StaffOverview', label: 'Hôm nay', icon: 'grid', roles: ['MANAGER', 'RECEPTIONIST', 'HOUSEKEEPING', 'MAINTENANCE', 'SERVICE_STAFF'] },
+    { route: 'StaffRooms', label: 'Sơ đồ phòng', short: 'Phòng', icon: 'door-open', roles: ['RECEPTIONIST', 'HOUSEKEEPING', 'MANAGER'] },
+    { route: 'StaffBookings', label: 'Đặt phòng', icon: 'calendar-check', roles: ['RECEPTIONIST', 'MANAGER'] },
+    { route: 'StaffWalkin', label: 'Khách vãng lai', short: 'Vãng lai', icon: 'person-plus', roles: ['RECEPTIONIST', 'MANAGER'] },
+    { route: 'StaffShifts', label: 'Ca thu ngân', short: 'Thu ngân', icon: 'cash-coin', roles: ['RECEPTIONIST', 'MANAGER'] },
+    { route: 'StaffSchedules', label: 'Lịch làm việc của tôi', short: 'Lịch làm', icon: 'calendar-week', roles: ['MANAGER', 'RECEPTIONIST', 'HOUSEKEEPING', 'SERVICE_STAFF', 'MAINTENANCE'] },
+    { route: 'StaffRequests', label: 'Yêu cầu dịch vụ', short: 'Yêu cầu', icon: 'bell', roles: ['SERVICE_STAFF', 'RECEPTIONIST', 'MANAGER'] },
+    { route: 'StaffMaintenance', label: 'Bảo trì', icon: 'tools', roles: ['MAINTENANCE', 'HOUSEKEEPING', 'RECEPTIONIST', 'MANAGER'] },
+    { route: 'StaffEquipment', label: 'Thiết bị & tài sản', short: 'Thiết bị', icon: 'cpu', roles: ['RECEPTIONIST', 'MAINTENANCE'] },
+    { route: 'StaffProfile', label: 'Hồ sơ', icon: 'person-circle', roles: ['MANAGER', 'RECEPTIONIST', 'HOUSEKEEPING', 'SERVICE_STAFF', 'MAINTENANCE'] },
   ],
   admin: [
-    { route: 'AdminOverview', label: 'Tổng quan', icon: 'grid-outline', roles: ['MANAGER'] },
-    { route: 'AdminReports', label: 'Báo cáo', icon: 'stats-chart-outline', roles: ['MANAGER'] },
-    { route: 'AdminAccounts', label: 'Tài khoản', short: 'Tài khoản', icon: 'people-outline', roles: ['ADMIN'] },
-    { route: 'AdminHistory', label: 'Lịch sử hoạt động', short: 'Lịch sử', icon: 'time-outline', roles: ['ADMIN'] },
-    { route: 'AdminRooms', label: 'Phòng & hạng phòng', short: 'Phòng', icon: 'bed-outline', roles: ['MANAGER'] },
-    { route: 'AdminServices', label: 'Dịch vụ', icon: 'cafe-outline', roles: ['MANAGER'] },
-    { route: 'AdminSchedules', label: 'Ca & lịch làm việc', short: 'Ca & lịch', icon: 'calendar-number-outline', roles: ['MANAGER'] },
-    { route: 'AdminVouchers', label: 'Ưu đãi', icon: 'ticket-outline', roles: ['MANAGER'] },
-    { route: 'AdminEquipment', label: 'Thiết bị & tài sản', short: 'Thiết bị', icon: 'hardware-chip-outline', roles: ['MANAGER'] },
-    { route: 'AdminLoyalty', label: 'Hội viên & Loyalty', short: 'Hội viên', icon: 'diamond-outline', roles: ['MANAGER'] },
-    { route: 'AdminProfile', label: 'Hồ sơ', icon: 'person-circle-outline', roles: ['MANAGER'] },
+    { route: 'AdminOverview', label: 'Tổng quan', icon: 'grid' },
+    { route: 'AdminReports', label: 'Báo cáo', icon: 'bar-chart-line', roles: ['MANAGER'] },
+    { route: 'AdminAccounts', label: 'Tài khoản', short: 'Tài khoản', icon: 'people', roles: ['ADMIN'] },
+    { route: 'AdminHistory', label: 'Lịch sử hoạt động', short: 'Lịch sử', icon: 'clock-history', roles: ['ADMIN'] },
+    { route: 'AdminRooms', label: 'Phòng & hạng phòng', short: 'Phòng', icon: 'door-closed', roles: ['MANAGER'] },
+    { route: 'AdminServices', label: 'Dịch vụ', icon: 'cup-hot', roles: ['MANAGER'] },
+    { route: 'AdminSchedules', label: 'Ca & lịch làm việc', short: 'Ca & lịch', icon: 'calendar-week', roles: ['MANAGER'] },
+    { route: 'AdminVouchers', label: 'Ưu đãi', icon: 'ticket-perforated', roles: ['MANAGER'] },
+    { route: 'AdminEquipment', label: 'Thiết bị & tài sản', short: 'Thiết bị', icon: 'cpu', roles: ['MANAGER'] },
+    { route: 'AdminLoyalty', label: 'Hội viên & Loyalty', short: 'Hội viên', icon: 'gem', roles: ['MANAGER'] },
+    { route: 'AdminProfile', label: 'Hồ sơ', icon: 'person-circle', roles: ['MANAGER'] },
   ],
 };
 

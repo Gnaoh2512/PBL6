@@ -22,7 +22,7 @@ export default function PortalHeader() {
       {user && (
         <View style={s.user}>
           <NotificationBell size={40} tinted />
-          <View style={s.ring}><PortalAvatar name={user.fullName || user.username} size={38} /></View>
+          <View style={s.ring}><PortalAvatar name={user.fullName || user.username} size={38} fontSize={12} /></View>
         </View>
       )}
     </View>
@@ -47,7 +47,7 @@ export function withPortalHeader<P extends object>(Comp: React.ComponentType<P>)
 const s = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#e3e9e7', zIndex: 5 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  brandText: { fontFamily: FONTS.family.heading, fontSize: 16, letterSpacing: 1.28, color: COLORS.text },
+  brandText: { fontFamily: FONTS.family.heading, fontSize: 16, letterSpacing: 1.28, color: '#22383d' },
   user: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   ring: { padding: 3, borderRadius: 25, backgroundColor: 'rgba(41,108,122,0.12)' },
 });
