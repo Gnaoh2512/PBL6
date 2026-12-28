@@ -113,7 +113,7 @@ def create_app(
                     **gemini_kwargs,
                 )
                 state["provider"] = provider
-                budget = TurnBudget(remaining_ms=5000, output_limit=100)
+                budget = TurnBudget(remaining_ms=settings.startup_probe_timeout_ms, output_limit=100)
                 with (
                     context(operation=Operation.PROBE, budget=budget, new=True),
                     step(Phase.APPLICATION),

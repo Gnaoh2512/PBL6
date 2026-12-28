@@ -13,6 +13,15 @@ def test_environment_overrides_private_dotenv_and_secret_repr_is_masked(tmp_path
     assert "environment-secret" not in repr(settings)
 
 
+def test_startup_probe_timeout_is_configurable_and_bounded(monkeypatch):
+    from app.settings import Settings
+
+    monkeypatch.setenv("AI_STARTUP_PROBE_TIMEOUT_MS", "15000")
+    assert Settings(_env_file=None).startup_probe_timeout_ms == 15000
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, startup_probe_timeout_ms=999)
+
+
 @pytest.mark.parametrize("token", ["", " ", "secret\nvalue", "x" * 513])
 def test_unusable_credentials_are_configuration_errors_without_leak(token):
     from app.settings import Settings

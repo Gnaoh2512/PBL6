@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     gemini_retry_backoff_ms: int = Field(
         default=400, ge=0, le=5000, validation_alias="GEMINI_RETRY_BACKOFF_MS"
     )
+    startup_probe_timeout_ms: int = Field(
+        default=15000, ge=1000, le=60000, validation_alias="AI_STARTUP_PROBE_TIMEOUT_MS"
+    )
     gemini_local_token_estimate: bool = Field(
         default=False, validation_alias="GEMINI_LOCAL_TOKEN_ESTIMATE"
     )
