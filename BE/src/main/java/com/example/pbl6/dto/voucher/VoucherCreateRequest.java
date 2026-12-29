@@ -37,5 +37,7 @@ public class VoucherCreateRequest {
     private LocalDate startDate;
     private LocalDate endDate;
     private Integer usageLimit;
+
+    @jakarta.validation.constraints.Positive(message = "Giới hạn mỗi khách phải lớn hơn 0")
     private Integer usageLimitPerCustomer;
 }

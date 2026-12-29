@@ -2,7 +2,7 @@
 import React from 'react';
 import { View, ScrollView, StyleSheet } from 'react-native';
 import { useRoute } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
+import { BootstrapIcon } from '../../components/ui/BootstrapIcon';
 import { AppText } from '../../components/common/AppText';
 import PortalHeader from '../../components/layout/PortalHeader';
 import { WCard } from '../../components/ui/WebUI';
@@ -18,7 +18,7 @@ export default function PortalPlaceholderScreen() {
       <ScrollView contentContainerStyle={s.page}>
         <AppText style={s.h2}>{link?.label || route.name}</AppText>
         <WCard style={s.card}>
-          <Ionicons name={(link?.icon || 'construct-outline') as any} size={44} color={COLORS.textMuted} style={{ opacity: 0.4, marginBottom: 14 }} />
+          <BootstrapIcon name={link?.icon || 'tools'} size={44} color={COLORS.textMuted} style={{ opacity: 0.4, marginBottom: 14 }} />
           <AppText style={s.msg}>Trang này đang được chuyển sang ứng dụng di động và sẽ sớm khả dụng.</AppText>
         </WCard>
       </ScrollView>

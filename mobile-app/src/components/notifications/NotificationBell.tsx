@@ -3,7 +3,7 @@
 // so the badge is right before the inbox is ever opened.
 import React, { useEffect } from 'react';
 import { AppState, TouchableOpacity, View, StyleSheet } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { BootstrapIcon } from '../ui/BootstrapIcon';
 import { AppText } from '../common/AppText';
 import { useAuthStore } from '../../store/useAuthStore';
 import { useNotificationStore } from '../../store/useNotificationStore';
@@ -36,7 +36,7 @@ export default function NotificationBell({ size = 36, tinted = false }: { size?:
       accessibilityRole="button"
       accessibilityLabel={label}
     >
-      <Ionicons name={unread > 0 ? 'notifications' : 'notifications-outline'} size={18} color={COLORS.primary} />
+      <BootstrapIcon name="bell" size={18} color={COLORS.primary} />
       {unread > 0 && (
         <View style={s.count}>
           <AppText style={s.countText}>{unread > 99 ? '99+' : unread}</AppText>

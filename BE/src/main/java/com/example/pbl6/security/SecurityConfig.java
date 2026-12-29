@@ -64,12 +64,16 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .exceptionHandling(exception -> exception.authenticationEntryPoint(jwtAuthenticationEntryPoint))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .headers(headers -> headers
+                        .referrerPolicy(r -> r.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                        .permissionsPolicyHeader(p -> p.policy("camera=(), microphone=(), geolocation=()"))
+                        .contentSecurityPolicy(c -> c.policyDirectives("object-src 'none'; base-uri 'self'; frame-ancestors 'none'")))
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/assistant/chat").permitAll()
                         .requestMatchers(HttpMethod.DELETE, "/api/assistant/session").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/api/assistant/chat", "/api/assistant/session").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/public/bookings").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/public/bookings", "/api/public/services/order").authenticated()
                         .requestMatchers(
                                 "/api/auth/**",
                                 "/api/public/**",

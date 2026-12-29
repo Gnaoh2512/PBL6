@@ -33,6 +33,8 @@ public interface CustomerBillingService {
      */
     LiveFolioResponse getLiveFolio(String bookingCode);
 
+    boolean isBookingOwnedBy(String bookingCode, String username);
+
     /**
      * Thực hiện Check-in cho khách (Đổi phòng sang OCCUPIED, đơn sang CHECKED_IN)
      */

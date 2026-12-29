@@ -32,8 +32,10 @@ import com.example.pbl6.service.ServiceRequestService;
 import com.example.pbl6.service.WorkScheduleService;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
@@ -105,6 +107,27 @@ class NotificationRoleFlowTest {
     @Autowired private CustomerBillingService customerBillingService;
     @Autowired private WorkScheduleService workScheduleService;
     @Autowired private BankConfig bankConfig;
+    @Autowired private JdbcTemplate jdbcTemplate;
+
+    @BeforeEach
+    void isolateSeededFixtures() {
+        // dummy_data.sql seeds additional manager accounts (e.g. manager2) and pre-populated schedules;
+        // isolate each @Transactional test to the single canonical 'manager' supervisor and clean today/future schedules.
+        accountRepository.findAll().stream()
+                .filter(a -> a.getRole() != null
+                        && "ROLE_MANAGER".equalsIgnoreCase(a.getRole().getRoleCode())
+                        && !"manager".equalsIgnoreCase(a.getUsername()))
+                .forEach(a -> {
+                    a.setStatus("INACTIVE");
+                    accountRepository.save(a);
+                });
+        accountRepository.flush();
+        java.sql.Date todaySql = java.sql.Date.valueOf(LocalDate.now());
+        jdbcTemplate.update(
+                "UPDATE cashier_shift SET schedule_id = NULL WHERE schedule_id IN (SELECT schedule_id FROM work_schedule WHERE work_date >= ?)",
+                todaySql);
+        jdbcTemplate.update("DELETE FROM work_schedule WHERE work_date >= ?", todaySql);
+    }
 
     @AfterEach
     void clearSecurityContext() {

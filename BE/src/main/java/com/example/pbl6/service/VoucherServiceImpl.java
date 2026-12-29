@@ -116,8 +116,18 @@ public class VoucherServiceImpl implements VoucherService {
         if (error != null) {
             throw new IllegalArgumentException(error);
         }
-
-        if (customerId != null && voucher.getUsageLimitPerCustomer() != null && voucher.getUsageLimitPerCustomer() > 0) {
+        // Voucher bảo lưu cọc (VCH-RF-<mã đơn>) chỉ dành cho chủ đơn đã hủy
+        if (cleanCode.startsWith("VCH-RF-")) {
+            String source = cleanCode.substring(7);
+            boolean owner = customerId != null && bookingRepository.findByBookingCode(source)
+                    .or(() -> bookingRepository.findByBookingCode(source.replaceFirst("-\\d{1,4}$", "")))
+                    .map(b -> b.getCustomer() != null && customerId.equals(b.getCustomer().getCustomerId()))
+                    .orElse(false);
+            if (!owner) {
+                throw new IllegalArgumentException("Voucher bảo lưu chỉ dành cho khách sở hữu đơn gốc");
+            }
+        }
+        if (customerId!= null && voucher.getUsageLimitPerCustomer() != null && voucher.getUsageLimitPerCustomer() > 0) {
             long customerUsed = bookingRepository.countActiveVoucherUsageByCustomer(customerId, voucher.getVoucherId());
             if (customerUsed >= voucher.getUsageLimitPerCustomer()) {
                 throw new IllegalArgumentException("Bạn đã sử dụng hết lượt áp dụng mã voucher '" + cleanCode

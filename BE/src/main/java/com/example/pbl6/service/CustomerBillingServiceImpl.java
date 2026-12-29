@@ -227,6 +227,16 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean isBookingOwnedBy(String bookingCode, String username) {
+        return bookingRepository.findByBookingCode(bookingCode)
+                .map(Booking::getCustomer)
+                .map(Customer::getAccount)
+                .map(a -> a.getUsername().equalsIgnoreCase(username))
+                .orElse(false);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public LiveFolioResponse getLiveFolio(String bookingCode) {
         Booking booking = bookingRepository.findByBookingCode(bookingCode)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy đơn đặt phòng: " + bookingCode));
@@ -591,20 +601,19 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
                 .add(existingSettlementPaid);
         BigDecimal remaining = finalTotalAmount.subtract(totalAlreadyPaid).max(BigDecimal.ZERO);
 
-        if (request != null && request.getAmount() != null) {
-            if (request.getAmount().compareTo(BigDecimal.ZERO) < 0) {
-                throw new IllegalArgumentException("Số tiền thanh toán không được âm");
-            }
-            if (request.getAmount().compareTo(BigDecimal.ZERO) > 0 && request.getAmount().compareTo(remaining) < 0) {
-                throw new IllegalArgumentException("Số tiền thanh toán (" + request.getAmount()
-                        + " VNĐ) nhỏ hơn số dư cần tất toán (" + remaining
-                        + " VNĐ). Không thể chốt Check-out khi chưa thanh toán đủ.");
-            }
+        if (request != null && request.getAmount() != null && request.getAmount().signum() < 0) {
+            throw new IllegalArgumentException("Số tiền thanh toán không được âm");
         }
 
         BigDecimal paymentAmount = (request != null && request.getAmount() != null && request.getAmount().compareTo(BigDecimal.ZERO) > 0)
                 ? request.getAmount()
                 : remaining;
+        // Cho phép lệch dưới 1 VNĐ do làm tròn
+        if (remaining.subtract(paymentAmount).compareTo(BigDecimal.ONE) >= 0) {
+            throw new IllegalArgumentException("Số tiền thanh toán (" + paymentAmount.toPlainString()
+                    + " VNĐ) nhỏ hơn số dư cần tất toán (" + remaining.toPlainString()
+                    + " VNĐ). Không thể chốt Check-out khi chưa thanh toán đủ.");
+        }
 
         // Cash can only be collected while a shared cashier shift is open (checked before anything is changed)
         if (paymentAmount.compareTo(BigDecimal.ZERO) > 0) {
@@ -881,11 +890,14 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
         if (depositPaid.compareTo(BigDecimal.ZERO) <= 0) {
             messageDetail = "Đơn chưa thanh toán tiền cọc, hủy phòng thành công mà không phát sinh hoàn tiền/bảo lưu.";
         } else if ("CREDIT_VOUCHER".equalsIgnoreCase(option)) {
-            refundPercentage = 100;
-            refundAmount = depositPaid;
-            penaltyFee = BigDecimal.ZERO;
-
-            creditVoucherCode = "VCH-RF-" + booking.getBookingCode().toUpperCase();
+            refundPercentage = financialCalculator.calculateRefundPercentage(booking.getCheckInDate(), LocalDate.now());
+            refundAmount = depositPaid.multiply(BigDecimal.valueOf(refundPercentage))
+                    .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+            penaltyFee = depositPaid.subtract(refundAmount);
+            if (refundAmount.signum() <= 0) {
+                throw new IllegalStateException("Đơn hủy sát giờ không còn tiền cọc được bảo lưu");
+            }
+            creditVoucherCode= "VCH-RF-" + booking.getBookingCode().toUpperCase();
             if (voucherRepository.existsByCodeIgnoreCase(creditVoucherCode)) {
                 creditVoucherCode = "VCH-RF-" + booking.getBookingCode().toUpperCase() + "-" + (System.currentTimeMillis() % 10000);
             }
@@ -893,11 +905,11 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
             Voucher creditVoucher = Voucher.builder()
                     .voucherCode(creditVoucherCode)
                     .voucherName("Voucher bảo lưu cọc đơn " + booking.getBookingCode())
-                    .description("Bảo lưu 100% cọc (" + depositPaid + "đ) từ đơn hủy " + booking.getBookingCode() + ". Có giá trị trong 6 tháng.")
+                    .description("Bảo lưu " + refundPercentage + "% cọc (" + refundAmount + "đ) từ đơn hủy " + booking.getBookingCode() + ". Có giá trị trong 6 tháng.")
                     .discountType("FIXED_AMOUNT")
-                    .discountValue(depositPaid)
+                    .discountValue(refundAmount)
                     .minOrderAmount(BigDecimal.ZERO)
-                    .maxDiscountAmount(depositPaid)
+                    .maxDiscountAmount(refundAmount)
                     .validFrom(LocalDateTime.now())
                     .validTo(LocalDateTime.now().plusMonths(6))
                     .usageLimit(1)
@@ -907,20 +919,23 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
                     .build();
             voucherRepository.save(creditVoucher);
 
-            messageDetail = String.format("Đã bảo lưu 100%% tiền cọc (%sđ) thành Voucher ưu đãi mã [%s] có thời hạn sử dụng 6 tháng.",
-                    depositPaid, creditVoucherCode);
+            messageDetail = String.format("Đã bảo lưu %d%% tiền cọc (%sđ) thành Voucher ưu đãi mã [%s] có thời hạn sử dụng 6 tháng.",
+                    refundPercentage, refundAmount, creditVoucherCode);
 
         } else if ("LOYALTY_POINTS".equalsIgnoreCase(option)) {
-            refundPercentage = 100;
-            refundAmount = depositPaid;
-            penaltyFee = BigDecimal.ZERO;
-
-            Customer customer = booking.getCustomer();
+            refundPercentage = financialCalculator.calculateRefundPercentage(booking.getCheckInDate(), LocalDate.now());
+            refundAmount = depositPaid.multiply(BigDecimal.valueOf(refundPercentage))
+                    .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+            penaltyFee = depositPaid.subtract(refundAmount);
+            if (refundAmount.signum() <= 0) {
+                throw new IllegalStateException("Đơn hủy sát giờ không còn tiền cọc được quy đổi");
+            }
+            Customer customer= booking.getCustomer();
             if (customer == null) {
                 throw new IllegalArgumentException("Đơn đặt phòng này không liên kết với hồ sơ hội viên để quy đổi điểm thưởng");
             }
 
-            loyaltyPointsCredited = depositPaid.divide(BigDecimal.valueOf(100_000), 2, RoundingMode.HALF_UP);
+            loyaltyPointsCredited = refundAmount.divide(BigDecimal.valueOf(100_000), 2, RoundingMode.HALF_UP);
 
             CustomerLoyalty loyalty = customerLoyaltyRepository.findByCustomerIdForUpdate(customer.getCustomerId())
                     .orElseGet(() -> {
@@ -939,9 +954,9 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
                     .customer(customer)
                     .createdBy(userAccount)
                     .txnType("ADJUST")
-                    .amountSpent(depositPaid)
+                    .amountSpent(refundAmount)
                     .scoreEarned(loyaltyPointsCredited)
-                    .note("Bảo lưu 100% cọc đơn " + booking.getBookingCode() + " quy đổi thành điểm thưởng hội viên Coastal Bay Club")
+                    .note("Bảo lưu " + refundPercentage + "% cọc đơn " + booking.getBookingCode() + " quy đổi thành điểm thưởng hội viên Coastal Bay Club")
                     .build();
             loyaltyTransactionRepository.save(txn);
 
@@ -961,8 +976,8 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
             }
             customerLoyaltyRepository.save(loyalty);
 
-            messageDetail = String.format("Đã quy đổi 100%% tiền cọc (%sđ) thành %s điểm thưởng Coastal Bay Club cộng trực tiếp vào tài khoản hội viên.",
-                    depositPaid, loyaltyPointsCredited);
+            messageDetail = String.format("Đã quy đổi %d%% tiền cọc (%sđ) thành %s điểm thưởng Coastal Bay Club cộng trực tiếp vào tài khoản hội viên.",
+                    refundPercentage, refundAmount, loyaltyPointsCredited);
 
         } else {
             option = "CASH_REFUND";

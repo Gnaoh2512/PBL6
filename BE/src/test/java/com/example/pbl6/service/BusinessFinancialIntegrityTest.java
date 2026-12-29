@@ -55,6 +55,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         "spring.jpa.show-sql=false",
         "spring.sql.init.mode=never",
         "jwt.secret=business-financial-integrity-test-secret-key-at-least-32-bytes",
+        "hotel.bank.sepay-require-api-key=false",
         "firebase.enabled=false",
         "assistant.enabled=false"
 })

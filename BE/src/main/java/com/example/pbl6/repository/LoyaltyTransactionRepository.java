@@ -10,4 +10,5 @@ import java.util.List;
 public interface LoyaltyTransactionRepository extends JpaRepository<LoyaltyTransaction, Integer> {
     List<LoyaltyTransaction> findByCustomer_CustomerIdOrderByCreatedAtDesc(Integer customerId);
     boolean existsByInvoice_InvoiceIdAndTxnType(Integer invoiceId, String txnType);
+    boolean existsByInvoice_InvoiceId(Integer invoiceId);
 }

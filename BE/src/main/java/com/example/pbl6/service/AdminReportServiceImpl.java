@@ -225,7 +225,8 @@ public class AdminReportServiceImpl implements AdminReportService {
                 continue;
             }
             LocalDate plannedIn = br.getPlannedCheckin();
-            LocalDate plannedOut = br.getPlannedCheckout();
+            LocalDate plannedOut = br.getActualCheckout() != null
+                    ? br.getActualCheckout().toLocalDate() : br.getPlannedCheckout();
             if (plannedIn == null || plannedOut == null || !plannedOut.isAfter(plannedIn)) {
                 continue;
             }

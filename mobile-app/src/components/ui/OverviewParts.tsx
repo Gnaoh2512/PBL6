@@ -88,6 +88,7 @@ const ICON_MAP: Record<string, keyof typeof Ionicons.glyphMap> = {
   'bi-person-x': 'person-remove-outline', 'bi-cash-coin': 'cash-outline', 'bi-graph-up-arrow': 'trending-up-outline', 'bi-calendar-range': 'calendar-outline',
   'bi-safe': 'lock-closed-outline', 'bi-box-arrow-in-right': 'enter-outline', 'bi-box-arrow-right': 'exit-outline', 'bi-door-open': 'enter-outline',
   'bi-calendar-plus': 'calendar-outline',
+  'bi-lock': 'lock-closed-outline', 'bi-shield-check': 'shield-checkmark-outline', 'bi-activity': 'pulse-outline',
 };
 export const biIcon = (name?: string): keyof typeof Ionicons.glyphMap => ICON_MAP[name || ''] || 'ellipse-outline';
 
