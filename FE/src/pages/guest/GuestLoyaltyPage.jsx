@@ -190,7 +190,7 @@ export default function GuestLoyaltyPage() {
                   <div className="svc-empty-loyalty-icon">
                     <i className="bi bi-shield-lock"></i>
                   </div>
-                  <h5>Hạng {profile.tierName || "Sò Biển"} — Hạng thành viên khởi đầu</h5>
+                  <h5>{/^hạng\s/i.test(String(profile.tierName || "").trim()) ? profile.tierName : `Hạng ${profile.tierName || "Sò Biển"}`} — Hạng thành viên khởi đầu</h5>
                   <p>
                     Quý khách đang ở hạng thẻ khởi đầu (0 điểm). Hạng này chưa tích hợp sẵn các đặc quyền trực tiếp. Hãy tích lũy điểm qua các lần đặt phòng và sử dụng dịch vụ tại resort để mở khóa các đặc quyền cao cấp bên dưới!
                   </p>
@@ -337,7 +337,7 @@ export default function GuestLoyaltyPage() {
               <div key={tier.tierName} className="hc-card">
                 <div className="hc-card-header">
                   <div className="guest-toolbar-title">
-                    <i className="bi bi-award text-primary"></i> Hạng {tier.tierName}
+                    <i className="bi bi-award text-primary"></i> {/^hạng\s/i.test(String(tier.tierName || "").trim()) ? tier.tierName : `Hạng ${tier.tierName}`}
                     {profile?.tierName === tier.tierName && <span className="hc-badge hc-badge-success" style={{ marginLeft: "8px" }}>Hạng hiện tại</span>}
                   </div>
                 </div>

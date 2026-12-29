@@ -73,9 +73,10 @@ export default function AdminEquipmentPage({ embedded = false }) {
   const { addToast } = useToast();
   const [confirm, confirmModal] = useConfirm();
   const { hasRole } = useAuth();
-  // Manager/admin own the asset register; maintenance can edit details; receptionist can only read + change status
+  // Manager owns asset CRUD; Manager + Maintenance can edit details & change status; Receptionist is read-only
   const canCreate = hasRole(["MANAGER"]);
   const canEdit = hasRole(["MANAGER", "MAINTENANCE"]);
+  const canChangeStatus = hasRole(["MANAGER", "MAINTENANCE"]);
   const canRetire = hasRole(["MANAGER"]);
   const [equipment, setEquipment] = useState([]);
   const [rooms, setRooms] = useState([]);
@@ -289,7 +290,7 @@ export default function AdminEquipmentPage({ embedded = false }) {
                         <th>Vị trí</th>
                         <th>Trạng thái</th>
                         <th>Ghi chú</th>
-                        <th className="col-actions">Thao tác</th>
+                        {canChangeStatus && <th className="col-actions">Thao tác</th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -316,25 +317,27 @@ export default function AdminEquipmentPage({ embedded = false }) {
                             <span className={`hc-badge ${STATUS_COLORS[item.status] || "hc-badge-muted"}`}>{STATUS_LABELS[item.status] || item.status}</span>
                           </td>
                           <td style={{ maxWidth: 200, fontSize: "13px", color: "var(--hc-text-secondary)" }}>{item.note || "—"}</td>
-                          <td className="col-actions">
-                            <div className="row-actions" onClick={(e) => e.stopPropagation()}>
-                              {item.status !== "WORKING" && (
-                                <button type="button" className="hc-btn hc-btn-outline-success hc-btn-sm" onClick={() => handleStatusChange(item, "WORKING")} title="Đánh dấu hoạt động">
-                                  Hoạt động
-                                </button>
-                              )}
-                              {item.status !== "UNDER_REPAIR" && item.status !== "RETIRED" && (
-                                <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={() => handleStatusChange(item, "UNDER_REPAIR")} title="Đưa vào sửa chữa">
-                                  Sửa chữa
-                                </button>
-                              )}
-                              {item.status !== "BROKEN" && item.status !== "RETIRED" && (
-                                <button type="button" className="hc-btn hc-btn-outline-danger hc-btn-sm" onClick={() => handleStatusChange(item, "BROKEN")} title="Đánh dấu hỏng">
-                                  Hỏng
-                                </button>
-                              )}
-                            </div>
-                          </td>
+                          {canChangeStatus && (
+                            <td className="col-actions">
+                              <div className="row-actions" onClick={(e) => e.stopPropagation()}>
+                                {item.status !== "WORKING" && (
+                                  <button type="button" className="hc-btn hc-btn-outline-success hc-btn-sm" onClick={() => handleStatusChange(item, "WORKING")} title="Đánh dấu hoạt động">
+                                    Hoạt động
+                                  </button>
+                                )}
+                                {item.status !== "UNDER_REPAIR" && item.status !== "RETIRED" && (
+                                  <button type="button" className="hc-btn hc-btn-outline hc-btn-sm" onClick={() => handleStatusChange(item, "UNDER_REPAIR")} title="Đưa vào sửa chữa">
+                                    Sửa chữa
+                                  </button>
+                                )}
+                                {item.status !== "BROKEN" && item.status !== "RETIRED" && (
+                                  <button type="button" className="hc-btn hc-btn-outline-danger hc-btn-sm" onClick={() => handleStatusChange(item, "BROKEN")} title="Đánh dấu hỏng">
+                                    Hỏng
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          )}
                         </tr>
                       ))}
                     </tbody>

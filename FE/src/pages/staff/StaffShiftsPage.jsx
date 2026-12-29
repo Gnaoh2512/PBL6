@@ -557,7 +557,7 @@ export default function StaffShiftsPage() {
                       ))}
                     </div>
                     <div className="hc-help-text" style={{ marginTop: "10px" }}>
-                      Số tiền tiền mặt dự trữ hiện có trong két để trả lại khách.
+                      Số tiền mặt dự trữ hiện có trong két để trả lại khách.
                     </div>
                   </div>
 

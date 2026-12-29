@@ -54,9 +54,6 @@ export default function StaffWalkInPage() {
       });
       if (res && res.success) {
         setAvailableRooms(res.data || []);
-        if (res.data.length > 0 && !roomId) {
-          setRoomId(String(res.data[0].roomId));
-        }
       }
     } catch {
       // silent
@@ -64,6 +61,21 @@ export default function StaffWalkInPage() {
       setLoadingRooms(false);
     }
   };
+
+  const selectableRooms = checkInImmediately
+    ? availableRooms.filter((r) => String(r.status || "").toUpperCase() === "AVAILABLE")
+    : availableRooms;
+
+  useEffect(() => {
+    if (selectableRooms.length === 0) {
+      if (roomId) setRoomId("");
+      return;
+    }
+    const stillValid = selectableRooms.some((r) => String(r.roomId) === String(roomId));
+    if (!stillValid) {
+      setRoomId(String(selectableRooms[0].roomId));
+    }
+  }, [availableRooms, checkInImmediately, roomId]);
 
   const handleCheckInChange = (iso) => {
     setCheckInDate(iso);
@@ -74,12 +86,12 @@ export default function StaffWalkInPage() {
   const getTypeName = (r) => getRoomTypeName(r) || r?.roomType?.typeName || "Chưa rõ loại phòng";
   const getPrice = (r) => Number(getRoomBasePrice(r)) || Number(r?.pricePerNight) || 0;
 
-  const roomOptions = availableRooms.length
-    ? availableRooms.map((r) => ({
+  const roomOptions = selectableRooms.length
+    ? selectableRooms.map((r) => ({
         value: String(r.roomId),
         label: `Phòng ${r.roomNumber} - ${getTypeName(r)} (${formatVND(getPrice(r))}/đêm)`,
       }))
-    : [{ value: "", label: loadingRooms ? "Đang tải..." : "Không có phòng trống" }];
+    : [{ value: "", label: loadingRooms ? "Đang tải..." : checkInImmediately ? "Không có phòng sẵn sàng nhận ngay (AVAILABLE)" : "Không có phòng trống" }];
 
   const guestOptions = Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: `${i + 1} khách` }));
 

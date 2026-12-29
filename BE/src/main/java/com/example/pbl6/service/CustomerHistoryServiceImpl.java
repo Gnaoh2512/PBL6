@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
@@ -39,6 +40,8 @@ public class CustomerHistoryServiceImpl implements CustomerHistoryService {
     private final PaymentRepository paymentRepository;
     private final ServiceUsageRepository serviceUsageRepository;
     private final ServiceRequestRepository serviceRequestRepository;
+    private final CustomerLoyaltyRepository customerLoyaltyRepository;
+    private final TierBenefitRepository tierBenefitRepository;
     private final FinancialCalculator financialCalculator;
     private final VietQrService vietQrService;
 
@@ -133,26 +136,129 @@ public class CustomerHistoryServiceImpl implements CustomerHistoryService {
                 .orElse(null);
     }
 
+    private BookingRoom resolvePrimaryBookingRoom(List<BookingRoom> bookingRooms) {
+        if (bookingRooms == null || bookingRooms.isEmpty()) {
+            return null;
+        }
+        return bookingRooms.stream()
+                .filter(br -> br.getRoom() != null && "CHECKED_IN".equalsIgnoreCase(br.getStatus()))
+                .reduce((first, second) -> second)
+                .orElseGet(() -> bookingRooms.stream()
+                        .filter(br -> br.getRoom() != null
+                                && !"TRANSFERRED".equalsIgnoreCase(br.getStatus())
+                                && !"CANCELED".equalsIgnoreCase(br.getStatus()))
+                        .reduce((first, second) -> second)
+                        .orElseGet(() -> bookingRooms.get(bookingRooms.size() - 1)));
+    }
+
+    private BigDecimal resolveBookingRoomPrice(BookingRoom br) {
+        if (br == null) return BigDecimal.ZERO;
+        if (br.getPriceApplied() != null) return br.getPriceApplied();
+        if (br.getRoom() != null && br.getRoom().getRoomType() != null && br.getRoom().getRoomType().getBasePrice() != null) {
+            return br.getRoom().getRoomType().getBasePrice();
+        }
+        return BigDecimal.ZERO;
+    }
+
+    private BigDecimal calculateTotalRoomCharge(Booking booking, List<BookingRoom> bookingRooms, long fallbackNights) {
+        if (bookingRooms == null || bookingRooms.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal total = BigDecimal.ZERO;
+        for (BookingRoom br : bookingRooms) {
+            if ("CANCELED".equalsIgnoreCase(br.getStatus())) continue;
+            BigDecimal segPrice = resolveBookingRoomPrice(br);
+            long segNights;
+            if (br.getPlannedCheckin() != null && br.getPlannedCheckout() != null) {
+                segNights = br.getPlannedCheckout().isAfter(br.getPlannedCheckin())
+                        ? financialCalculator.calculateNights(br.getPlannedCheckin(), br.getPlannedCheckout())
+                        : 0L;
+            } else {
+                segNights = fallbackNights;
+            }
+            total = total.add(financialCalculator.calculateTotalRoomCharge(segPrice, segNights));
+        }
+        return total;
+    }
+
+    private BigDecimal resolveLoyaltyRoomDiscount(Booking booking, Invoice invoice, BigDecimal roomCharge) {
+        if (invoice != null && "PAID".equalsIgnoreCase(invoice.getStatus())) {
+            return invoice.getLoyaltyDiscountAmount() != null ? invoice.getLoyaltyDiscountAmount() : BigDecimal.ZERO;
+        }
+        if (invoice != null && invoice.getLoyaltyDiscountAmount() != null
+                && invoice.getLoyaltyDiscountAmount().compareTo(BigDecimal.ZERO) > 0) {
+            return invoice.getLoyaltyDiscountAmount();
+        }
+        if (booking == null || booking.getCustomer() == null || booking.getCustomer().getCustomerId() == null
+                || roomCharge == null || roomCharge.compareTo(BigDecimal.ZERO) <= 0
+                || customerLoyaltyRepository == null || tierBenefitRepository == null) {
+            return BigDecimal.ZERO;
+        }
+        CustomerLoyalty loyalty = customerLoyaltyRepository
+                .findByCustomer_CustomerId(booking.getCustomer().getCustomerId())
+                .orElse(null);
+        if (loyalty == null || loyalty.getTier() == null || loyalty.getTier().getTierId() == null) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal highestPercent = tierBenefitRepository
+                .findByTier_TierIdAndIsActiveTrue(loyalty.getTier().getTierId()).stream()
+                .filter(b -> "ROOM_DISCOUNT".equalsIgnoreCase(b.getBenefitType()))
+                .filter(b -> b.getDiscountPercent() != null && b.getDiscountPercent().compareTo(BigDecimal.ZERO) > 0)
+                .map(TierBenefit::getDiscountPercent)
+                .max(BigDecimal::compareTo)
+                .orElse(BigDecimal.ZERO);
+        if (highestPercent.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO;
+        }
+        return roomCharge.multiply(highestPercent)
+                .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+    }
+
     private CustomerBookingHistorySummaryResponse mapToSummaryResponse(Booking booking) {
         List<BookingRoom> bookingRooms = bookingRoomRepository.findByBooking_BookingId(booking.getBookingId());
-        BookingRoom firstBr = bookingRooms.isEmpty() ? null : bookingRooms.get(0);
-        Room room = (firstBr != null && firstBr.getRoom() != null) ? firstBr.getRoom() : null;
+        BookingRoom primaryBr = resolvePrimaryBookingRoom(bookingRooms);
+        Room room = (primaryBr != null && primaryBr.getRoom() != null) ? primaryBr.getRoom() : null;
 
         String roomNumber = room != null ? room.getRoomNumber() : "N/A";
         String roomTypeName = (room != null && room.getRoomType() != null) ? room.getRoomType().getTypeName() : "N/A";
-        BigDecimal basePrice = (firstBr != null && firstBr.getPriceApplied() != null)
-                ? firstBr.getPriceApplied()
-                : ((room != null && room.getRoomType() != null && room.getRoomType().getBasePrice() != null)
-                    ? room.getRoomType().getBasePrice()
-                    : BigDecimal.ZERO);
 
         long nights = financialCalculator.calculateNights(booking.getCheckInDate(), booking.getCheckOutDate());
-        BigDecimal totalRoomCharge = financialCalculator.calculateTotalRoomCharge(basePrice, nights);
-        BigDecimal tax = financialCalculator.calculateTax(totalRoomCharge);
-        BigDecimal voucherDiscount = booking.getVoucher() != null
-                ? financialCalculator.calculateVoucherDiscount(booking.getVoucher(), totalRoomCharge)
-                : BigDecimal.ZERO;
-        BigDecimal estimatedTotal = totalRoomCharge.add(tax).subtract(voucherDiscount).max(BigDecimal.ZERO);
+        BigDecimal totalRoomCharge = calculateTotalRoomCharge(booking, bookingRooms, nights);
+
+        List<ServiceUsage> usages = serviceUsageRepository != null
+                ? serviceUsageRepository.findByBooking_BookingId(booking.getBookingId())
+                : Collections.emptyList();
+        BigDecimal serviceCharge = usages == null ? BigDecimal.ZERO : usages.stream()
+                .filter(u -> !"CANCELED".equalsIgnoreCase(u.getStatus()) && !"CANCELLED".equalsIgnoreCase(u.getStatus()))
+                .map(u -> u.getTotalPrice() != null ? u.getTotalPrice() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        List<Invoice> invoices = invoiceRepository != null
+                ? invoiceRepository.findByBooking_BookingId(booking.getBookingId())
+                : Collections.emptyList();
+        Invoice invoice = (invoices == null || invoices.isEmpty()) ? null : invoices.stream()
+                .filter(inv -> !"CANCELED".equalsIgnoreCase(inv.getStatus()))
+                .findFirst()
+                .orElse(invoices.get(0));
+
+        if (invoice != null && "PAID".equalsIgnoreCase(invoice.getStatus()) && invoice.getRoomCharge() != null) {
+            totalRoomCharge = invoice.getRoomCharge();
+        }
+
+        BigDecimal subtotal = totalRoomCharge.add(serviceCharge);
+        BigDecimal tax = financialCalculator.calculateTax(subtotal);
+        BigDecimal voucherDiscount;
+        if (invoice != null && "PAID".equalsIgnoreCase(invoice.getStatus())) {
+            voucherDiscount = invoice.getDiscountAmount() != null ? invoice.getDiscountAmount() : BigDecimal.ZERO;
+        } else if (invoice != null && invoice.getDiscountAmount() != null && invoice.getDiscountAmount().compareTo(BigDecimal.ZERO) > 0) {
+            voucherDiscount = invoice.getDiscountAmount();
+        } else if (booking.getVoucher() != null) {
+            voucherDiscount = financialCalculator.calculateVoucherDiscount(booking.getVoucher(), totalRoomCharge);
+        } else {
+            voucherDiscount = BigDecimal.ZERO;
+        }
+        BigDecimal loyaltyDiscount = resolveLoyaltyRoomDiscount(booking, invoice, totalRoomCharge);
+        BigDecimal estimatedTotal = subtotal.add(tax).subtract(voucherDiscount).subtract(loyaltyDiscount).max(BigDecimal.ZERO);
 
         List<Payment> payments = paymentRepository.findByBooking_BookingId(booking.getBookingId());
         BigDecimal depositPaid = payments.stream()
@@ -196,20 +302,18 @@ public class CustomerHistoryServiceImpl implements CustomerHistoryService {
 
     private CustomerBookingHistoryDetailResponse buildDetailResponse(Booking booking) {
         List<BookingRoom> bookingRooms = bookingRoomRepository.findByBooking_BookingId(booking.getBookingId());
-        BookingRoom firstBr = bookingRooms.isEmpty() ? null : bookingRooms.get(0);
-        Room room = (firstBr != null && firstBr.getRoom() != null) ? firstBr.getRoom() : null;
+        BookingRoom primaryBr = resolvePrimaryBookingRoom(bookingRooms);
+        Room room = (primaryBr != null && primaryBr.getRoom() != null) ? primaryBr.getRoom() : null;
         RoomType roomType = room != null ? room.getRoomType() : null;
 
         String roomNumber = room != null ? room.getRoomNumber() : "N/A";
         Integer floor = room != null ? room.getFloor() : null;
         String roomTypeName = roomType != null ? roomType.getTypeName() : "N/A";
-        BigDecimal basePrice = (firstBr != null && firstBr.getPriceApplied() != null)
-                ? firstBr.getPriceApplied()
-                : (roomType != null && roomType.getBasePrice() != null ? roomType.getBasePrice() : BigDecimal.ZERO);
+        BigDecimal basePrice = resolveBookingRoomPrice(primaryBr);
         String amenities = roomType != null ? roomType.getAmenities() : "";
 
         long nights = financialCalculator.calculateNights(booking.getCheckInDate(), booking.getCheckOutDate());
-        BigDecimal roomCharge = financialCalculator.calculateTotalRoomCharge(basePrice, nights);
+        BigDecimal roomCharge = calculateTotalRoomCharge(booking, bookingRooms, nights);
 
         // Lấy dịch vụ đã sử dụng (service_usage & service_request)
         List<ServiceUsage> usages = serviceUsageRepository.findByBooking_BookingId(booking.getBookingId());
@@ -258,9 +362,7 @@ public class CustomerHistoryServiceImpl implements CustomerHistoryService {
         } else {
             manualDiscount = BigDecimal.ZERO;
         }
-        BigDecimal loyaltyDiscount = (invoice != null && invoice.getLoyaltyDiscountAmount() != null)
-                ? invoice.getLoyaltyDiscountAmount()
-                : BigDecimal.ZERO;
+        BigDecimal loyaltyDiscount = resolveLoyaltyRoomDiscount(booking, invoice, roomCharge);
         BigDecimal discountAmount = manualDiscount.add(loyaltyDiscount);
         BigDecimal totalAmount = subtotal.add(taxAmount).subtract(discountAmount).max(BigDecimal.ZERO);
 

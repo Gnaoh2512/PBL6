@@ -40,8 +40,10 @@ public interface RoomRepository extends JpaRepository<Room, Integer> {
             "        UPPER(b.status) NOT IN ('CANCELED', 'EXPIRED', 'NO_SHOW', 'CHECKED_OUT') " +
             "        AND NOT (UPPER(b.status) = 'PENDING_DEPOSIT' AND b.createdAt < :pendingExpiryThreshold)" +
             "    )) " +
-            "    AND br.plannedCheckin < :checkOutDate " +
-            "    AND br.plannedCheckout > :checkInDate" +
+            "    AND (" +
+            "        (br.plannedCheckin < :checkOutDate AND br.plannedCheckout > :checkInDate) " +
+            "        OR (UPPER(b.status) = 'CHECKED_IN' AND :checkInDate <= CURRENT_DATE)" +
+            "    )" +
             ") " +
             "ORDER BY rt.basePrice ASC, r.roomNumber ASC")
     List<Room> findAvailableRooms(

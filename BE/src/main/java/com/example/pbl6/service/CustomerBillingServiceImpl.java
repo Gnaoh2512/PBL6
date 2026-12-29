@@ -153,16 +153,24 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
 
         ServiceUsage savedUsage = serviceUsageRepository.save(usage);
 
-        // Đăng ký ServiceRequest gắn trực tiếp serviceUsage (không bao giờ fallback sang phòng/khách ngẫu nhiên)
+        // Đăng ký ServiceRequest gắn trực tiếp serviceUsage (ưu tiên phòng đang hoạt động, bỏ qua chặng đã đổi/hủy)
         try {
-            Room room = null;
             List<BookingRoom> bookingRooms = bookingRoomRepository.findByBooking_BookingId(booking.getBookingId());
-            for (BookingRoom br : bookingRooms) {
-                if (br.getRoom() != null) {
-                    room = br.getRoom();
-                    break;
-                }
-            }
+            Room room = bookingRooms.stream()
+                    .filter(br -> br.getRoom() != null && "CHECKED_IN".equalsIgnoreCase(br.getStatus()))
+                    .reduce((first, second) -> second)
+                    .map(BookingRoom::getRoom)
+                    .orElseGet(() -> bookingRooms.stream()
+                            .filter(br -> br.getRoom() != null
+                                    && !"TRANSFERRED".equalsIgnoreCase(br.getStatus())
+                                    && !"CANCELED".equalsIgnoreCase(br.getStatus()))
+                            .reduce((first, second) -> second)
+                            .map(BookingRoom::getRoom)
+                            .orElseGet(() -> bookingRooms.stream()
+                                    .filter(br -> br.getRoom() != null)
+                                    .reduce((first, second) -> second)
+                                    .map(BookingRoom::getRoom)
+                                    .orElse(null)));
 
             Customer customer = booking.getCustomer();
             if (room != null && customer != null) {
@@ -1334,6 +1342,19 @@ public class CustomerBillingServiceImpl implements CustomerBillingService {
 
         targetRoom.setStatus(RoomStatus.OCCUPIED.name());
         roomRepository.save(targetRoom);
+
+        // Chuyển các yêu cầu dịch vụ đang mở từ phòng cũ sang phòng mới để nhân viên phục vụ đúng phòng
+        List<ServiceRequest> openRequests = serviceRequestRepository.findByBooking_BookingId(booking.getBookingId()).stream()
+                .filter(sr -> sr.getRoom() != null && oldRoomId.equals(sr.getRoom().getRoomId()))
+                .filter(sr -> {
+                    String st = sr.getStatus() != null ? sr.getStatus().toUpperCase() : "";
+                    return "PENDING".equals(st) || "DELIVERING".equals(st) || "IN_PROGRESS".equals(st);
+                })
+                .toList();
+        if (!openRequests.isEmpty()) {
+            openRequests.forEach(sr -> sr.setRoom(targetRoom));
+            serviceRequestRepository.saveAll(openRequests);
+        }
 
         syncDraftInvoiceRoomCharge(booking);
 

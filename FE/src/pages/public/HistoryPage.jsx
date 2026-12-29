@@ -25,6 +25,7 @@ const getBookingStatus = (b) => b?.status || b?.bookingStatus || "PENDING";
 
 const STATUS_FILTER_OPTIONS = [
   { value: "ALL", label: "Tất cả trạng thái" },
+  { value: "PENDING_DEPOSIT", label: "Chờ cọc" },
   { value: "PENDING", label: "Chờ xác nhận" },
   { value: "CONFIRMED", label: "Đã xác nhận" },
   { value: "CHECKED_IN", label: "Đang lưu trú" },
@@ -66,6 +67,7 @@ export default function HistoryPage({ portal = false }) {
   const [billingFolio, setBillingFolio] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [checkingDeposit, setCheckingDeposit] = useState(false);
+  const [simulatingDeposit, setSimulatingDeposit] = useState(false);
 
   useEffect(() => {
     if (authUser && activeTab === "MEMBER") {
@@ -174,6 +176,25 @@ export default function HistoryPage({ portal = false }) {
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [detailModalOpen, selectedBookingCode, bookingDetail]);
+
+  const simulatePendingDeposit = async (code) => {
+    if (!code) return;
+    setSimulatingDeposit(true);
+    try {
+      const res = await apiCall(`/api/public/bookings/${encodeURIComponent(code)}/simulate-deposit`, { method: "POST" });
+      if (res && res.success) {
+        addToast("Giả lập thanh toán tiền cọc thành công! Đơn đặt phòng đã được xác nhận.", "success");
+        await openDetailModal(code);
+        handleRefresh();
+      } else {
+        addToast(res?.message || "Không thể giả lập thanh toán lúc này.", "error");
+      }
+    } catch (err) {
+      addToast(err.message || "Chức năng giả lập thanh toán chỉ khả dụng ở môi trường Demo/Local.", "warning");
+    } finally {
+      setSimulatingDeposit(false);
+    }
+  };
 
   const copyTransferContent = (text) => {
     if (!text) return;
@@ -561,14 +582,26 @@ export default function HistoryPage({ portal = false }) {
                     <i className="bi bi-qr-code-scan" style={{ marginRight: "6px" }}></i>
                     Hoàn tất thanh toán cọc qua VietQR
                   </h4>
-                  <button
-                    type="button"
-                    className="hc-btn hc-btn-outline hc-btn-sm"
-                    disabled={checkingDeposit}
-                    onClick={() => checkPendingDepositStatus(selectedBookingCode, false)}
-                  >
-                    <i className="bi bi-arrow-clockwise"></i> {checkingDeposit ? "Đang kiểm tra..." : "Kiểm tra thanh toán"}
-                  </button>
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      className="hc-btn hc-btn-outline hc-btn-sm"
+                      disabled={checkingDeposit || simulatingDeposit}
+                      onClick={() => checkPendingDepositStatus(selectedBookingCode, false)}
+                    >
+                      <i className="bi bi-arrow-clockwise"></i> {checkingDeposit ? "Đang kiểm tra..." : "Kiểm tra thanh toán"}
+                    </button>
+                    <button
+                      type="button"
+                      className="hc-btn hc-btn-outline hc-btn-sm"
+                      disabled={simulatingDeposit || checkingDeposit}
+                      onClick={() => simulatePendingDeposit(selectedBookingCode)}
+                      title="Dành cho Demo / Kiểm thử nhanh ở môi trường local"
+                      style={{ borderColor: "var(--hc-primary-light)", color: "var(--hc-primary)" }}
+                    >
+                      <i className="bi bi-lightning-charge-fill text-warning"></i> {simulatingDeposit ? "Đang xử lý..." : "Giả lập thanh toán (Demo)"}
+                    </button>
+                  </div>
                 </div>
                 <div style={{ display: "flex", gap: "16px", alignItems: "center", flexWrap: "wrap" }}>
                   {bookingDetail.qrCode.qrImageUrl && (

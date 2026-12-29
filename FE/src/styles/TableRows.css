@@ -531,7 +531,7 @@ select:disabled {
    ===================================================================== */
 .requests-table {
   width: 100%;
-  min-width: 1040px;
+  min-width: 860px;
 }
 .requests-table th,
 .requests-table td {
@@ -577,7 +577,7 @@ select:disabled {
 .requests-table th.col-actions,
 .requests-table td.col-actions {
   width: auto;
-  min-width: 180px;
+  min-width: 150px;
   padding-left: 12px;
   text-align: right;
   white-space: nowrap;

@@ -297,7 +297,7 @@ export default function GuestDashboardPage() {
                   </div>
                   <div>
                     <b>Đặc quyền hội viên</b>
-                    <small>{loyalty ? `${(loyalty.currentScore || 0).toLocaleString("vi-VN")} điểm · Hạng ${loyalty.tierName || "Thành viên"}` : "Xem quyền lợi & nâng hạng"}</small>
+                    <small>{loyalty ? `${(loyalty.currentScore || 0).toLocaleString("vi-VN")} điểm · ${/^hạng\s/i.test(String(loyalty.tierName || "").trim()) ? loyalty.tierName : `Hạng ${loyalty.tierName || "Thành viên"}`}` : "Xem quyền lợi & nâng hạng"}</small>
                   </div>
                   <i className="bi bi-chevron-right"></i>
                 </Link>

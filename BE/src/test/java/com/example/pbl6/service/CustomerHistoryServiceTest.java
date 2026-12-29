@@ -52,6 +52,10 @@ class CustomerHistoryServiceTest {
     @Mock
     private ServiceRequestRepository serviceRequestRepository;
     @Mock
+    private CustomerLoyaltyRepository customerLoyaltyRepository;
+    @Mock
+    private TierBenefitRepository tierBenefitRepository;
+    @Mock
     private LoyaltyBenefitSupport loyaltyBenefitSupport;
     @Mock
     private VietQrService vietQrService;
@@ -236,5 +240,57 @@ class CustomerHistoryServiceTest {
         assertThatThrownBy(() -> customerHistoryService.lookupPublicBookingDetail("BK-20261001-A1B2", "0999999999"))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Số điện thoại không trùng khớp");
+    }
+
+    @Test
+    @DisplayName("Sau khi đổi phòng, lịch sử trả về đúng phòng hiện tại và tổng tiền đã trừ giảm giá hội viên")
+    void testGetMemberHistory_AfterTransferAndLoyaltyDiscount() {
+        Room newRoom = Room.builder()
+                .roomId(2)
+                .roomNumber("103")
+                .floor(1)
+                .roomType(mockRoomType)
+                .build();
+        BookingRoom transferredSegment = BookingRoom.builder()
+                .booking(mockBooking)
+                .room(mockRoom)
+                .plannedCheckin(LocalDate.of(2026, 10, 1))
+                .plannedCheckout(LocalDate.of(2026, 10, 1))
+                .status("TRANSFERRED")
+                .priceApplied(BigDecimal.valueOf(800000))
+                .build();
+        BookingRoom activeSegment = BookingRoom.builder()
+                .booking(mockBooking)
+                .room(newRoom)
+                .plannedCheckin(LocalDate.of(2026, 10, 1))
+                .plannedCheckout(LocalDate.of(2026, 10, 3))
+                .status("CHECKED_IN")
+                .priceApplied(BigDecimal.valueOf(800000))
+                .build();
+        LoyaltyTier pearl = LoyaltyTier.builder().tierId(4).tierCode("PEARL").tierName("Pearl").build();
+        CustomerLoyalty loyalty = CustomerLoyalty.builder().customer(mockCustomer).tier(pearl).build();
+        TierBenefit discountBenefit = TierBenefit.builder()
+                .tier(pearl)
+                .benefitType("ROOM_DISCOUNT")
+                .discountPercent(BigDecimal.valueOf(15))
+                .isActive(true)
+                .build();
+
+        when(accountRepository.findByUsername("customer1")).thenReturn(Optional.of(mockAccount));
+        when(customerRepository.findByAccount_AccountId(1)).thenReturn(Optional.of(mockCustomer));
+        when(bookingRepository.findByCustomer_CustomerIdOrderByCreatedAtDesc(10)).thenReturn(List.of(mockBooking));
+        when(bookingRoomRepository.findByBooking_BookingId(100)).thenReturn(List.of(transferredSegment, activeSegment));
+        when(serviceUsageRepository.findByBooking_BookingId(100)).thenReturn(Collections.emptyList());
+        when(invoiceRepository.findByBooking_BookingId(100)).thenReturn(Collections.emptyList());
+        when(paymentRepository.findByBooking_BookingId(100)).thenReturn(Collections.emptyList());
+        when(customerLoyaltyRepository.findByCustomer_CustomerId(10)).thenReturn(Optional.of(loyalty));
+        when(tierBenefitRepository.findByTier_TierIdAndIsActiveTrue(4)).thenReturn(List.of(discountBenefit));
+
+        List<CustomerBookingHistorySummaryResponse> history = customerHistoryService.getMemberHistory("customer1", null);
+
+        assertThat(history).hasSize(1);
+        assertThat(history.get(0).getRoomNumber()).isEqualTo("103");
+        // Room 1,600,000 + VAT 160,000 - 15% loyalty (240,000) = 1,520,000
+        assertThat(history.get(0).getTotalAmount()).isEqualByComparingTo(BigDecimal.valueOf(1520000));
     }
 }
