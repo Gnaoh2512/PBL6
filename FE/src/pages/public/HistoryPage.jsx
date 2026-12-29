@@ -65,6 +65,7 @@ export default function HistoryPage({ portal = false }) {
   const [bookingDetail, setBookingDetail] = useState(null);
   const [billingFolio, setBillingFolio] = useState(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [checkingDeposit, setCheckingDeposit] = useState(false);
 
   useEffect(() => {
     if (authUser && activeTab === "MEMBER") {
@@ -136,6 +137,52 @@ export default function HistoryPage({ portal = false }) {
   const handleRefresh = () => {
     if (activeTab === "MEMBER") loadMemberHistory();
     else loadPhoneHistory();
+  };
+
+  const checkPendingDepositStatus = async (code, silent = false) => {
+    if (!code) return;
+    if (!silent) setCheckingDeposit(true);
+    try {
+      const res = await apiCall(`/api/public/bookings/${encodeURIComponent(code)}/payment-status`, { silentError: true });
+      const data = res?.data;
+      if (!data) return;
+      if (data.isPaid || data.paid) {
+        addToast("Đã nhận tiền cọc thành công! Đơn đặt phòng đã được xác nhận.", "success");
+        openDetailModal(code);
+        handleRefresh();
+      } else if (data.bookingStatus === "EXPIRED") {
+        addToast("Đơn đặt phòng đã quá hạn thanh toán cọc.", "warning");
+        openDetailModal(code);
+        handleRefresh();
+      } else if (!silent) {
+        addToast("Hệ thống chưa ghi nhận tiền cọc. Vui lòng quét mã QR và thử lại sau ít giây.", "info");
+      }
+    } catch {
+      if (!silent) addToast("Không thể kiểm tra trạng thái cọc lúc này.", "error");
+    } finally {
+      if (!silent) setCheckingDeposit(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!detailModalOpen || !selectedBookingCode || !bookingDetail) return undefined;
+    if (getBookingStatus(bookingDetail) !== "PENDING_DEPOSIT") return undefined;
+
+    const timer = setInterval(() => {
+      checkPendingDepositStatus(selectedBookingCode, true);
+    }, 5000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detailModalOpen, selectedBookingCode, bookingDetail]);
+
+  const copyTransferContent = (text) => {
+    if (!text) return;
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(
+        () => addToast("Đã sao chép nội dung chuyển khoản!", "success"),
+        () => addToast("Không thể sao chép tự động, vui lòng sao chép thủ công.", "warning")
+      );
+    }
   };
 
   const openDetailModal = async (code) => {
@@ -358,17 +405,31 @@ export default function HistoryPage({ portal = false }) {
                               </td>
                               <td className="col-actions" style={{ paddingRight: "20px" }} onClick={(e) => e.stopPropagation()}>
                                 <div className="row-actions">
-                                  <button
-                                    type="button"
-                                    className="hc-btn hc-btn-outline hc-btn-sm"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      openDetailModal(b.bookingCode);
-                                    }}
-                                    title="Xem chi tiết lượt đặt phòng"
-                                  >
-                                    <i className="bi bi-eye"></i> Chi tiết
-                                  </button>
+                                  {status === "PENDING_DEPOSIT" ? (
+                                    <button
+                                      type="button"
+                                      className="hc-btn hc-btn-primary hc-btn-sm"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        openDetailModal(b.bookingCode);
+                                      }}
+                                      title="Mở lại mã QR để hoàn tất thanh toán cọc"
+                                    >
+                                      <i className="bi bi-qr-code-scan"></i> Thanh toán cọc
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      className="hc-btn hc-btn-outline hc-btn-sm"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        openDetailModal(b.bookingCode);
+                                      }}
+                                      title="Xem chi tiết lượt đặt phòng"
+                                    >
+                                      <i className="bi bi-eye"></i> Chi tiết
+                                    </button>
+                                  )}
                                 </div>
                               </td>
                             </tr>
@@ -484,6 +545,85 @@ export default function HistoryPage({ portal = false }) {
                 </div>
               )}
             </div>
+
+            {getBookingStatus(bookingDetail) === "PENDING_DEPOSIT" && bookingDetail.qrCode && (
+              <div
+                style={{
+                  border: "1px solid var(--hc-primary-border, #b8d8e8)",
+                  background: "var(--hc-surface-soft, #f4f9fc)",
+                  borderRadius: "12px",
+                  padding: "16px",
+                  marginBottom: "18px",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px", marginBottom: "12px", flexWrap: "wrap" }}>
+                  <h4 style={{ margin: 0, fontSize: "14px", fontWeight: 700, color: "var(--hc-primary)" }}>
+                    <i className="bi bi-qr-code-scan" style={{ marginRight: "6px" }}></i>
+                    Hoàn tất thanh toán cọc qua VietQR
+                  </h4>
+                  <button
+                    type="button"
+                    className="hc-btn hc-btn-outline hc-btn-sm"
+                    disabled={checkingDeposit}
+                    onClick={() => checkPendingDepositStatus(selectedBookingCode, false)}
+                  >
+                    <i className="bi bi-arrow-clockwise"></i> {checkingDeposit ? "Đang kiểm tra..." : "Kiểm tra thanh toán"}
+                  </button>
+                </div>
+                <div style={{ display: "flex", gap: "16px", alignItems: "center", flexWrap: "wrap" }}>
+                  {bookingDetail.qrCode.qrImageUrl && (
+                    <img
+                      src={bookingDetail.qrCode.qrImageUrl}
+                      alt={`Mã VietQR đặt cọc ${selectedBookingCode}`}
+                      style={{
+                        width: "168px",
+                        height: "168px",
+                        objectFit: "contain",
+                        background: "#fff",
+                        borderRadius: "10px",
+                        border: "1px solid var(--hc-border-light)",
+                        padding: "6px",
+                      }}
+                    />
+                  )}
+                  <div style={{ flex: 1, minWidth: "220px", fontSize: "13px", display: "grid", gap: "6px" }}>
+                    <div>
+                      <span className="u-text-secondary">Ngân hàng: </span>
+                      <strong>{bookingDetail.qrCode.bankId || "N/A"}</strong>
+                    </div>
+                    <div>
+                      <span className="u-text-secondary">Số tài khoản: </span>
+                      <strong>{bookingDetail.qrCode.accountNo || "N/A"}</strong>
+                    </div>
+                    <div>
+                      <span className="u-text-secondary">Chủ tài khoản: </span>
+                      <strong>{bookingDetail.qrCode.accountName || "N/A"}</strong>
+                    </div>
+                    <div>
+                      <span className="u-text-secondary">Số tiền cọc: </span>
+                      <strong className="u-text-primary">{formatVND(bookingDetail.qrCode.amount ?? bookingDetail.depositRequired ?? 0)}</strong>
+                    </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                      <span className="u-text-secondary">Nội dung CK: </span>
+                      <code style={{ padding: "2px 6px", borderRadius: "4px", background: "#fff", border: "1px solid var(--hc-border-light)", fontWeight: 700 }}>
+                        {bookingDetail.qrCode.transferContent || selectedBookingCode}
+                      </code>
+                      <button
+                        type="button"
+                        className="hc-btn hc-btn-outline hc-btn-sm"
+                        style={{ padding: "2px 8px", fontSize: "12px" }}
+                        onClick={() => copyTransferContent(bookingDetail.qrCode.transferContent || selectedBookingCode)}
+                      >
+                        <i className="bi bi-clipboard"></i> Sao chép
+                      </button>
+                    </div>
+                    <div className="u-text-secondary" style={{ fontSize: "12px", marginTop: "4px" }}>
+                      Hệ thống tự động kiểm tra giao dịch mỗi 5 giây. Vui lòng chuyển khoản đúng số tiền và nội dung trước khi hết hạn giữ phòng ({bookingDetail.qrCode.timeoutMinutes || 15} phút từ lúc tạo đơn).
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div style={{ borderTop: "1px solid var(--hc-border-light)", paddingTop: "14px" }}>
               {(() => {
