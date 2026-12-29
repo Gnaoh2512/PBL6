@@ -91,7 +91,7 @@ const ALLOWED_STATUSES: ReadonlyArray<AssistantStatus> = [
 ];
 
 const NATIVE_ORIGIN =
-  process.env.EXPO_PUBLIC_ASSISTANT_ORIGIN || 'http://localhost:3000';
+  process.env.EXPO_PUBLIC_ASSISTANT_ORIGIN || 'https://hmspbl6.vercel.app';
 
 function createClientMessageId(): string {
   const c = (globalThis as any)?.crypto;

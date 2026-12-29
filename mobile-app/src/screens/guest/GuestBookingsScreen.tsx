@@ -12,6 +12,7 @@ import { EmptyState, LoadingCard, PageTitle, Pager, PortalPage, RowAction, RowCa
 import { addToast } from '../../components/common/Toast';
 import { useAuthStore } from '../../store/useAuthStore';
 import { apiCall, formatDate, formatDateTime, formatVND } from '../../services/portalApi';
+import VietQrPaymentModal from '../../components/payment/VietQrPaymentModal';
 import { COLORS, FONTS, RADIUS } from '../../utils/constants';
 
 const getStatus = (b: any) => b?.status || b?.bookingStatus || 'PENDING';
@@ -34,6 +35,7 @@ export default function GuestBookingsScreen() {
   const [detail, setDetail] = useState<any>(null);
   const [folio, setFolio] = useState<any>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
+  const [qrTarget, setQrTarget] = useState<{ code: string; amount: number; qrInfo?: any } | null>(null);
 
   const loadPaidTotals = async (list: any[]) => {
     const paid = (list || []).filter((b) => getStatus(b) === 'CHECKED_OUT' && b.bookingCode);
@@ -139,7 +141,14 @@ export default function GuestBookingsScreen() {
                       { label: 'Tổng chi phí', value: <View style={{ alignItems: 'flex-end' }}><AppText style={{ fontFamily: FONTS.family.bodyBold, fontSize: 14 }}>{formatVND(paidTotals[b.bookingCode] ?? b.totalAmount)}</AppText>{status === 'CHECKED_OUT' && <AppText style={s.sub}>Tổng hóa đơn đã thanh toán</AppText>}{depositOf(b) > 0 && <AppText style={[s.sub, { color: COLORS.success }]}>Đã cọc: {formatVND(depositOf(b))}</AppText>}</View> },
                       { label: 'Trạng thái', value: <BookingBadge status={status} /> },
                     ]}
-                    actions={<RowAction variant="outline" icon="eye-outline" title="Chi tiết" onPress={() => openDetail(b.bookingCode)} />} />
+                    actions={status === 'PENDING_DEPOSIT' ? (
+                      <>
+                        <RowAction icon="qr-code-outline" title="Thanh toán cọc" onPress={() => setQrTarget({ code: b.bookingCode, amount: Number(b.depositRequired ?? b.depositAmount ?? 0), qrInfo: b.qrCode || b.qrInfo })} />
+                        <RowAction variant="outline" icon="eye-outline" title="Chi tiết" onPress={() => openDetail(b.bookingCode)} />
+                      </>
+                    ) : (
+                      <RowAction variant="outline" icon="eye-outline" title="Chi tiết" onPress={() => openDetail(b.bookingCode)} />
+                    )} />
                 );
               })}
             </RowList>
@@ -151,7 +160,13 @@ export default function GuestBookingsScreen() {
       <WModal isOpen={detailOpen} onClose={() => setDetailOpen(false)} icon="receipt-outline" title={`Chi Tiết Đơn Đặt Phòng #${selectedCode}`}
         subtitle={detail ? `${detail.roomNumber ? `Phòng ${detail.roomNumber}` : 'Đang xếp phòng'} · ${formatDate(detail.checkInDate)} → ${formatDate(detail.checkOutDate)}` : undefined}
         headerExtra={detail ? <BookingBadge status={getStatus(detail)} /> : undefined}
-        footer={<><FooterBtn><WButton size="sm" variant="outline" title="Đóng" onPress={() => setDetailOpen(false)} /></FooterBtn>{detail && getStatus(detail) === 'CHECKED_IN' && <FooterBtn><WButton size="sm" icon="receipt-outline" title="Mở hóa đơn & dịch vụ" onPress={() => goServices(selectedCode)} /></FooterBtn>}</>}>
+        footer={<>
+          <FooterBtn><WButton size="sm" variant="outline" title="Đóng" onPress={() => setDetailOpen(false)} /></FooterBtn>
+          {detail && getStatus(detail) === 'PENDING_DEPOSIT' && (
+            <FooterBtn><WButton size="sm" icon="qr-code-outline" title="Thanh toán cọc" onPress={() => { setDetailOpen(false); setQrTarget({ code: selectedCode, amount: Number(detail.qrCode?.amount ?? detail.depositRequired ?? 0), qrInfo: detail.qrCode || detail.qrInfo }); }} /></FooterBtn>
+          )}
+          {detail && getStatus(detail) === 'CHECKED_IN' && <FooterBtn><WButton size="sm" icon="receipt-outline" title="Mở hóa đơn & dịch vụ" onPress={() => goServices(selectedCode)} /></FooterBtn>}
+        </>}>
         {loadingDetail ? <ActivityIndicator color={COLORS.primary} style={{ margin: 30 }} /> : !detail ? <EmptyState icon="alert-circle-outline">Không thể tải chi tiết đơn này.</EmptyState> : (
           <View>
             <AppText style={[s.sub, { marginBottom: 16 }]}>Tạo lúc: {formatDateTime(detail.createdAt)}</AppText>
@@ -209,6 +224,19 @@ export default function GuestBookingsScreen() {
           </View>
         )}
       </WModal>
+
+      <VietQrPaymentModal
+        isOpen={!!qrTarget}
+        bookingCode={qrTarget?.code || ''}
+        amount={qrTarget?.amount || 0}
+        type="DEPOSIT"
+        qrInfo={qrTarget?.qrInfo}
+        onClose={() => setQrTarget(null)}
+        onSuccess={() => {
+          setQrTarget(null);
+          refresh();
+        }}
+      />
     </PortalPage>
   );
 }

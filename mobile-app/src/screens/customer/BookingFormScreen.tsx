@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AppText, AppTextInput } from '../../components/common/AppText';
 import { View, StyleSheet, ScrollView, TouchableOpacity, KeyboardAvoidingView, Platform, ActivityIndicator, Alert } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,10 +11,11 @@ import { useAuthStore } from '../../store/useAuthStore';
 import { normalizeRole } from '../../utils/roles';
 import { useBookingStore } from '../../store/useBookingStore';
 import { bookingService } from '../../services/bookingService';
+import { apiCall } from '../../services/portalApi';
 import { voucherService, VoucherResult } from '../../services/voucherService';
 import Button from '../../components/common/Button';
 import Card from '../../components/common/Card';
-import { formatDate, calculateNights } from '../../utils/dateUtils';
+import { formatDate, calculateNights, toApiDate } from '../../utils/dateUtils';
 import { formatPrice } from '../../utils/priceUtils';
 import { validateEmail, validatePhone } from '../../utils/validationUtils';
 import { COLORS, FONTS, SPACING, RADIUS } from '../../utils/constants';
@@ -43,12 +44,38 @@ export default function BookingFormScreen() {
   const [voucherLoading, setVoucherLoading] = useState(false);
   const [voucherError, setVoucherError] = useState<string | null>(null);
 
+  // Đặt thêm phòng trong cùng đơn (Group booking - roomIds)
+  const [otherAvailableRooms, setOtherAvailableRooms] = useState<any[]>([]);
+  const [extraRoomIds, setExtraRoomIds] = useState<number[]>([]);
+  const [showGroupRooms, setShowGroupRooms] = useState(false);
+
   // State xử lý đặt phòng & hiển thị lỗi inline
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const { room, checkIn, checkOut } = draft;
+
+  useEffect(() => {
+    if (!room || !checkIn || !checkOut) return;
+    let active = true;
+    (async () => {
+      try {
+        const res = await apiCall('/api/public/rooms/available', {
+          method: 'POST',
+          body: { checkInDate: toApiDate(checkIn), checkOutDate: toApiDate(checkOut), guestCount: 1 },
+          silentError: true,
+        });
+        if (!active) return;
+        const primaryId = Number(room.id);
+        const list = Array.isArray(res?.data) ? res.data : [];
+        setOtherAvailableRooms(list.filter((r: any) => Number(r.roomId) !== primaryId));
+      } catch {
+        if (active) setOtherAvailableRooms([]);
+      }
+    })();
+    return () => { active = false; };
+  }, [room, checkIn, checkOut]);
 
   if (!room || !checkIn || !checkOut) {
     return (
@@ -62,8 +89,14 @@ export default function BookingFormScreen() {
     );
   }
 
+  const toggleExtraRoom = (rid: number) => {
+    setExtraRoomIds((prev) => (prev.includes(rid) ? prev.filter((id) => id !== rid) : [...prev, rid]));
+  };
+
   const nights = calculateNights(checkIn, checkOut);
-  const roomCharge = room.pricePerNight * nights;
+  const selectedExtras = otherAvailableRooms.filter((r) => extraRoomIds.includes(Number(r.roomId)));
+  const extrasNightly = selectedExtras.reduce((sum, r) => sum + Number(r.roomType?.basePrice ?? r.basePrice ?? 0), 0);
+  const roomCharge = (room.pricePerNight + extrasNightly) * nights;
   const discount = voucherResult?.discountAmount ?? 0;
   const totalPrice = Math.max(0, roomCharge - discount);
 
@@ -145,7 +178,8 @@ export default function BookingFormScreen() {
       const created = await bookingService.createBooking({
         userId: user?.id || 'guest',
         roomId: room.id,
-        roomName: room.name,
+        roomIds: extraRoomIds.length > 0 ? [Number(room.id), ...extraRoomIds] : undefined,
+        roomName: selectedExtras.length > 0 ? `${room.name} (+${selectedExtras.length} phòng)` : room.name,
         roomType: room.type,
         checkInDate: checkIn,
         checkOutDate: checkOut,
@@ -196,7 +230,7 @@ export default function BookingFormScreen() {
           {/* Tóm tắt đặt phòng */}
           <Card style={styles.summaryCard}>
             <AppText style={styles.summaryTitle}>Tóm tắt đặt phòng</AppText>
-            <SummaryRow label="Loại phòng" value={room.name} />
+            <SummaryRow label="Loại phòng" value={selectedExtras.length > 0 ? `${room.name} (+${selectedExtras.length} phòng)` : room.name} />
             <SummaryRow label="Check-in" value={formatDate(checkIn)} />
             <SummaryRow label="Check-out" value={formatDate(checkOut)} />
             <SummaryRow label="Số đêm" value={`${nights} đêm`} />
@@ -207,6 +241,61 @@ export default function BookingFormScreen() {
               <AppText style={styles.totalValue}>{formatPrice(totalPrice)}</AppText>
             </View>
           </Card>
+
+          {/* Đặt thêm phòng cùng đoàn (Multi-room group booking) */}
+          {otherAvailableRooms.length > 0 && (
+            <Card style={styles.summaryCard}>
+              <TouchableOpacity
+                activeOpacity={0.7}
+                onPress={() => setShowGroupRooms((v) => !v)}
+                style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <Ionicons name="bed-outline" size={18} color={COLORS.primary} />
+                  <AppText style={[styles.summaryTitle, { marginBottom: 0 }]}>
+                    Đặt thêm phòng cùng đoàn ({extraRoomIds.length} đã chọn)
+                  </AppText>
+                </View>
+                <Ionicons name={showGroupRooms ? 'chevron-up' : 'chevron-down'} size={18} color={COLORS.textMuted} />
+              </TouchableOpacity>
+              {showGroupRooms && (
+                <View style={{ marginTop: 10, gap: 8 }}>
+                  {otherAvailableRooms.slice(0, 8).map((r: any) => {
+                    const rid = Number(r.roomId);
+                    const picked = extraRoomIds.includes(rid);
+                    const price = Number(r.roomType?.basePrice ?? r.basePrice ?? 0);
+                    return (
+                      <TouchableOpacity
+                        key={rid}
+                        activeOpacity={0.7}
+                        onPress={() => toggleExtraRoom(rid)}
+                        style={{
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          padding: 10,
+                          borderRadius: RADIUS.sm,
+                          borderWidth: 1,
+                          borderColor: picked ? COLORS.primary : COLORS.border,
+                          backgroundColor: picked ? COLORS.primarySubtle : COLORS.background,
+                        }}
+                      >
+                        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}>
+                          <Ionicons name={picked ? 'checkbox' : 'square-outline'} size={20} color={picked ? COLORS.primary : COLORS.textMuted} />
+                          <View style={{ flex: 1 }}>
+                            <AppText style={{ fontFamily: FONTS.family.bodySemiBold, fontSize: 13 }}>
+                              Phòng {r.roomNumber} · {r.roomType?.typeName || 'Tiêu chuẩn'}
+                            </AppText>
+                            <AppText style={{ fontSize: 12, color: COLORS.textMuted }}>{formatPrice(price)} / đêm</AppText>
+                          </View>
+                        </View>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
+            </Card>
+          )}
 
           {/* Form thông tin khách */}
           <View style={styles.formSection}>

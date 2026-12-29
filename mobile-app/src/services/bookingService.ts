@@ -18,6 +18,7 @@ export const bookingService = {
   createBooking: async (params: {
     userId?: string;
     roomId: string;
+    roomIds?: number[];
     roomName: string;
     roomType: string;
     checkInDate: Date;
@@ -31,8 +32,13 @@ export const bookingService = {
     services?: SelectedService[];
     voucherCode?: string;
   }): Promise<Booking> => {
+    const primaryRoomId = parseInt(params.roomId) || 1;
+    const extraIds = Array.isArray(params.roomIds) && params.roomIds.length > 0
+      ? Array.from(new Set([primaryRoomId, ...params.roomIds.filter((n) => Number.isFinite(n) && n > 0)]))
+      : undefined;
     const payload = {
-      roomId: parseInt(params.roomId) || 1,
+      roomId: primaryRoomId,
+      roomIds: extraIds,
       checkInDate: toApiDate(params.checkInDate),
       checkOutDate: toApiDate(params.checkOutDate),
       guestCount: params.guests,

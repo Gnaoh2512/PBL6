@@ -5,7 +5,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import PublicHeader from '../../components/layout/PublicHeader';
 import VietQrPaymentModal from '../../components/payment/VietQrPaymentModal';
 import { RootStackParamList } from '../../navigation/AppNavigator';
-import { bookingService } from '../../services/bookingService';
+import { apiCall } from '../../services/portalApi';
 import { useAuthStore } from '../../store/useAuthStore';
 import { COLORS } from '../../utils/constants';
 
@@ -18,15 +18,22 @@ export default function PaymentScreen({ navigation, route }: Props) {
   const [amount, setAmount] = useState<number>(Number(initialDeposit || 0));
   const [open, setOpen] = useState(true);
 
-  // when the booking was created elsewhere (e.g. "Thanh toán VietQR" on the dashboard) fetch what is missing
+  // Khi mở lại thanh toán cọc từ Lịch sử hoặc Dashboard, lấy đúng qrCode/qrInfo thật từ BE (chuẩn STK SePay + SEVQR)
   useEffect(() => {
-    if (qrInfo && amount) return;
+    if (qrInfo?.accountNo && amount > 0) return;
     (async () => {
       try {
-        const st: any = await bookingService.getPaymentStatus(bookingCode);
-        if (st?.qrInfo) setQrInfo(st.qrInfo);
-        if (!amount && st?.depositRequired) setAmount(Number(st.depositRequired));
-      } catch { /* the modal still shows transfer instructions */ }
+        let res = await apiCall(`/api/customer/bookings/history/${encodeURIComponent(bookingCode)}`, { silentError: true });
+        if (!res?.success || !(res.data?.qrCode || res.data?.qrInfo)) {
+          res = await apiCall(`/api/public/bookings/${encodeURIComponent(bookingCode)}`, { silentError: true });
+        }
+        const data = res?.data;
+        const liveQr = data?.qrCode || data?.qrInfo;
+        if (liveQr) setQrInfo(liveQr);
+        if (!amount && (liveQr?.amount || data?.depositRequired)) {
+          setAmount(Number(liveQr?.amount ?? data?.depositRequired ?? 0));
+        }
+      } catch { /* VietQrPaymentModal tự xử lý tải lại nếu thiếu */ }
     })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

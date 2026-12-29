@@ -1,6 +1,6 @@
 // Port of web VietQrPaymentModal.jsx (bottom sheet on mobile): live VietQR, 3s polling, copy buttons, success state.
-import React, { useEffect, useRef, useState } from 'react';
-import { View, Image, StyleSheet, TouchableOpacity } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, View, Image, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 import { AppText } from '../common/AppText';
@@ -15,19 +15,89 @@ export default function VietQrPaymentModal({ isOpen, onClose, bookingCode = '', 
   onContinue?: () => void; onSuccess?: (data: any) => void;
 }) {
   const [paymentSuccess, setPaymentSuccess] = useState(false);
+  const [paymentExpired, setPaymentExpired] = useState(false);
   const [qrImageFailed, setQrImageFailed] = useState(false);
   const [simulating, setSimulating] = useState(false);
   const [copiedKey, setCopiedKey] = useState('');
   const [countdown, setCountdown] = useState(3);
+  const [resolvedQr, setResolvedQr] = useState<any>(qrInfo || null);
+  const [resolvedAmount, setResolvedAmount] = useState<number>(Number(amount || qrInfo?.amount || 0));
+  const [loadingQr, setLoadingQr] = useState(false);
+  const [qrError, setQrError] = useState('');
   const polling = useRef<ReturnType<typeof setInterval> | null>(null);
   const cd = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  const bankId = qrInfo?.bankId || 'MB';
-  const accountNo = qrInfo?.accountNo || '090123456789';
-  const accountName = qrInfo?.accountName || 'KHACH SAN PBL6';
   const cleanCode = (bookingCode || '').trim().toUpperCase();
-  const transferContent = qrInfo?.transferContent || (type === 'SETTLEMENT' ? `PBL6 SETTLE ${cleanCode}` : `PBL6 ${cleanCode}`);
-  const qrImageUrl = qrInfo?.qrImageUrl || `https://img.vietqr.io/image/${bankId}-${accountNo}-compact2.png?amount=${Math.round(amount || 0)}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(accountName)}`;
+
+  const fetchLiveQr = useCallback(async () => {
+    if (!cleanCode) return;
+    setLoadingQr(true);
+    setQrError('');
+    setQrImageFailed(false);
+    try {
+      if (type === 'SETTLEMENT') {
+        const res = await apiCall(`/api/public/bookings/${encodeURIComponent(cleanCode)}/folio`, { silentError: true });
+        if (res?.success && res.data) {
+          const qr = res.data.settlementQr;
+          if (qr?.accountNo) {
+            setResolvedQr(qr);
+            setResolvedAmount(Number(qr.amount ?? res.data.remainingBalance ?? amount ?? 0));
+          } else {
+            setQrError('Không lấy được thông tin tài khoản nhận tất toán từ máy chủ.');
+          }
+        } else {
+          setQrError(res?.message || 'Không thể tải thông tin hóa đơn để tạo mã VietQR.');
+        }
+      } else {
+        let res = await apiCall(`/api/customer/bookings/history/${encodeURIComponent(cleanCode)}`, { silentError: true });
+        if (!res?.success || !(res.data?.qrCode || res.data?.qrInfo)) {
+          res = await apiCall(`/api/public/bookings/${encodeURIComponent(cleanCode)}`, { silentError: true });
+        }
+        if (res?.success && res.data) {
+          const status = String(res.data.status || res.data.bookingStatus || '').toUpperCase();
+          if (status === 'EXPIRED') {
+            setPaymentExpired(true);
+            return;
+          }
+          const qr = res.data.qrCode || res.data.qrInfo;
+          if (qr?.accountNo) {
+            setResolvedQr(qr);
+            setResolvedAmount(Number(qr.amount ?? res.data.depositRequired ?? amount ?? 0));
+          } else {
+            setQrError('Không lấy được thông tin tài khoản SePay từ máy chủ.');
+          }
+        } else {
+          setQrError(res?.message || 'Không thể tải mã VietQR thanh toán cọc từ máy chủ.');
+        }
+      }
+    } catch {
+      setQrError('Lỗi kết nối khi tải thông tin mã VietQR.');
+    } finally {
+      setLoadingQr(false);
+    }
+  }, [cleanCode, type, amount]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setPaymentExpired(false);
+    if (qrInfo?.accountNo) {
+      setResolvedQr(qrInfo);
+      setResolvedAmount(Number(amount || qrInfo.amount || 0));
+      setQrError('');
+    } else if (cleanCode) {
+      fetchLiveQr();
+    }
+  }, [isOpen, qrInfo, amount, cleanCode, fetchLiveQr]);
+
+  const effectiveQr = resolvedQr || qrInfo || null;
+  const effectiveAmount = resolvedAmount || Number(amount || effectiveQr?.amount || 0);
+  const bankId = effectiveQr?.bankId || '';
+  const accountNo = effectiveQr?.accountNo || '';
+  const accountName = effectiveQr?.accountName || '';
+  const transferContent = effectiveQr?.transferContent || (type === 'SETTLEMENT' ? `SEVQR PBL6 SETTLE ${cleanCode}` : `SEVQR PBL6 ${cleanCode}`);
+  const qrImageUrl = effectiveQr?.qrImageUrl || (bankId && accountNo
+    ? `https://img.vietqr.io/image/${bankId}-${accountNo}-compact2.png?amount=${Math.round(effectiveAmount)}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(accountName)}`
+    : '');
 
   const stop = () => { if (polling.current) clearInterval(polling.current); if (cd.current) clearInterval(cd.current); };
   const success = (data: any) => {
@@ -53,7 +123,14 @@ export default function VietQrPaymentModal({ isOpen, onClose, bookingCode = '', 
         } else {
           const res = await apiCall(`/api/public/bookings/${cleanCode}/payment-status`, { silentError: true });
           if (res?.success && res.data) {
-            const paid = res.data.isPaid || res.data.status === 'CONFIRMED' || res.data.bookingStatus === 'CONFIRMED';
+            const st = String(res.data.status || res.data.bookingStatus || '').toUpperCase();
+            if (st === 'EXPIRED') {
+              stop();
+              setPaymentExpired(true);
+              addToast('Đơn đặt phòng đã quá hạn thanh toán cọc.', 'warning', 4000);
+              return;
+            }
+            const paid = res.data.isPaid || res.data.paid || st === 'CONFIRMED' || st === 'CHECKED_IN';
             if (paid) success(res.data);
           }
         }
@@ -97,16 +174,36 @@ export default function VietQrPaymentModal({ isOpen, onClose, bookingCode = '', 
         {!paymentSuccess && <FooterBtn><WButton size="sm" variant="outline" icon="flash" title={simulating ? 'Đang xử lý...' : 'Giả lập thanh toán (Demo)'} disabled={simulating} onPress={simulate} textStyle={{ fontSize: 11 }} /></FooterBtn>}
       </>}>
       <View style={{ alignItems: 'center' }}>
-        {!paymentSuccess ? (
+        {paymentExpired ? (
+          <View style={{ alignItems: 'center', paddingVertical: 24, paddingHorizontal: 12, gap: 10 }}>
+            <Ionicons name="time-outline" size={48} color={COLORS.warning} />
+            <AppText style={s.successTitle}>Đơn Đã Hết Hạn Giữ Phòng</AppText>
+            <AppText style={s.successDesc}>Đơn đặt phòng <AppText style={{ fontFamily: FONTS.family.bodyBold }}>{cleanCode}</AppText> đã quá thời hạn thanh toán tiền cọc. Vui lòng tạo đơn đặt phòng mới.</AppText>
+          </View>
+        ) : !paymentSuccess ? (
+          loadingQr ? (
+            <View style={{ alignItems: 'center', paddingVertical: 32, gap: 12 }}>
+              <ActivityIndicator color={COLORS.primary} />
+              <AppText style={{ fontSize: 13, color: COLORS.textMuted }}>Đang tải mã VietQR chính xác từ hệ thống...</AppText>
+            </View>
+          ) : !accountNo || !qrImageUrl ? (
+            <View style={{ alignItems: 'center', paddingVertical: 24, paddingHorizontal: 12, gap: 12 }}>
+              <Ionicons name="alert-circle-outline" size={42} color={COLORS.warning} />
+              <AppText style={{ fontSize: 13, color: COLORS.textMuted, textAlign: 'center' }}>
+                {qrError || 'Chưa tải được thông tin tài khoản ngân hàng SePay từ máy chủ.'}
+              </AppText>
+              <WButton size="sm" variant="outline" icon="refresh-outline" title="Tải lại mã QR" onPress={fetchLiveQr} />
+            </View>
+          ) : (
           <>
             <View style={s.wait}><View style={s.dot} /><AppText style={s.waitText}>Đang chờ chuyển khoản (tự động kiểm tra mỗi 3s)...</AppText></View>
             <View style={s.qrCard}>
-              {!qrImageFailed ? <Image source={{ uri: qrImageUrl }} style={s.qrImg} resizeMode="contain" onError={() => setQrImageFailed(true)} accessibilityLabel={`Mã VietQR thanh toán ${formatVND(amount)}`} />
+              {!qrImageFailed ? <Image source={{ uri: qrImageUrl }} style={s.qrImg} resizeMode="contain" onError={() => setQrImageFailed(true)} accessibilityLabel={`Mã VietQR thanh toán ${formatVND(effectiveAmount)}`} />
                 : <View style={[s.qrImg, s.qrFallback]}><Ionicons name="qr-code-outline" size={48} color={COLORS.primary} /><AppText style={{ fontSize: 13, color: COLORS.textMuted, textAlign: 'center' }}>Không tải được ảnh VietQR trực tiếp. Vui lòng chuyển khoản theo thông tin bên dưới.</AppText></View>}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}><Ionicons name="shield-checkmark" size={13} color={COLORS.success} /><AppText style={{ fontSize: 11, color: COLORS.textLight }}>VietQR chuẩn Napas 24/7</AppText></View>
             </View>
             <View style={s.info}>
-              <Row label="Số tiền thanh toán:"><AppText style={s.amount}>{formatVND(amount)}</AppText></Row>
+              <Row label="Số tiền thanh toán:"><AppText style={s.amount}>{formatVND(effectiveAmount)}</AppText></Row>
               <Row label="Mã đặt phòng:"><AppText style={{ fontFamily: FONTS.family.bodyBold, color: COLORS.primary }}>{cleanCode}</AppText></Row>
               <Row label="Nội dung chuyển khoản:"><View style={s.content}><AppText style={s.contentText}>{transferContent}</AppText></View><CopyBtn k="content" text={transferContent} /></Row>
               <Row label="Ngân hàng thụ hưởng:"><AppText style={{ fontFamily: FONTS.family.bodySemiBold, textAlign: 'right' }}>{bankId === 'MB' ? 'MB Bank (Ngân hàng Quân Đội)' : bankId}</AppText></Row>
@@ -118,11 +215,12 @@ export default function VietQrPaymentModal({ isOpen, onClose, bookingCode = '', 
               <AppText style={{ flex: 1, fontSize: 12, lineHeight: 17.4, color: COLORS.textMuted }}><AppText style={{ fontFamily: FONTS.family.bodyBold }}>Lưu ý:</AppText> Vui lòng giữ nguyên nội dung chuyển khoản <AppText style={{ fontFamily: 'monospace' as any }}>{transferContent}</AppText> để hệ thống tự động nhận diện và kích hoạt phòng ngay lập tức.</AppText>
             </View>
           </>
+          )
         ) : (
           <View style={{ alignItems: 'center', paddingVertical: 24, paddingHorizontal: 12 }}>
             <View style={s.successIcon}><Ionicons name="checkmark" size={38} color="#fff" /></View>
             <AppText style={s.successTitle}>Thanh Toán Thành Công!</AppText>
-            <AppText style={s.successDesc}>Hệ thống đã nhận được <AppText style={{ fontFamily: FONTS.family.bodyBold }}>{formatVND(amount)}</AppText> cho đơn đặt phòng <AppText style={{ fontFamily: FONTS.family.bodyBold }}>{cleanCode}</AppText>. Trạng thái thanh toán đã được cập nhật thành công!</AppText>
+            <AppText style={s.successDesc}>Hệ thống đã nhận được <AppText style={{ fontFamily: FONTS.family.bodyBold }}>{formatVND(effectiveAmount)}</AppText> cho đơn đặt phòng <AppText style={{ fontFamily: FONTS.family.bodyBold }}>{cleanCode}</AppText>. Trạng thái thanh toán đã được cập nhật thành công!</AppText>
             {onContinue && <View style={s.countdown}><Ionicons name="sync" size={13} color={COLORS.primary} /><AppText style={{ fontSize: 13, color: COLORS.primary }}>Tự động chuyển hướng sau <AppText style={{ fontFamily: FONTS.family.bodyBold }}>{Math.max(0, countdown)}s</AppText>...</AppText></View>}
             <View style={{ marginTop: 16, alignSelf: 'stretch' }}>
               {onContinue ? <WButton icon="arrow-forward-circle-outline" title="Chuyển tiếp ngay" onPress={onContinue} /> : <WButton icon="checkmark-circle-outline" title="Hoàn tất" onPress={close} />}
